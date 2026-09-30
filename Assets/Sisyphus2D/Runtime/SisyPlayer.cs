@@ -106,8 +106,8 @@ namespace Sisyphus2D
         private bool IsJumpableSurface(Collider2D collider)
         {
             if (collider == null || collider == hitbox) return false;
-            SisyBox box = collider.GetComponent<SisyBox>();
-            if (box != null) return box.IsPinned;
+            FallingPiece piece = collider.GetComponent<FallingPiece>();
+            if (piece != null) return piece.IsPinned;
             return collider.GetComponent<SisyGround>() != null;
         }
 
@@ -158,10 +158,10 @@ namespace Sisyphus2D
         private void TouchBox(Collision2D collision)
         {
             if (session == null || !session.IsPlaying) return;
-            SisyBox box = collision.collider != null ? collision.collider.GetComponent<SisyBox>() : null;
-            if (box == null && collision.otherCollider != null)
-                box = collision.otherCollider.GetComponent<SisyBox>();
-            if (box != null && !box.IsPinned) box.Pin();
+            FallingPiece piece = collision.collider != null ? collision.collider.GetComponent<FallingPiece>() : null;
+            if (piece == null && collision.otherCollider != null)
+                piece = collision.otherCollider.GetComponent<FallingPiece>();
+            if (piece != null && !piece.IsPinned) piece.Pin();
         }
     }
 }
