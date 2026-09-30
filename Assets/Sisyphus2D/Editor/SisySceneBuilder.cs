@@ -346,8 +346,12 @@ namespace Sisyphus2D.Editor
             rest.resumeHeightWorld = config.restResumeHeightMeters * config.unitsPerMeter;
             rest.retireDistanceWorld = config.restRetireDistanceMeters * config.unitsPerMeter;
             rest.retireDelaySeconds = config.restRetireDelaySeconds;
+            rest.blinkSeconds = config.restBlinkSeconds;
+            rest.halfTransparentSeconds = config.restHalfTransparentSeconds;
             rest.fadeSeconds = config.restFadeSeconds;
             rest.supportCollider = platformCollider;
+            rest.supportEffector = effector;
+            rest.supportRoot = platform.transform;
             rest.fadeRoot = station.transform;
         }
 
