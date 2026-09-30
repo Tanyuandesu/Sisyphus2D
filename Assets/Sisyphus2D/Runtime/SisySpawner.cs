@@ -179,6 +179,16 @@ namespace Sisyphus2D
                 pinned[i].BeginWarning(session.config.recycleWarningSeconds);
         }
 
+        public void ClearFallingPieces()
+        {
+            for (int i = active.Count - 1; i >= 0; i--)
+            {
+                FallingPiece piece = active[i];
+                if (piece == null || !piece.IsActive || piece.IsPinned) continue;
+                Recycle(piece);
+            }
+        }
+
         public bool BreakNearest(SisyPlayer playerTarget)
         {
             if (playerTarget == null || playerTarget.Hitbox == null) return false;
