@@ -67,11 +67,25 @@ namespace Sisyphus2D
             SisyDifficulty d = session.Difficulty;
             float size = Random.Range(d.boxSizeMin, d.boxSizeMax);
             float halfWorld = session.config.worldWidth * 0.5f;
-            float xMin = -halfWorld + size * 0.7f;
-            float xMax = halfWorld - size * 0.7f;
+            float worldMin = -halfWorld + size * 0.7f;
+            float worldMax = halfWorld - size * 0.7f;
+
+            // Keep rain relevant in a wider world: choose from a camera-centered spawn window
+            // instead of the entire map width. The window is always clamped to real world bounds.
+            float halfSpawnWindow = Mathf.Min(session.config.spawnWindowWidth * 0.5f, halfWorld);
+            float cameraCenterX = gameCamera.transform.position.x;
+            float spawnMin = Mathf.Max(worldMin, cameraCenterX - halfSpawnWindow);
+            float spawnMax = Mathf.Min(worldMax, cameraCenterX + halfSpawnWindow);
+            if (spawnMin > spawnMax)
+            {
+                float midpoint = Mathf.Clamp(cameraCenterX, worldMin, worldMax);
+                spawnMin = midpoint;
+                spawnMax = midpoint;
+            }
+
             float x = Random.value < session.config.followPlayerSpawnChance
-                ? Mathf.Clamp(player.transform.position.x + Random.Range(-session.config.playerSpawnHorizontalRadius, session.config.playerSpawnHorizontalRadius), xMin, xMax)
-                : Random.Range(xMin, xMax);
+                ? Mathf.Clamp(player.transform.position.x + Random.Range(-session.config.playerSpawnHorizontalRadius, session.config.playerSpawnHorizontalRadius), spawnMin, spawnMax)
+                : Random.Range(spawnMin, spawnMax);
             // Spawn in WORLD space above the visible camera.  Fresh pooled objects must never
             // spend even their first active instant at the prefab origin (0,0), which is the floor.
             float cameraTop = gameCamera.transform.position.y + gameCamera.orthographicSize;
