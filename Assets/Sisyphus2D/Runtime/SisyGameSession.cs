@@ -17,6 +17,7 @@ namespace Sisyphus2D
         public bool IsPlaying { get { return State == SisyRoundState.Playing; } }
         public bool IsHard { get; private set; }
         public bool IsResting { get; private set; }
+        public bool FirstRestReached { get; private set; }
         public bool RainEnabled { get; private set; } = true;
         public float RainDensity { get; set; } = 1f;
         public float FastFallMultiplier { get; private set; } = 3f;
@@ -27,6 +28,10 @@ namespace Sisyphus2D
         private bool rainBeforeRest = true;
 
         public SisyDifficulty Difficulty { get { return IsHard ? config.hard : config.easy; } }
+        public float FirstRestWorldHeight
+        {
+            get { return config != null ? config.firstRestMeters * config.unitsPerMeter : 0f; }
+        }
 
         void Awake()
         {
@@ -84,6 +89,7 @@ namespace Sisyphus2D
             if (IsResting) return;
 
             IsResting = true;
+            FirstRestReached = true;
             rainBeforeRest = RainEnabled;
             RainEnabled = false;
 
