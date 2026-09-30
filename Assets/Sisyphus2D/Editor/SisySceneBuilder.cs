@@ -43,7 +43,7 @@ namespace Sisyphus2D.Editor
                 SisyInput input = new GameObject("Input  /  keyboard adapter").AddComponent<SisyInput>();
                 input.transform.SetParent(root.transform);
 
-                SisyGameSession session = new GameObject("Session  /  100m round").AddComponent<SisyGameSession>();
+                SisyGameSession session = new GameObject("Session  /  open progression").AddComponent<SisyGameSession>();
                 session.transform.SetParent(root.transform);
                 session.config = config;
                 session.input = input;
@@ -83,21 +83,23 @@ namespace Sisyphus2D.Editor
                 spawner.piecePrefab = normalPiecePrefabs[0];
                 spawner.normalPieces = new[]
                 {
-                    new SisyPieceSpawnEntry(normalPiecePrefabs[0], 35f), // Square
-                    new SisyPieceSpawnEntry(normalPiecePrefabs[1], 25f), // Rectangle
-                    new SisyPieceSpawnEntry(normalPiecePrefabs[2], 15f), // Trapezoid
-                    new SisyPieceSpawnEntry(normalPiecePrefabs[3], 15f), // Triangle
-                    new SisyPieceSpawnEntry(normalPiecePrefabs[4], 10f)  // Circle
+                    new SisyPieceSpawnEntry(normalPiecePrefabs[0], 35f),
+                    new SisyPieceSpawnEntry(normalPiecePrefabs[1], 25f),
+                    new SisyPieceSpawnEntry(normalPiecePrefabs[2], 15f),
+                    new SisyPieceSpawnEntry(normalPiecePrefabs[3], 15f),
+                    new SisyPieceSpawnEntry(normalPiecePrefabs[4], 10f)
                 };
                 session.spawner = spawner;
 
-                GameObject environment = new GameObject("WORLD  /  no art dependencies");
+                GameObject environment = new GameObject("WORLD  /  open test height");
 
                 CreateSolid(environment.transform, "Ground", new Vector2(0f, -0.55f),
-                    new Vector2(config.worldWidth, 1.1f), new Color(0.19f, 0.29f, 0.37f), true, true);
+                    new Vector2(config.worldWidth, 1.1f),
+                    new Color(0.19f, 0.29f, 0.37f), true, true);
 
                 float half = config.worldWidth * 0.5f;
-                float wallHeight = config.goalMeters * config.unitsPerMeter + 35f;
+                float generatedHeight = config.generatedWorldHeightMeters * config.unitsPerMeter;
+                float wallHeight = generatedHeight + 35f;
 
                 CreateSolid(environment.transform, "Left limit",
                     new Vector2(-half - 0.4f, wallHeight * 0.5f),
@@ -109,18 +111,17 @@ namespace Sisyphus2D.Editor
                     new Vector2(0.8f, wallHeight + 3f),
                     new Color(0.20f, 0.31f, 0.37f), true, false);
 
-                for (int mark = 10; mark < config.goalMeters; mark += 10)
+                for (int mark = 10; mark <= Mathf.FloorToInt(config.generatedWorldHeightMeters); mark += 10)
                 {
+                    if (Mathf.Approximately(mark, config.firstRestMeters)) continue;
+
                     CreateSolid(environment.transform, mark + "m / non-colliding guide",
                         new Vector2(0f, mark * config.unitsPerMeter),
                         new Vector2(config.worldWidth, 0.018f),
                         new Color(0.22f, 0.42f, 0.47f), false, false);
                 }
 
-                CreateSolid(environment.transform, "100m GOAL / visible finish line",
-                    new Vector2(0f, session.GoalHeight),
-                    new Vector2(config.worldWidth, 0.10f),
-                    new Color(0.48f, 0.97f, 0.75f), false, false);
+                CreateRestStation(environment.transform, session, player, config);
 
                 GameObject hudObject = new GameObject("HUD  /  removable prototype overlay");
                 SisyHUD hud = hudObject.AddComponent<SisyHUD>();
@@ -129,6 +130,7 @@ namespace Sisyphus2D.Editor
                 hud.spawner = spawner;
 
                 EditorSceneManager.MarkSceneDirty(scene);
+
                 if (!EditorSceneManager.SaveScene(scene, ScenePath))
                     throw new Exception("Could not save " + ScenePath);
 
@@ -138,8 +140,9 @@ namespace Sisyphus2D.Editor
 
                 EditorUtility.DisplayDialog(
                     "Sisyphus 2D",
-                    "100m multi-shape scene is ready. Press Play.\n\n" +
-                    "Normal pool: Square / Rectangle / Trapezoid / Triangle / Circle.",
+                    "Open test scene is ready.\n\n" +
+                    "Rest Station 01: 30m\n" +
+                    "100m is now only a height marker, not an ending.",
                     "OK");
             }
             catch (Exception ex)
@@ -159,7 +162,7 @@ namespace Sisyphus2D.Editor
 
             if (!File.Exists(ScenePath))
             {
-                EditorUtility.DisplayDialog("Sisyphus", "Generate the 100m scene first.", "OK");
+                EditorUtility.DisplayDialog("Sisyphus", "Generate the test scene first.", "OK");
                 return;
             }
 
@@ -293,6 +296,53 @@ namespace Sisyphus2D.Editor
                     break;
                 }
             }
+        }
+
+        private static void CreateRestStation(Transform parent, SisyGameSession session,
+            SisyPlayer player, SisyGameConfig config)
+        {
+            float stationHeight = config.firstRestMeters * config.unitsPerMeter;
+
+            GameObject station = new GameObject("REST STATION 01  /  " + config.firstRestMeters.ToString("0") + "m");
+            station.transform.SetParent(parent, false);
+            station.transform.position = new Vector3(0f, stationHeight, 0f);
+
+            GameObject platform = new GameObject("One-way rest platform");
+            platform.transform.SetParent(station.transform, false);
+            platform.transform.localScale = new Vector3(config.worldWidth, 0.65f, 1f);
+
+            SpriteRenderer sr = platform.AddComponent<SpriteRenderer>();
+            sr.color = new Color(0.35f, 0.78f, 0.88f);
+            sr.sortingOrder = 2;
+
+            SisyPaint paint = platform.AddComponent<SisyPaint>();
+            paint.tint = sr.color;
+
+            BoxCollider2D platformCollider = platform.AddComponent<BoxCollider2D>();
+            platformCollider.size = Vector2.one;
+            platformCollider.isTrigger = false;
+            platformCollider.usedByEffector = true;
+
+            PlatformEffector2D effector = platform.AddComponent<PlatformEffector2D>();
+            effector.useOneWay = true;
+            effector.surfaceArc = 160f;
+
+            platform.AddComponent<SisyGround>();
+
+            GameObject trigger = new GameObject("REST TRIGGER  /  single use");
+            trigger.transform.SetParent(station.transform, false);
+            trigger.transform.localPosition = new Vector3(0f, 1.05f, 0f);
+            trigger.transform.localScale = new Vector3(config.worldWidth, 1.5f, 1f);
+
+            BoxCollider2D triggerCollider = trigger.AddComponent<BoxCollider2D>();
+            triggerCollider.size = Vector2.one;
+            triggerCollider.isTrigger = true;
+
+            SisyRestStation rest = trigger.AddComponent<SisyRestStation>();
+            rest.session = session;
+            rest.player = player;
+            rest.stationHeightWorld = stationHeight;
+            rest.resumeHeightWorld = config.restResumeHeightMeters * config.unitsPerMeter;
         }
 
         private static GameObject BuildPlayerPrefab()
