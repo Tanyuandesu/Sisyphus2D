@@ -70,7 +70,7 @@ namespace Sisyphus2D.Editor
                 spawner.session = session;
                 spawner.player = player;
                 spawner.gameCamera = camera;
-                spawner.boxPrefab = boxPrefab.GetComponent<SisyBox>();
+                spawner.piecePrefab = boxPrefab.GetComponent<FallingPiece>();
                 session.spawner = spawner;
 
                 GameObject environment = new GameObject("WORLD  /  no art dependencies");
