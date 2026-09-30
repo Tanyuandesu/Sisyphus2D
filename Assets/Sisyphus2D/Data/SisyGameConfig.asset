@@ -19,7 +19,6 @@ MonoBehaviour:
   restRetireDelaySeconds: 15
   restBlinkSeconds: 2
   restHalfTransparentSeconds: 1
-  restFadeSeconds: 2
   unitsPerMeter: 1
   worldWidth: 36
   spawnWindowWidth: 18
