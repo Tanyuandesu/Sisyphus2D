@@ -14,6 +14,11 @@ namespace Sisyphus2D
         public float TimeAlive { get; private set; }
         public float WarningRemaining { get; private set; }
         public Collider2D Hitbox { get; private set; }
+        public SisyPieceShape Shape { get { return shape; } }
+        internal FallingPiece PoolSource { get; private set; }
+
+        [Header("Piece identity")]
+        public SisyPieceShape shape = SisyPieceShape.Square;
 
         [Tooltip("Optional. If empty, the first SpriteRenderer in this object or its children is used.")]
         public SpriteRenderer visual;
@@ -43,13 +48,14 @@ namespace Sisyphus2D
                 return;
             }
 
-            SisyVisual.Setup(Drawing, new Color(0.96f, 0.75f, 0.44f), 5);
+            SisyVisual.SetupPieceShape(Drawing, shape, new Color(0.96f, 0.75f, 0.44f), 5);
         }
 
-        public void Rent(SisySpawner spawner, int id, Vector2 location, Vector2 localScale, float degrees,
+        public void Rent(SisySpawner spawner, FallingPiece poolSource, int id, Vector2 location, Vector2 localScale, float degrees,
             Vector2 initialVelocity, float angularVelocity, float gravitationalAcceleration, float lifetime)
         {
             owner = spawner;
+            PoolSource = poolSource != null ? poolSource : this;
             SpawnId = id;
             IsActive = true;
             IsPinned = false;
@@ -71,7 +77,7 @@ namespace Sisyphus2D
             Body.angularVelocity = 0f;
             Body.gravityScale = gravitationalAcceleration / Mathf.Max(0.001f, Mathf.Abs(Physics2D.gravity.y));
 
-            SisyVisual.Setup(Drawing, new Color(0.96f, 0.75f, 0.44f), 5);
+            SisyVisual.SetupPieceShape(Drawing, shape, new Color(0.96f, 0.75f, 0.44f), 5);
             Drawing.color = new Color(0.96f, 0.75f, 0.44f);
 
             gameObject.SetActive(true);
