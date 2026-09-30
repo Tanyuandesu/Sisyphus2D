@@ -8,28 +8,28 @@ namespace Sisyphus2D
         public SisyGameSession session;
         public SisyPlayer player;
         public Camera gameCamera;
-        public SisyBox boxPrefab;
+        public FallingPiece piecePrefab;
 
         public int PinnedCount { get { return pinned.Count; } }
         public int TotalPinned { get; private set; }
         public int FallingCount { get; private set; }
         public int TotalSpawned { get; private set; }
 
-        private readonly List<SisyBox> active = new List<SisyBox>(48);
-        private readonly List<SisyBox> pinned = new List<SisyBox>(48);
-        private readonly Queue<SisyBox> free = new Queue<SisyBox>(40);
+        private readonly List<FallingPiece> active = new List<FallingPiece>(48);
+        private readonly List<FallingPiece> pinned = new List<FallingPiece>(48);
+        private readonly Queue<FallingPiece> free = new Queue<FallingPiece>(40);
         private float nextSpawn = 0.4f;
         private int nextId;
 
         void Update()
         {
-            if (session == null || !session.IsPlaying || boxPrefab == null || gameCamera == null) return;
+            if (session == null || !session.IsPlaying || piecePrefab == null || gameCamera == null) return;
             // Index-based traversal permits swap-free deletion. No coroutines survive pooling.
             float bottom = gameCamera.transform.position.y - gameCamera.orthographicSize;
             float dt = Time.deltaTime;
             for (int i = active.Count - 1; i >= 0; i--)
             {
-                SisyBox item = active[i];
+                FallingPiece item = active[i];
                 if (!item.IsActive) { active.RemoveAt(i); continue; }
                 item.Tick(dt, bottom, session.Difficulty.boxTerminalSpeed);
             }
@@ -50,7 +50,7 @@ namespace Sisyphus2D
             float bottom = gameCamera.transform.position.y - gameCamera.orthographicSize;
             for (int i = active.Count - 1; i >= 0; i--)
             {
-                SisyBox box = active[i];
+                FallingPiece box = active[i];
                 if (!box.IsActive || box.IsPinned) continue;
                 box.Tick(0f, bottom, session.Difficulty.boxTerminalSpeed);
             }
@@ -63,7 +63,7 @@ namespace Sisyphus2D
 
         public void SpawnOne()
         {
-            if (session == null || !session.IsPlaying || boxPrefab == null || FallingCount >= session.config.maxFalling) return;
+            if (session == null || !session.IsPlaying || piecePrefab == null || FallingCount >= session.config.maxFalling) return;
             SisyDifficulty d = session.Difficulty;
             float size = Random.Range(d.boxSizeMin, d.boxSizeMax);
             float halfWorld = session.config.worldWidth * 0.5f;
@@ -93,34 +93,34 @@ namespace Sisyphus2D
             float degrees = Random.Range(-16f, 16f);
             Vector2 spawnPosition = new Vector2(x, y);
 
-            SisyBox box;
+            FallingPiece piece;
             if (free.Count > 0)
             {
-                box = free.Dequeue();
+                piece = free.Dequeue();
             }
             else
             {
                 // Instantiate at the real spawn position, never at the prefab's default origin.
-                box = Instantiate(boxPrefab, new Vector3(x, y, 0f),
+                piece = Instantiate(piecePrefab, new Vector3(x, y, 0f),
                     Quaternion.Euler(0f, 0f, degrees), transform);
                 // Rent() performs one atomic activation after pose/physics state are prepared.
-                box.gameObject.SetActive(false);
+                piece.gameObject.SetActive(false);
             }
-            if (box == null) return;
+            if (piece == null) return;
 
-            active.Add(box);
+            active.Add(piece);
             FallingCount++;
             TotalSpawned++;
-            box.Rent(this, ++nextId, spawnPosition, size, degrees,
+            piece.Rent(this, ++nextId, spawnPosition, new Vector2(size, size), degrees,
                 new Vector2(Random.Range(-0.7f, 0.7f), Random.Range(-1.5f, 0.1f)),
                 Random.Range(-46f, 46f), d.boxGravity, Random.Range(session.config.fallingLifeMin, session.config.fallingLifeMax));
         }
 
-        public void NotifyPinned(SisyBox box)
+        public void NotifyPinned(FallingPiece piece)
         {
-            if (!box.IsActive || pinned.Contains(box)) return;
+            if (!piece.IsActive || pinned.Contains(piece)) return;
             FallingCount = Mathf.Max(0, FallingCount - 1);
-            pinned.Add(box);
+            pinned.Add(piece);
             TotalPinned++;
             EnforcePinLimit();
         }
@@ -136,29 +136,29 @@ namespace Sisyphus2D
         public bool BreakNearest(SisyPlayer playerTarget)
         {
             if (playerTarget == null || playerTarget.Hitbox == null) return false;
-            SisyBox choice = null;
+            FallingPiece choice = null;
             float best = float.PositiveInfinity;
-            foreach (SisyBox box in pinned)
+            foreach (FallingPiece piece in pinned)
             {
-                if (box == null || !box.IsActive) continue;
-                ColliderDistance2D distance = playerTarget.Hitbox.Distance(box.Hitbox);
+                if (piece == null || !piece.IsActive) continue;
+                ColliderDistance2D distance = playerTarget.Hitbox.Distance(piece.Hitbox);
                 if (distance.distance > 0.30f) continue;
-                float sqr = (playerTarget.transform.position - box.transform.position).sqrMagnitude;
-                if (sqr < best) { best = sqr; choice = box; }
+                float sqr = (playerTarget.transform.position - piece.transform.position).sqrMagnitude;
+                if (sqr < best) { best = sqr; choice = piece; }
             }
             if (choice == null) return false;
             Recycle(choice);
             return true;
         }
 
-        public void Recycle(SisyBox box)
+        public void Recycle(FallingPiece piece)
         {
-            if (box == null || !box.IsActive) return;
-            if (box.IsPinned) pinned.Remove(box);
+            if (piece == null || !piece.IsActive) return;
+            if (piece.IsPinned) pinned.Remove(piece);
             else FallingCount = Mathf.Max(0, FallingCount - 1);
-            active.Remove(box);
-            box.ReturnToPool();
-            free.Enqueue(box);
+            active.Remove(piece);
+            piece.ReturnToPool();
+            free.Enqueue(piece);
         }
     }
 }
