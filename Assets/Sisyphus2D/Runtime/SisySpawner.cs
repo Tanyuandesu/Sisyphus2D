@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Sisyphus2D
 {
@@ -8,6 +9,7 @@ namespace Sisyphus2D
         public SisyGameSession session;
         public SisyPlayer player;
         public Camera gameCamera;
+        [FormerlySerializedAs("boxPrefab")]
         public FallingPiece piecePrefab;
 
         public int PinnedCount { get { return pinned.Count; } }
