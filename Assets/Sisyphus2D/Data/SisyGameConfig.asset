@@ -17,6 +17,8 @@ MonoBehaviour:
   restResumeHeightMeters: 2.5
   restRetireDistanceMeters: 5
   restRetireDelaySeconds: 15
+  restBlinkSeconds: 2
+  restHalfTransparentSeconds: 1
   restFadeSeconds: 2
   unitsPerMeter: 1
   worldWidth: 36
