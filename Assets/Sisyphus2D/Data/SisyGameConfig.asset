@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c48f78e0afa5dc84d8deabcb1a267606, type: 3}
   m_Name: SisyGameConfig
   m_EditorClassIdentifier: 
-  goalMeters: 100
+  generatedWorldHeightMeters: 200
+  firstRestMeters: 30
+  restResumeHeightMeters: 2.5
   unitsPerMeter: 1
   worldWidth: 36
   spawnWindowWidth: 18
