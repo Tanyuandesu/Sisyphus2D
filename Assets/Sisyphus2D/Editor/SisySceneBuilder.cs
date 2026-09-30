@@ -308,6 +308,17 @@ namespace Sisyphus2D.Editor
             station.transform.SetParent(parent, false);
             station.transform.position = new Vector3(0f, stationHeight, 0f);
 
+            SisyRestStation rest = station.AddComponent<SisyRestStation>();
+            rest.session = session;
+            rest.player = player;
+            rest.stationHeightWorld = stationHeight;
+            rest.resumeHeightWorld = config.restResumeHeightMeters * config.unitsPerMeter;
+            rest.retireDistanceWorld = config.restRetireDistanceMeters * config.unitsPerMeter;
+            rest.retireDelaySeconds = config.restRetireDelaySeconds;
+            rest.blinkSeconds = config.restBlinkSeconds;
+            rest.halfTransparentSeconds = config.restHalfTransparentSeconds;
+            rest.fadeRoot = station.transform;
+
             GameObject platform = new GameObject("One-way rest platform");
             platform.transform.SetParent(station.transform, false);
             platform.transform.localScale = new Vector3(config.worldWidth, 0.65f, 1f);
@@ -330,29 +341,12 @@ namespace Sisyphus2D.Editor
 
             platform.AddComponent<SisyGround>();
 
-            GameObject trigger = new GameObject("REST TRIGGER  /  single use");
-            trigger.transform.SetParent(station.transform, false);
-            trigger.transform.localPosition = new Vector3(0f, 0.25f, 0f);
-            trigger.transform.localScale = new Vector3(config.worldWidth, 2.0f, 1f);
+            SisyRestPlatform restPlatform = platform.AddComponent<SisyRestPlatform>();
+            restPlatform.station = rest;
 
-            BoxCollider2D triggerCollider = trigger.AddComponent<BoxCollider2D>();
-            triggerCollider.size = Vector2.one;
-            triggerCollider.isTrigger = true;
-
-            SisyRestStation rest = trigger.AddComponent<SisyRestStation>();
-            rest.session = session;
-            rest.player = player;
-            rest.stationHeightWorld = stationHeight;
-            rest.resumeHeightWorld = config.restResumeHeightMeters * config.unitsPerMeter;
-            rest.retireDistanceWorld = config.restRetireDistanceMeters * config.unitsPerMeter;
-            rest.retireDelaySeconds = config.restRetireDelaySeconds;
-            rest.blinkSeconds = config.restBlinkSeconds;
-            rest.halfTransparentSeconds = config.restHalfTransparentSeconds;
-            rest.fadeSeconds = config.restFadeSeconds;
             rest.supportCollider = platformCollider;
             rest.supportEffector = effector;
             rest.supportRoot = platform.transform;
-            rest.fadeRoot = station.transform;
         }
 
         private static GameObject BuildPlayerPrefab()
