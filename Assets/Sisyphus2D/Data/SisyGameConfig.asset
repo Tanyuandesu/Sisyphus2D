@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c48f78e0afa5dc84d8deabcb1a267606, type: 3}
+  m_Name: SisyGameConfig
+  m_EditorClassIdentifier: 
+  goalMeters: 100
+  unitsPerMeter: 1
+  worldWidth: 18
+  runSpeed: 5.2
+  jumpSpeed: 10.6
+  riseAcceleration: 20
+  normalTerminalSpeed: 13
+  coyoteSeconds: 0.11
+  jumpBufferSeconds: 0.13
+  fastFallGravityMultiplier: 3
+  fastFallTerminalMultiplier: 1.8
+  sCancelsUpwardMomentum: 1
+  maxFalling: 12
+  maxPinned: 16
+  recycleWarningSeconds: 0.72
+  fallingLifeMin: 8
+  fallingLifeMax: 14
+  followPlayerSpawnChance: 0.53
+  playerSpawnHorizontalRadius: 3.5
+  easy:
+    boxGravity: 21
+    boxTerminalSpeed: 6
+    spawnIntervalMin: 0.85
+    spawnIntervalMax: 1.15
+    boxSizeMin: 0.96
+    boxSizeMax: 1.56
+  hard:
+    boxGravity: 29
+    boxTerminalSpeed: 9
+    spawnIntervalMin: 0.64
+    spawnIntervalMax: 0.86
+    boxSizeMin: 0.9
+    boxSizeMax: 1.68

@@ -1,0 +1,69 @@
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+namespace Sisyphus2D
+{
+    // All gameplay code depends on this adapter, not a particular Unity input backend.
+    // Supports legacy Input, new Input System, or Both in Unity 6.
+    public sealed class SisyInput : MonoBehaviour
+    {
+        public float Horizontal { get; private set; }
+        public bool FastFallHeld { get; private set; }
+        public bool JumpQueued { get; private set; }
+        public bool BreakQueued { get; private set; }
+        public bool PauseQueued { get; private set; }
+        public bool ResetQueued { get; private set; }
+        public bool RainQueued { get; private set; }
+        public bool BurstQueued { get; private set; }
+        public int DifficultyQueued { get; private set; }
+
+        void Update()
+        {
+#if ENABLE_INPUT_SYSTEM
+            Keyboard kb = Keyboard.current;
+            if (kb == null) { Horizontal = 0f; FastFallHeld = false; return; }
+            Horizontal = (kb.dKey.isPressed || kb.rightArrowKey.isPressed ? 1f : 0f)
+                       - (kb.aKey.isPressed || kb.leftArrowKey.isPressed ? 1f : 0f);
+            FastFallHeld = kb.sKey.isPressed || kb.downArrowKey.isPressed;
+            JumpQueued |= kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame;
+            BreakQueued |= kb.cKey.wasPressedThisFrame;
+            PauseQueued |= kb.pKey.wasPressedThisFrame;
+            ResetQueued |= kb.rKey.wasPressedThisFrame;
+            RainQueued |= kb.bKey.wasPressedThisFrame;
+            BurstQueued |= kb.nKey.wasPressedThisFrame;
+            if (kb.digit1Key.wasPressedThisFrame) DifficultyQueued = 1;
+            if (kb.digit2Key.wasPressedThisFrame) DifficultyQueued = 2;
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            Horizontal = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1f : 0f)
+                       - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f);
+            FastFallHeld = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
+            JumpQueued |= Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow);
+            BreakQueued |= Input.GetKeyDown(KeyCode.C);
+            PauseQueued |= Input.GetKeyDown(KeyCode.P);
+            ResetQueued |= Input.GetKeyDown(KeyCode.R);
+            RainQueued |= Input.GetKeyDown(KeyCode.B);
+            BurstQueued |= Input.GetKeyDown(KeyCode.N);
+            if (Input.GetKeyDown(KeyCode.Alpha1)) DifficultyQueued = 1;
+            if (Input.GetKeyDown(KeyCode.Alpha2)) DifficultyQueued = 2;
+#else
+            Horizontal = 0f;
+            FastFallHeld = false;
+#endif
+        }
+
+        public bool TakeJump() { bool v = JumpQueued; JumpQueued = false; return v; }
+        public bool TakeBreak() { bool v = BreakQueued; BreakQueued = false; return v; }
+        public bool TakePause() { bool v = PauseQueued; PauseQueued = false; return v; }
+        public bool TakeReset() { bool v = ResetQueued; ResetQueued = false; return v; }
+        public bool TakeRain() { bool v = RainQueued; RainQueued = false; return v; }
+        public bool TakeBurst() { bool v = BurstQueued; BurstQueued = false; return v; }
+        public int TakeDifficulty() { int v = DifficultyQueued; DifficultyQueued = 0; return v; }
+        public void ClearActionEdges()
+        {
+            JumpQueued = BreakQueued = PauseQueued = ResetQueued = RainQueued = BurstQueued = false;
+            DifficultyQueued = 0;
+        }
+    }
+}

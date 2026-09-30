@@ -1,0 +1,9 @@
+西西弗斯 2D / Unity 6 从零验证
+
+1. 把本 Sisyphus2D 文件夹复制到全新 2D Built-in 工程的 Assets 下。
+2. Unity 编译完成后：Tools > Sisyphus 2D > 01 Generate 100m Scene。
+3. Play。A/D 移动，Space 跳跃，S 快速下降（左上滑条 1x~6x），C 拆除，R 重新开始。
+4. 永久修改参数：Data/SisyGameConfig.asset；运行中修改 S 加速度：HUD 滑条。
+5. 详细文档在 ZIP 顶层的 README_先看我.md。
+
+无需 Sprite PNG、unitypackage 或外部插件。尚未用 Unity Editor 实际编译/实机测试。
