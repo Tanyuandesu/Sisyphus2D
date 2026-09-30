@@ -26,7 +26,13 @@ namespace Sisyphus2D
         [Tooltip("Seconds from retirement countdown start until the rest platform stops supporting the player.")]
         [Min(1f)] public float restRetireDelaySeconds = 15f;
 
-        [Tooltip("Fade duration for the retired platform and any future NPC visuals parented under the station.")]
+        [Tooltip("How long the station flashes before entering the final half-transparent warning state.")]
+        [Min(0.1f)] public float restBlinkSeconds = 2f;
+
+        [Tooltip("How long the station stays steadily half-transparent before support disappears.")]
+        [Min(0.1f)] public float restHalfTransparentSeconds = 1f;
+
+        [Tooltip("Fade duration after support is removed. Future NPC visuals under the station fade with it.")]
         [Min(0.1f)] public float restFadeSeconds = 2f;
 
         [Header("Player")]
