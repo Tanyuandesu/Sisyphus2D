@@ -8,6 +8,7 @@ namespace Sisyphus2D
         public SisyGameSession session;
         public SisyPlayer player;
         public SisySpawner spawner;
+        public SisyRestStation restStation;
 
         private GUIStyle labelStyle;
         private GUIStyle titleStyle;
@@ -85,6 +86,18 @@ namespace Sisyphus2D
                     "REST STATION 01", bigStyle);
                 GUI.Label(new Rect(restRect.x + 12f, restRect.y + 48f, panelW - 24f, 24f),
                     "Piece rain paused. Climb above the station to continue.", centerStyle);
+            }
+
+            if (restStation != null && restStation.RetirementCountdownStarted)
+            {
+                float panelW = Mathf.Min(Screen.width - 30f, 420f);
+                Rect retireRect = new Rect((Screen.width - panelW) * 0.5f, 122f, panelW, 64f);
+                GUI.Box(retireRect, GUIContent.none);
+                GUI.Label(new Rect(retireRect.x + 12f, retireRect.y + 8f, panelW - 24f, 24f),
+                    "REST STATION RETIRING", titleStyle);
+                GUI.Label(new Rect(retireRect.x + 12f, retireRect.y + 33f, panelW - 24f, 22f),
+                    string.Format("Support disappears in {0:0.0}s", restStation.RetirementSecondsRemaining),
+                    centerStyle);
             }
 
             if (session.State == SisyRoundState.Paused)
