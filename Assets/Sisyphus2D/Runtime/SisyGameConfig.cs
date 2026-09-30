@@ -32,9 +32,6 @@ namespace Sisyphus2D
         [Tooltip("How long the station stays steadily half-transparent before support disappears.")]
         [Min(0.1f)] public float restHalfTransparentSeconds = 1f;
 
-        [Tooltip("Fade duration after support is removed. Future NPC visuals under the station fade with it.")]
-        [Min(0.1f)] public float restFadeSeconds = 2f;
-
         [Header("Player")]
         [Min(0.5f)] public float runSpeed = 5.2f;
         [Min(1f)] public float jumpSpeed = 10.6f;
