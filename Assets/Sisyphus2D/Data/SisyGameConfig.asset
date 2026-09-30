@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   goalMeters: 100
   unitsPerMeter: 1
-  worldWidth: 18
+  worldWidth: 36
+  spawnWindowWidth: 18
   runSpeed: 5.2
   jumpSpeed: 10.6
   riseAcceleration: 20
