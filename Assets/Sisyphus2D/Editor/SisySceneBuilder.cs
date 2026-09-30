@@ -8,12 +8,12 @@ using UnityEngine.SceneManagement;
 
 namespace Sisyphus2D.Editor
 {
-    // Run once on a NEW EMPTY 2D project. No PNG, external package, tags or custom layers.
+    // White-box scene generator. No imported art, tags or custom layers required.
     public static class SisySceneBuilder
     {
         private const string Root = "Assets/Sisyphus2D";
         private const string ConfigPath = Root + "/Data/SisyGameConfig.asset";
-        private const string BoxPath = Root + "/Prefabs/SisyBox.prefab";
+        private const string PieceRoot = Root + "/Prefabs/Pieces";
         private const string PlayerPath = Root + "/Prefabs/SisyPlayer.prefab";
         private const string ScenePath = Root + "/Scenes/Sisyphus_100m.unity";
 
@@ -25,28 +25,33 @@ namespace Sisyphus2D.Editor
                 EditorUtility.DisplayDialog("Sisyphus", "Stop Play mode before generating the scene.", "OK");
                 return;
             }
+
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
             try
             {
                 EnsureFolders();
                 SisyGameConfig config = EnsureConfig();
-                GameObject boxPrefab = BuildBoxPrefab();
+                FallingPiece[] normalPiecePrefabs = BuildNormalPiecePrefabs();
                 GameObject playerPrefab = BuildPlayerPrefab();
 
                 Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 RenderSettings.ambientLight = Color.white;
 
                 GameObject root = new GameObject("SISYPHUS 2D   /   gameplay services");
+
                 SisyInput input = new GameObject("Input  /  keyboard adapter").AddComponent<SisyInput>();
                 input.transform.SetParent(root.transform);
+
                 SisyGameSession session = new GameObject("Session  /  100m round").AddComponent<SisyGameSession>();
                 session.transform.SetParent(root.transform);
                 session.config = config;
                 session.input = input;
 
                 GameObject playerObject = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
-                playerObject.name = "PLAYER  /  touch falling cubes to pin";
+                playerObject.name = "PLAYER  /  touch falling pieces to pin";
                 playerObject.transform.position = new Vector3(0f, 0.47f, 0f);
+
                 SisyPlayer player = playerObject.GetComponent<SisyPlayer>();
                 player.session = session;
                 player.input = input;
@@ -55,39 +60,66 @@ namespace Sisyphus2D.Editor
                 GameObject cameraObject = new GameObject("Main Camera");
                 cameraObject.tag = "MainCamera";
                 cameraObject.transform.position = new Vector3(0f, 4f, -10f);
+
                 Camera camera = cameraObject.AddComponent<Camera>();
                 camera.orthographic = true;
                 camera.orthographicSize = 5f;
                 camera.clearFlags = CameraClearFlags.SolidColor;
                 camera.backgroundColor = new Color(0.052f, 0.105f, 0.17f);
+
                 cameraObject.AddComponent<AudioListener>();
+
                 SisyCamera follow = cameraObject.AddComponent<SisyCamera>();
                 follow.target = player;
                 follow.config = config;
 
-                GameObject spawnerObject = new GameObject("BOX RAIN  /  pool + stable schedule");
+                GameObject spawnerObject = new GameObject("PIECE RAIN  /  weighted shapes + pooled physics");
                 SisySpawner spawner = spawnerObject.AddComponent<SisySpawner>();
                 spawner.session = session;
                 spawner.player = player;
                 spawner.gameCamera = camera;
-                spawner.piecePrefab = boxPrefab.GetComponent<FallingPiece>();
+
+                // Keep the square fallback for compatibility, but normal gameplay uses the weighted table.
+                spawner.piecePrefab = normalPiecePrefabs[0];
+                spawner.normalPieces = new[]
+                {
+                    new SisyPieceSpawnEntry(normalPiecePrefabs[0], 35f), // Square
+                    new SisyPieceSpawnEntry(normalPiecePrefabs[1], 25f), // Rectangle
+                    new SisyPieceSpawnEntry(normalPiecePrefabs[2], 15f), // Trapezoid
+                    new SisyPieceSpawnEntry(normalPiecePrefabs[3], 15f), // Triangle
+                    new SisyPieceSpawnEntry(normalPiecePrefabs[4], 10f)  // Circle
+                };
                 session.spawner = spawner;
 
                 GameObject environment = new GameObject("WORLD  /  no art dependencies");
+
                 CreateSolid(environment.transform, "Ground", new Vector2(0f, -0.55f),
                     new Vector2(config.worldWidth, 1.1f), new Color(0.19f, 0.29f, 0.37f), true, true);
+
                 float half = config.worldWidth * 0.5f;
                 float wallHeight = config.goalMeters * config.unitsPerMeter + 35f;
-                CreateSolid(environment.transform, "Left limit", new Vector2(-half - 0.4f, wallHeight * 0.5f),
-                    new Vector2(0.8f, wallHeight + 3f), new Color(0.20f, 0.31f, 0.37f), true, false);
-                CreateSolid(environment.transform, "Right limit", new Vector2(half + 0.4f, wallHeight * 0.5f),
-                    new Vector2(0.8f, wallHeight + 3f), new Color(0.20f, 0.31f, 0.37f), true, false);
+
+                CreateSolid(environment.transform, "Left limit",
+                    new Vector2(-half - 0.4f, wallHeight * 0.5f),
+                    new Vector2(0.8f, wallHeight + 3f),
+                    new Color(0.20f, 0.31f, 0.37f), true, false);
+
+                CreateSolid(environment.transform, "Right limit",
+                    new Vector2(half + 0.4f, wallHeight * 0.5f),
+                    new Vector2(0.8f, wallHeight + 3f),
+                    new Color(0.20f, 0.31f, 0.37f), true, false);
+
                 for (int mark = 10; mark < config.goalMeters; mark += 10)
+                {
                     CreateSolid(environment.transform, mark + "m / non-colliding guide",
                         new Vector2(0f, mark * config.unitsPerMeter),
-                        new Vector2(config.worldWidth, 0.018f), new Color(0.22f, 0.42f, 0.47f), false, false);
+                        new Vector2(config.worldWidth, 0.018f),
+                        new Color(0.22f, 0.42f, 0.47f), false, false);
+                }
+
                 CreateSolid(environment.transform, "100m GOAL / visible finish line",
-                    new Vector2(0f, session.GoalHeight), new Vector2(config.worldWidth, 0.10f),
+                    new Vector2(0f, session.GoalHeight),
+                    new Vector2(config.worldWidth, 0.10f),
                     new Color(0.48f, 0.97f, 0.75f), false, false);
 
                 GameObject hudObject = new GameObject("HUD  /  removable prototype overlay");
@@ -97,16 +129,26 @@ namespace Sisyphus2D.Editor
                 hud.spawner = spawner;
 
                 EditorSceneManager.MarkSceneDirty(scene);
-                if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new Exception("Could not save " + ScenePath);
+                if (!EditorSceneManager.SaveScene(scene, ScenePath))
+                    throw new Exception("Could not save " + ScenePath);
+
                 RegisterBuildScene();
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
-                EditorUtility.DisplayDialog("Sisyphus 2D", "100m scene is ready. Press Play.\n\nS = fast fall. Slide 1x to 6x in the game HUD.", "OK");
+
+                EditorUtility.DisplayDialog(
+                    "Sisyphus 2D",
+                    "100m multi-shape scene is ready. Press Play.\n\n" +
+                    "Normal pool: Square / Rectangle / Trapezoid / Triangle / Circle.",
+                    "OK");
             }
             catch (Exception ex)
             {
                 Debug.LogException(ex);
-                EditorUtility.DisplayDialog("Sisyphus scene generation failed", ex.Message + "\nSee the first red Console error.", "OK");
+                EditorUtility.DisplayDialog(
+                    "Sisyphus scene generation failed",
+                    ex.Message + "\nSee the first red Console error.",
+                    "OK");
             }
         }
 
@@ -114,20 +156,30 @@ namespace Sisyphus2D.Editor
         public static void OpenScene()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+
             if (!File.Exists(ScenePath))
             {
                 EditorUtility.DisplayDialog("Sisyphus", "Generate the 100m scene first.", "OK");
                 return;
             }
+
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             EditorSceneManager.OpenScene(ScenePath);
         }
 
         private static void EnsureFolders()
         {
-            foreach (string folder in new[] { Root, Root + "/Data", Root + "/Prefabs", Root + "/Scenes" })
+            foreach (string folder in new[]
+            {
+                Root,
+                Root + "/Data",
+                Root + "/Prefabs",
+                PieceRoot,
+                Root + "/Scenes"
+            })
             {
                 if (AssetDatabase.IsValidFolder(folder)) continue;
+
                 string parent = folder.Substring(0, folder.LastIndexOf('/'));
                 string leaf = folder.Substring(folder.LastIndexOf('/') + 1);
                 AssetDatabase.CreateFolder(parent, leaf);
@@ -138,35 +190,115 @@ namespace Sisyphus2D.Editor
         {
             SisyGameConfig config = AssetDatabase.LoadAssetAtPath<SisyGameConfig>(ConfigPath);
             if (config != null) return config;
+
             config = ScriptableObject.CreateInstance<SisyGameConfig>();
             AssetDatabase.CreateAsset(config, ConfigPath);
             return config;
         }
 
-        private static GameObject BuildBoxPrefab()
+        private static FallingPiece[] BuildNormalPiecePrefabs()
         {
-            GameObject root = new GameObject("SisyBox");
+            return new[]
+            {
+                BuildPiecePrefab(SisyPieceShape.Square, PieceRoot + "/Normal_Square.prefab"),
+                BuildPiecePrefab(SisyPieceShape.Rectangle, PieceRoot + "/Normal_Rectangle.prefab"),
+                BuildPiecePrefab(SisyPieceShape.Trapezoid, PieceRoot + "/Normal_Trapezoid.prefab"),
+                BuildPiecePrefab(SisyPieceShape.Triangle, PieceRoot + "/Normal_Triangle.prefab"),
+                BuildPiecePrefab(SisyPieceShape.Circle, PieceRoot + "/Normal_Circle.prefab")
+            };
+        }
+
+        private static FallingPiece BuildPiecePrefab(SisyPieceShape shape, string path)
+        {
+            GameObject root = new GameObject("Normal_" + shape);
+
             try
             {
                 SpriteRenderer renderer = root.AddComponent<SpriteRenderer>();
                 renderer.color = new Color(0.96f, 0.75f, 0.44f);
                 renderer.sortingOrder = 5;
-                BoxCollider2D collider = root.AddComponent<BoxCollider2D>();
-                collider.size = Vector2.one;
+
+                AddShapeCollider(root, shape);
+
                 Rigidbody2D body = root.AddComponent<Rigidbody2D>();
                 body.gravityScale = 2.14f;
                 body.mass = 0.7f;
                 body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
                 body.interpolation = RigidbodyInterpolation2D.Interpolate;
-                root.AddComponent<SisyBox>();
-                return PrefabUtility.SaveAsPrefabAsset(root, BoxPath);
+
+                FallingPiece piece = shape == SisyPieceShape.Square
+                    ? (FallingPiece)root.AddComponent<SisyBox>()
+                    : root.AddComponent<FallingPiece>();
+
+                piece.shape = shape;
+                piece.visual = renderer;
+
+                GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+                return prefab.GetComponent<FallingPiece>();
             }
-            finally { UnityEngine.Object.DestroyImmediate(root); }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        private static void AddShapeCollider(GameObject root, SisyPieceShape shape)
+        {
+            switch (shape)
+            {
+                case SisyPieceShape.Rectangle:
+                {
+                    BoxCollider2D collider = root.AddComponent<BoxCollider2D>();
+                    collider.size = new Vector2(1.625f, 0.75f);
+                    break;
+                }
+
+                case SisyPieceShape.Trapezoid:
+                {
+                    PolygonCollider2D collider = root.AddComponent<PolygonCollider2D>();
+                    collider.points = new[]
+                    {
+                        new Vector2(-0.625f, -0.50f),
+                        new Vector2( 0.625f, -0.50f),
+                        new Vector2( 0.419f,  0.50f),
+                        new Vector2(-0.419f,  0.50f)
+                    };
+                    break;
+                }
+
+                case SisyPieceShape.Triangle:
+                {
+                    PolygonCollider2D collider = root.AddComponent<PolygonCollider2D>();
+                    collider.points = new[]
+                    {
+                        new Vector2(-0.5625f, -0.5625f),
+                        new Vector2( 0.5625f, -0.5625f),
+                        new Vector2( 0f,       0.5625f)
+                    };
+                    break;
+                }
+
+                case SisyPieceShape.Circle:
+                {
+                    CircleCollider2D collider = root.AddComponent<CircleCollider2D>();
+                    collider.radius = 0.5f;
+                    break;
+                }
+
+                case SisyPieceShape.Square:
+                default:
+                {
+                    BoxCollider2D collider = root.AddComponent<BoxCollider2D>();
+                    collider.size = Vector2.one;
+                    break;
+                }
+            }
         }
 
         private static GameObject BuildPlayerPrefab()
         {
             GameObject root = new GameObject("SisyPlayer");
+
             try
             {
                 Rigidbody2D body = root.AddComponent<Rigidbody2D>();
@@ -174,28 +306,37 @@ namespace Sisyphus2D.Editor
                 body.freezeRotation = true;
                 body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
                 body.interpolation = RigidbodyInterpolation2D.Interpolate;
+
                 BoxCollider2D collider = root.AddComponent<BoxCollider2D>();
                 collider.size = new Vector2(0.60f, 0.86f);
+
                 SisyPlayer player = root.AddComponent<SisyPlayer>();
+
                 GameObject bodyVisual = new GameObject("BODY / sprite may be replaced later");
                 bodyVisual.transform.SetParent(root.transform, false);
                 bodyVisual.transform.localScale = new Vector3(0.60f, 0.86f, 1f);
+
                 SpriteRenderer renderer = bodyVisual.AddComponent<SpriteRenderer>();
                 renderer.color = new Color(0.96f, 0.47f, 0.44f);
                 renderer.sortingOrder = 20;
                 player.visual = renderer;
+
                 GameObject eye = new GameObject("EYE / faces moving direction");
                 eye.transform.SetParent(root.transform, false);
                 eye.transform.localPosition = new Vector3(0.13f, 0.16f, -0.01f);
                 eye.transform.localScale = new Vector3(0.085f, 0.085f, 1f);
+
                 SpriteRenderer eyeRenderer = eye.AddComponent<SpriteRenderer>();
                 eyeRenderer.color = Color.white;
-                // Eye and body sprites are assigned by small separate runtime components.
                 eye.AddComponent<SisyEye>();
                 player.eye = eye.transform;
+
                 return PrefabUtility.SaveAsPrefabAsset(root, PlayerPath);
             }
-            finally { UnityEngine.Object.DestroyImmediate(root); }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
         }
 
         private static GameObject CreateSolid(Transform parent, string name, Vector2 position,
@@ -205,28 +346,36 @@ namespace Sisyphus2D.Editor
             root.transform.SetParent(parent, false);
             root.transform.position = new Vector3(position.x, position.y, 0f);
             root.transform.localScale = new Vector3(scale.x, scale.y, 1f);
+
             SpriteRenderer sr = root.AddComponent<SpriteRenderer>();
             sr.color = color;
             sr.sortingOrder = isGround ? 0 : -2;
+
             SisyPaint paint = root.AddComponent<SisyPaint>();
             paint.tint = color;
+
             if (collidable)
             {
-                // Sprite is assigned only at runtime by SisyPaint. Without an explicit size,
-                // Unity can initialize this collider near zero in the generated scene.
                 BoxCollider2D collider = root.AddComponent<BoxCollider2D>();
                 collider.size = Vector2.one;
                 collider.isTrigger = false;
-                if (isGround) root.AddComponent<SisyGround>();
+
+                if (isGround)
+                    root.AddComponent<SisyGround>();
             }
+
             return root;
         }
 
         private static void RegisterBuildScene()
         {
             EditorBuildSettingsScene[] old = EditorBuildSettings.scenes;
+
             foreach (EditorBuildSettingsScene item in old)
+            {
                 if (item.path == ScenePath) return;
+            }
+
             EditorBuildSettingsScene[] next = new EditorBuildSettingsScene[old.Length + 1];
             Array.Copy(old, next, old.Length);
             next[old.Length] = new EditorBuildSettingsScene(ScenePath, true);
