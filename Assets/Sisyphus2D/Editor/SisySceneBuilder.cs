@@ -128,6 +128,7 @@ namespace Sisyphus2D.Editor
                 hud.session = session;
                 hud.player = player;
                 hud.spawner = spawner;
+                hud.restStation = environment.GetComponentInChildren<SisyRestStation>();
 
                 EditorSceneManager.MarkSceneDirty(scene);
 
@@ -343,6 +344,11 @@ namespace Sisyphus2D.Editor
             rest.player = player;
             rest.stationHeightWorld = stationHeight;
             rest.resumeHeightWorld = config.restResumeHeightMeters * config.unitsPerMeter;
+            rest.retireDistanceWorld = config.restRetireDistanceMeters * config.unitsPerMeter;
+            rest.retireDelaySeconds = config.restRetireDelaySeconds;
+            rest.fadeSeconds = config.restFadeSeconds;
+            rest.supportCollider = platformCollider;
+            rest.fadeRoot = station.transform;
         }
 
         private static GameObject BuildPlayerPrefab()
