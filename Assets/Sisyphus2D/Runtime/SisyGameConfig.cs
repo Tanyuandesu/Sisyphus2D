@@ -20,6 +20,15 @@ namespace Sisyphus2D
         [Tooltip("How far above the rest platform the player must climb before piece rain resumes.")]
         [Min(0.5f)] public float restResumeHeightMeters = 2.5f;
 
+        [Tooltip("After the station has been visited, climbing this far above it starts the retirement countdown.")]
+        [Min(0.5f)] public float restRetireDistanceMeters = 5f;
+
+        [Tooltip("Seconds from retirement countdown start until the rest platform stops supporting the player.")]
+        [Min(1f)] public float restRetireDelaySeconds = 15f;
+
+        [Tooltip("Fade duration for the retired platform and any future NPC visuals parented under the station.")]
+        [Min(0.1f)] public float restFadeSeconds = 2f;
+
         [Header("Player")]
         [Min(0.5f)] public float runSpeed = 5.2f;
         [Min(1f)] public float jumpSpeed = 10.6f;
