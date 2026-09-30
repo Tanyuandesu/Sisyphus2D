@@ -9,7 +9,8 @@ namespace Sisyphus2D
         [Header("Round")]
         [Min(1f)] public float goalMeters = 100f;
         [Min(0.01f)] public float unitsPerMeter = 1f;
-        [Min(5f)] public float worldWidth = 18f;
+        [Min(5f)] public float worldWidth = 36f;
+        [Min(5f)] public float spawnWindowWidth = 18f;
 
         [Header("Player")]
         [Min(0.5f)] public float runSpeed = 5.2f;
