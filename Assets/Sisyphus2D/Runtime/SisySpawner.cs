@@ -133,6 +133,20 @@ namespace Sisyphus2D
 
             float cameraTop = gameCamera.transform.position.y + gameCamera.orthographicSize;
             float y = cameraTop + Random.Range(1.6f, 3.2f);
+
+            // Before Rest Station 01 is reached, never spawn pieces above the station platform.
+            // Otherwise the full-width station catches the rain and starves the player below it.
+            if (!session.FirstRestReached)
+            {
+                float spawnCeiling = session.FirstRestWorldHeight - 1.0f;
+                y = Mathf.Min(y, spawnCeiling);
+
+                // Once the player is close enough to jump through the one-way platform,
+                // stop spawning rather than materializing pieces directly on top of them.
+                if (player != null && y <= player.transform.position.y + 1.5f)
+                    return;
+            }
+
             float degrees = Random.Range(-16f, 16f);
             Vector2 spawnPosition = new Vector2(x, y);
 
