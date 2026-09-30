@@ -6,16 +6,24 @@ namespace Sisyphus2D
     [CreateAssetMenu(menuName = "Sisyphus 2D/Game Config", fileName = "SisyGameConfig")]
     public sealed class SisyGameConfig : ScriptableObject
     {
-        [Header("Round")]
-        [Min(1f)] public float goalMeters = 100f;
+        [Header("World / progression")]
         [Min(0.01f)] public float unitsPerMeter = 1f;
         [Min(5f)] public float worldWidth = 36f;
         [Min(5f)] public float spawnWindowWidth = 18f;
 
+        [Tooltip("Editor-generated test extent only. This is NOT a win condition.")]
+        [Min(60f)] public float generatedWorldHeightMeters = 200f;
+
+        [Tooltip("The only rest station currently enabled for playtesting.")]
+        [Min(1f)] public float firstRestMeters = 30f;
+
+        [Tooltip("How far above the rest platform the player must climb before piece rain resumes.")]
+        [Min(0.5f)] public float restResumeHeightMeters = 2.5f;
+
         [Header("Player")]
         [Min(0.5f)] public float runSpeed = 5.2f;
         [Min(1f)] public float jumpSpeed = 10.6f;
-        [Min(1f)] public float riseAcceleration = 20f; // world units / s^2
+        [Min(1f)] public float riseAcceleration = 20f;
         [Min(1f)] public float normalTerminalSpeed = 13f;
         [Range(0f, 0.5f)] public float coyoteSeconds = 0.11f;
         [Range(0f, 0.5f)] public float jumpBufferSeconds = 0.13f;
@@ -29,7 +37,7 @@ namespace Sisyphus2D
         [Range(1f, 4f)] public float fastFallTerminalMultiplier = 1.8f;
         public bool sCancelsUpwardMomentum = true;
 
-        [Header("Box management")]
+        [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
         [Range(1, 40)] public int maxPinned = 16;
         [Range(0f, 3f)] public float recycleWarningSeconds = 0.72f;
