@@ -108,6 +108,7 @@ namespace Sisyphus2D
 
             float halfWorld = session.config.worldWidth * 0.5f;
             float pieceHalfWidth = GetLocalHalfWidth(selectedPrefab) * size;
+            float pieceHalfHeight = GetLocalHalfHeight(selectedPrefab) * size;
             float worldMin = -halfWorld + pieceHalfWidth;
             float worldMax = halfWorld - pieceHalfWidth;
 
@@ -134,17 +135,18 @@ namespace Sisyphus2D
             float cameraTop = gameCamera.transform.position.y + gameCamera.orthographicSize;
             float y = cameraTop + Random.Range(1.6f, 3.2f);
 
-            // Before Rest Station 01 is reached, never spawn pieces above the station platform.
-            // Otherwise the full-width station catches the rain and starves the player below it.
+            // Before the player has actually stood on Rest Station 01, keep providing pieces.
+            // Their centers stay safely below the platform so the station cannot catch the rain,
+            // but spawning never stops merely because the player is close to the station.
             if (!session.FirstRestReached)
             {
-                float spawnCeiling = session.FirstRestWorldHeight - 1.0f;
+                const float restPlatformHalfThickness = 0.325f;
+                const float spawnClearance = 0.08f;
+                float spawnCeiling = session.FirstRestWorldHeight
+                    - restPlatformHalfThickness
+                    - pieceHalfHeight
+                    - spawnClearance;
                 y = Mathf.Min(y, spawnCeiling);
-
-                // Once the player is close enough to jump through the one-way platform,
-                // stop spawning rather than materializing pieces directly on top of them.
-                if (player != null && y <= player.transform.position.y + 1.5f)
-                    return;
             }
 
             float degrees = Random.Range(-16f, 16f);
@@ -305,6 +307,31 @@ namespace Sisyphus2D
                 freeByPrefab.Add(sourcePrefab, pool);
             }
             return pool;
+        }
+
+        private static float GetLocalHalfHeight(FallingPiece prefab)
+        {
+            if (prefab == null) return 0.5f;
+
+            BoxCollider2D box = prefab.GetComponent<BoxCollider2D>();
+            if (box != null)
+                return Mathf.Abs(box.offset.y) + box.size.y * 0.5f;
+
+            CircleCollider2D circle = prefab.GetComponent<CircleCollider2D>();
+            if (circle != null)
+                return Mathf.Abs(circle.offset.y) + circle.radius;
+
+            PolygonCollider2D polygon = prefab.GetComponent<PolygonCollider2D>();
+            if (polygon != null && polygon.points != null && polygon.points.Length > 0)
+            {
+                float halfHeight = 0f;
+                Vector2[] points = polygon.points;
+                for (int i = 0; i < points.Length; i++)
+                    halfHeight = Mathf.Max(halfHeight, Mathf.Abs(points[i].y + polygon.offset.y));
+                return Mathf.Max(0.01f, halfHeight);
+            }
+
+            return 0.5f;
         }
 
         private static float GetLocalHalfWidth(FallingPiece prefab)
