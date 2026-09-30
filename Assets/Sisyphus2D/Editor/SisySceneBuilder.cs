@@ -331,8 +331,8 @@ namespace Sisyphus2D.Editor
 
             GameObject trigger = new GameObject("REST TRIGGER  /  single use");
             trigger.transform.SetParent(station.transform, false);
-            trigger.transform.localPosition = new Vector3(0f, 1.05f, 0f);
-            trigger.transform.localScale = new Vector3(config.worldWidth, 1.5f, 1f);
+            trigger.transform.localPosition = new Vector3(0f, 0.25f, 0f);
+            trigger.transform.localScale = new Vector3(config.worldWidth, 2.0f, 1f);
 
             BoxCollider2D triggerCollider = trigger.AddComponent<BoxCollider2D>();
             triggerCollider.size = Vector2.one;
