@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Sisyphus2D
 {
     // Single-use rest station lifecycle:
-    // visit -> rest -> leave -> 15s countdown -> flash -> half transparent
-    // -> remove physical support -> fade station/NPC visuals away.
+    // land on station -> rest -> leave -> 15s countdown -> flash -> half transparent
+    // -> remove physical support while visuals remain half transparent.
     public sealed class SisyRestStation : MonoBehaviour
     {
         public SisyGameSession session;
@@ -19,7 +19,6 @@ namespace Sisyphus2D
         public float retireDelaySeconds = 15f;
         public float blinkSeconds = 2f;
         public float halfTransparentSeconds = 1f;
-        public float fadeSeconds = 2f;
 
         [Tooltip("Primary player-support collider. Kept as a direct reference for debugging.")]
         public Collider2D supportCollider;
@@ -30,7 +29,7 @@ namespace Sisyphus2D
         [Tooltip("All non-trigger colliders under this root are disabled when the station loses support.")]
         public Transform supportRoot;
 
-        [Tooltip("All renderers under this root fade together. Future NPC visuals should live under this root.")]
+        [Tooltip("All renderers under this root become half transparent together. Future NPC visuals should live under this root.")]
         public Transform fadeRoot;
 
         public bool HasBeenVisited { get; private set; }
@@ -39,7 +38,6 @@ namespace Sisyphus2D
         public bool IsRetired { get; private set; }
         public float RetirementSecondsRemaining { get; private set; }
 
-        private float fadeElapsed;
         private SpriteRenderer[] fadeRenderers;
         private Color[] originalColors;
 
@@ -77,17 +75,12 @@ namespace Sisyphus2D
                 if (RetirementSecondsRemaining <= 0f)
                     CollapseSupport();
             }
-
-            if (IsRetired)
-                TickPostCollapseFade();
         }
 
-        void OnTriggerEnter2D(Collider2D other)
+        public void ConfirmPlayerStanding(SisyPlayer standingPlayer)
         {
             if (HasBeenVisited || session == null || player == null) return;
-
-            SisyPlayer enteringPlayer = other.GetComponent<SisyPlayer>();
-            if (enteringPlayer == null || enteringPlayer != player) return;
+            if (standingPlayer == null || standingPlayer != player) return;
 
             HasBeenVisited = true;
             IsActiveRest = true;
@@ -108,15 +101,12 @@ namespace Sisyphus2D
 
             if (RetirementSecondsRemaining > halfPhase)
             {
-                // Flash between full and strongly dimmed during the warning phase.
                 float blinkClock = (blinkPhase - (RetirementSecondsRemaining - halfPhase)) * 7f;
                 bool bright = Mathf.FloorToInt(blinkClock) % 2 == 0;
                 SetVisualAlpha(bright ? 1f : 0.28f);
                 return;
             }
 
-            // Final warning: stop flashing and remain visibly half-transparent
-            // while the collider is still fully active.
             if (RetirementSecondsRemaining > 0f)
                 SetVisualAlpha(0.5f);
         }
@@ -126,14 +116,12 @@ namespace Sisyphus2D
             RetirementCountdownStarted = false;
             RetirementSecondsRemaining = 0f;
             IsRetired = true;
-            fadeElapsed = 0f;
 
-            // Remove the actual landing surface first. Dynamic pieces and the player now fall
-            // naturally; pinned pieces remain static by design.
-            DisableSupportPhysics();
-
-            // Hold the station at half transparency on the collapse frame, then fade to zero.
+            // Keep the station and future NPC visuals permanently half transparent.
             SetVisualAlpha(0.5f);
+
+            // Remove only physical support. Dynamic pieces and the player now fall naturally.
+            DisableSupportPhysics();
         }
 
         private void DisableSupportPhysics()
@@ -160,7 +148,6 @@ namespace Sisyphus2D
                 }
             }
 
-            // Explicit fallbacks ensure an older generated scene also loses support.
             if (supportCollider != null)
                 supportCollider.enabled = false;
 
@@ -168,16 +155,6 @@ namespace Sisyphus2D
                 supportEffector.enabled = false;
 
             Physics2D.SyncTransforms();
-        }
-
-        private void TickPostCollapseFade()
-        {
-            if (fadeRenderers == null || fadeRenderers.Length == 0) return;
-
-            fadeElapsed += Time.deltaTime;
-            float duration = Mathf.Max(0.01f, fadeSeconds);
-            float t = Mathf.Clamp01(fadeElapsed / duration);
-            SetVisualAlpha(Mathf.Lerp(0.5f, 0f, t));
         }
 
         private void SetVisualAlpha(float multiplier)
@@ -202,8 +179,8 @@ namespace Sisyphus2D
 
         private void CacheFadeRenderers()
         {
-            Transform root = fadeRoot != null ? fadeRoot : transform.parent;
-            if (root == null) root = transform;
+            Transform root = fadeRoot != null ? fadeRoot : transform;
+            if (root == null) return;
 
             fadeRenderers = root.GetComponentsInChildren<SpriteRenderer>(true);
             originalColors = new Color[fadeRenderers.Length];
