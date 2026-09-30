@@ -3,7 +3,8 @@ using UnityEngine;
 namespace Sisyphus2D
 {
     // Single-use rest station lifecycle:
-    // visit -> rest -> leave -> retire countdown -> lose support -> fade visuals.
+    // visit -> rest -> leave -> 15s countdown -> flash -> half transparent
+    // -> remove physical support -> fade station/NPC visuals away.
     public sealed class SisyRestStation : MonoBehaviour
     {
         public SisyGameSession session;
@@ -16,12 +17,20 @@ namespace Sisyphus2D
 
         [Header("Retirement")]
         public float retireDelaySeconds = 15f;
+        public float blinkSeconds = 2f;
+        public float halfTransparentSeconds = 1f;
         public float fadeSeconds = 2f;
 
-        [Tooltip("Collider that supports the player. Disabled when retirement countdown completes.")]
+        [Tooltip("Primary player-support collider. Kept as a direct reference for debugging.")]
         public Collider2D supportCollider;
 
-        [Tooltip("All renderers under this root fade together. Future NPC visuals should be parented under this root.")]
+        [Tooltip("Primary one-way effector. Disabled together with the support collider.")]
+        public PlatformEffector2D supportEffector;
+
+        [Tooltip("All non-trigger colliders under this root are disabled when the station loses support.")]
+        public Transform supportRoot;
+
+        [Tooltip("All renderers under this root fade together. Future NPC visuals should live under this root.")]
         public Transform fadeRoot;
 
         public bool HasBeenVisited { get; private set; }
@@ -54,17 +63,23 @@ namespace Sisyphus2D
             {
                 RetirementCountdownStarted = true;
                 RetirementSecondsRemaining = Mathf.Max(0f, retireDelaySeconds);
+                CacheFadeRenderers();
+                SetVisualAlpha(1f);
             }
 
             if (RetirementCountdownStarted && !IsRetired)
             {
-                RetirementSecondsRemaining = Mathf.Max(0f, RetirementSecondsRemaining - Time.deltaTime);
+                RetirementSecondsRemaining =
+                    Mathf.Max(0f, RetirementSecondsRemaining - Time.deltaTime);
+
+                TickPreCollapseWarning();
+
                 if (RetirementSecondsRemaining <= 0f)
-                    Retire();
+                    CollapseSupport();
             }
 
             if (IsRetired)
-                TickFade();
+                TickPostCollapseFade();
         }
 
         void OnTriggerEnter2D(Collider2D other)
@@ -79,27 +94,100 @@ namespace Sisyphus2D
             session.BeginRest();
         }
 
-        private void Retire()
+        private void TickPreCollapseWarning()
         {
-            IsRetired = true;
+            float halfPhase = Mathf.Max(0f, halfTransparentSeconds);
+            float blinkPhase = Mathf.Max(0f, blinkSeconds);
+            float warningWindow = halfPhase + blinkPhase;
+
+            if (RetirementSecondsRemaining > warningWindow)
+            {
+                SetVisualAlpha(1f);
+                return;
+            }
+
+            if (RetirementSecondsRemaining > halfPhase)
+            {
+                // Flash between full and strongly dimmed during the warning phase.
+                float blinkClock = (blinkPhase - (RetirementSecondsRemaining - halfPhase)) * 7f;
+                bool bright = Mathf.FloorToInt(blinkClock) % 2 == 0;
+                SetVisualAlpha(bright ? 1f : 0.28f);
+                return;
+            }
+
+            // Final warning: stop flashing and remain visibly half-transparent
+            // while the collider is still fully active.
+            if (RetirementSecondsRemaining > 0f)
+                SetVisualAlpha(0.5f);
+        }
+
+        private void CollapseSupport()
+        {
             RetirementCountdownStarted = false;
             RetirementSecondsRemaining = 0f;
+            IsRetired = true;
             fadeElapsed = 0f;
 
-            // From this frame onward, the player can fall straight through the old station.
+            // Remove the actual landing surface first. Dynamic pieces and the player now fall
+            // naturally; pinned pieces remain static by design.
+            DisableSupportPhysics();
+
+            // Hold the station at half transparency on the collapse frame, then fade to zero.
+            SetVisualAlpha(0.5f);
+        }
+
+        private void DisableSupportPhysics()
+        {
+            Transform root = supportRoot != null
+                ? supportRoot
+                : supportCollider != null ? supportCollider.transform : null;
+
+            if (root != null)
+            {
+                Collider2D[] colliders = root.GetComponentsInChildren<Collider2D>(true);
+                for (int i = 0; i < colliders.Length; i++)
+                {
+                    Collider2D collider = colliders[i];
+                    if (collider != null && !collider.isTrigger)
+                        collider.enabled = false;
+                }
+
+                PlatformEffector2D[] effectors = root.GetComponentsInChildren<PlatformEffector2D>(true);
+                for (int i = 0; i < effectors.Length; i++)
+                {
+                    if (effectors[i] != null)
+                        effectors[i].enabled = false;
+                }
+            }
+
+            // Explicit fallbacks ensure an older generated scene also loses support.
             if (supportCollider != null)
                 supportCollider.enabled = false;
 
-            CacheFadeRenderers();
+            if (supportEffector != null)
+                supportEffector.enabled = false;
+
+            Physics2D.SyncTransforms();
         }
 
-        private void TickFade()
+        private void TickPostCollapseFade()
         {
             if (fadeRenderers == null || fadeRenderers.Length == 0) return;
 
             fadeElapsed += Time.deltaTime;
             float duration = Mathf.Max(0.01f, fadeSeconds);
-            float alpha = 1f - Mathf.Clamp01(fadeElapsed / duration);
+            float t = Mathf.Clamp01(fadeElapsed / duration);
+            SetVisualAlpha(Mathf.Lerp(0.5f, 0f, t));
+        }
+
+        private void SetVisualAlpha(float multiplier)
+        {
+            if (fadeRenderers == null || fadeRenderers.Length == 0)
+                CacheFadeRenderers();
+
+            if (fadeRenderers == null) return;
+
+            float alphaMultiplier = Mathf.Clamp01(multiplier);
 
             for (int i = 0; i < fadeRenderers.Length; i++)
             {
@@ -107,21 +195,24 @@ namespace Sisyphus2D
                 if (renderer == null) continue;
 
                 Color baseColor = i < originalColors.Length ? originalColors[i] : renderer.color;
-                baseColor.a *= alpha;
+                baseColor.a *= alphaMultiplier;
                 renderer.color = baseColor;
             }
         }
 
         private void CacheFadeRenderers()
         {
-            Transform root = fadeRoot != null ? fadeRoot : transform.root;
-            if (root == null) return;
+            Transform root = fadeRoot != null ? fadeRoot : transform.parent;
+            if (root == null) root = transform;
 
             fadeRenderers = root.GetComponentsInChildren<SpriteRenderer>(true);
             originalColors = new Color[fadeRenderers.Length];
 
             for (int i = 0; i < fadeRenderers.Length; i++)
-                originalColors[i] = fadeRenderers[i] != null ? fadeRenderers[i].color : Color.white;
+                originalColors[i] = fadeRenderers[i] != null
+                    ? new Color(fadeRenderers[i].color.r, fadeRenderers[i].color.g,
+                        fadeRenderers[i].color.b, 1f)
+                    : Color.white;
         }
     }
 }
