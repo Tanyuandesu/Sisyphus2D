@@ -15,6 +15,9 @@ MonoBehaviour:
   generatedWorldHeightMeters: 200
   firstRestMeters: 30
   restResumeHeightMeters: 2.5
+  restRetireDistanceMeters: 5
+  restRetireDelaySeconds: 15
+  restFadeSeconds: 2
   unitsPerMeter: 1
   worldWidth: 36
   spawnWindowWidth: 18
