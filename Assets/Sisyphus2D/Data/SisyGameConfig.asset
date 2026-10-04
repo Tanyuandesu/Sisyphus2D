@@ -23,16 +23,37 @@ MonoBehaviour:
   worldWidth: 36
   spawnWindowWidth: 18
   runSpeed: 5.2
-  jumpSpeed: 10.6
+  baseJumpSpeed: 10.6
   riseAcceleration: 20
   normalTerminalSpeed: 13
   coyoteSeconds: 0.11
   jumpBufferSeconds: 0.13
-  fastFallGravityMultiplier: 3
-  fastFallTerminalMultiplier: 1.8
   sCancelsUpwardMomentum: 1
+  slopeGripDegrees:
+    initial: 55
+    upgraded: 70
+    finalValue: 89
+  jumpPowerMultipliers:
+    initial: 1
+    upgraded: 1.1
+    finalValue: 1.2
+  airControlMultipliers:
+    initial: 0.75
+    upgraded: 0.9
+    finalValue: 1.05
+  anchorCapacity:
+    initial: 12
+    upgraded: 16
+    finalValue: 20
+  fastFallGravityMultipliers:
+    initial: 2
+    upgraded: 3
+    finalValue: 4
+  fastFallTerminalMultipliers:
+    initial: 1.5
+    upgraded: 1.8
+    finalValue: 2.2
   maxFalling: 12
-  maxPinned: 16
   recycleWarningSeconds: 0.72
   fallingLifeMin: 8
   fallingLifeMax: 14
