@@ -18,6 +18,7 @@ namespace Sisyphus2D
         public bool RainQueued { get; private set; }
         public bool BurstQueued { get; private set; }
         public int DifficultyQueued { get; private set; }
+        public int AbilityPresetQueued { get; private set; }
 
         void Update()
         {
@@ -35,6 +36,9 @@ namespace Sisyphus2D
             BurstQueued |= kb.nKey.wasPressedThisFrame;
             if (kb.digit1Key.wasPressedThisFrame) DifficultyQueued = 1;
             if (kb.digit2Key.wasPressedThisFrame) DifficultyQueued = 2;
+            if (kb.f1Key.wasPressedThisFrame) AbilityPresetQueued = 1;
+            if (kb.f2Key.wasPressedThisFrame) AbilityPresetQueued = 2;
+            if (kb.f3Key.wasPressedThisFrame) AbilityPresetQueued = 3;
 #elif ENABLE_LEGACY_INPUT_MANAGER
             Horizontal = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1f : 0f)
                        - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f);
@@ -47,6 +51,9 @@ namespace Sisyphus2D
             BurstQueued |= Input.GetKeyDown(KeyCode.N);
             if (Input.GetKeyDown(KeyCode.Alpha1)) DifficultyQueued = 1;
             if (Input.GetKeyDown(KeyCode.Alpha2)) DifficultyQueued = 2;
+            if (Input.GetKeyDown(KeyCode.F1)) AbilityPresetQueued = 1;
+            if (Input.GetKeyDown(KeyCode.F2)) AbilityPresetQueued = 2;
+            if (Input.GetKeyDown(KeyCode.F3)) AbilityPresetQueued = 3;
 #else
             Horizontal = 0f;
             FastFallHeld = false;
@@ -60,10 +67,12 @@ namespace Sisyphus2D
         public bool TakeRain() { bool v = RainQueued; RainQueued = false; return v; }
         public bool TakeBurst() { bool v = BurstQueued; BurstQueued = false; return v; }
         public int TakeDifficulty() { int v = DifficultyQueued; DifficultyQueued = 0; return v; }
+        public int TakeAbilityPreset() { int v = AbilityPresetQueued; AbilityPresetQueued = 0; return v; }
         public void ClearActionEdges()
         {
             JumpQueued = BreakQueued = PauseQueued = ResetQueued = RainQueued = BurstQueued = false;
             DifficultyQueued = 0;
+            AbilityPresetQueued = 0;
         }
     }
 }
