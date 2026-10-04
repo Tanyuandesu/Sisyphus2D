@@ -22,59 +22,60 @@ namespace Sisyphus2D
 
             CreateStyles();
 
-            float width = Mathf.Min(Screen.width - 24f, 380f);
-            GUI.Box(new Rect(12f, 12f, width, 276f), GUIContent.none);
+            float width = Mathf.Min(Screen.width - 24f, 430f);
+            GUI.Box(new Rect(12f, 12f, width, 292f), GUIContent.none);
 
             GUI.Label(new Rect(24f, 20f, width - 24f, 28f),
-                "SISYPHUS 2D    /    OPEN TEST", titleStyle);
+                "SISYPHUS 2D    /    ABILITY TEST", titleStyle);
 
-            GUI.Label(new Rect(24f, 52f, width - 24f, 25f),
+            GUI.Label(new Rect(24f, 50f, width - 24f, 25f),
                 string.Format("HEIGHT  {0:0.0} m      BEST  {1:0.0} m",
                     player.transform.position.y / session.config.unitsPerMeter,
                     player.BestHeight / session.config.unitsPerMeter), labelStyle);
 
-            GUI.Label(new Rect(24f, 78f, width - 24f, 25f),
+            GUI.Label(new Rect(24f, 75f, width - 24f, 25f),
                 string.Format("KEPT  {0}/{1}    TOTAL  {2}    FALLING  {3}/{4}",
                     spawner.PinnedCount, session.MaxPinned, spawner.TotalPinned,
                     spawner.FallingCount, session.config.maxFalling), labelStyle);
 
-            GUI.Label(new Rect(24f, 105f, width - 24f, 24f),
+            GUI.Label(new Rect(24f, 100f, width - 24f, 24f),
                 string.Format("{0}    {1}    TIME {2:0.0}s",
                     session.IsHard ? "HARD" : "EASY",
                     session.IsResting ? "REST" : session.RainEnabled ? "RAIN ON" : "RAIN OFF",
                     session.ElapsedSeconds), labelStyle);
 
-            GUI.Label(new Rect(24f, 132f, width - 28f, 23f),
-                string.Format("S: FAST FALL    Gravity {0:0.0}x    {1}",
-                    session.FastFallMultiplier,
-                    player.Grounded ? "GROUND" : player.VerticalSpeed < 0f ? "FALLING" : "RISING"), labelStyle);
+            SisyAbilityLevels levels = session.AbilityLevels;
+            SisyPlayerRuntimeStats stats = session.PlayerStats;
 
-            float selected = GUI.HorizontalSlider(new Rect(29f, 169f, width - 48f, 20f),
-                session.FastFallMultiplier, 1f, 6f);
+            GUI.Label(new Rect(24f, 132f, width - 24f, 23f),
+                string.Format("SLOPE GRIP   L{0}   {1:0} deg",
+                    levels.slopeGrip + 1, stats.MaxJumpableSlopeAngle), labelStyle);
 
-            if (Mathf.Abs(selected - session.FastFallMultiplier) > 0.01f)
-                session.SetFastFallMultiplier(Mathf.Round(selected * 4f) / 4f);
+            GUI.Label(new Rect(24f, 155f, width - 24f, 23f),
+                string.Format("JUMP POWER   L{0}   speed {1:0.00}",
+                    levels.jumpPower + 1, stats.JumpSpeed), labelStyle);
 
-            GUI.Label(new Rect(24f, 190f, width - 24f, 20f),
-                "1x                                      6x", smallStyle);
+            GUI.Label(new Rect(24f, 178f, width - 24f, 23f),
+                string.Format("AIR CONTROL  L{0}   {1:0}%",
+                    levels.airControl + 1, stats.AirControlMultiplier * 100f), labelStyle);
 
-            GUI.Label(new Rect(24f, 211f, width - 28f, 23f),
-                string.Format("JUMP SLOPE    <= {0:0} deg    0=FLAT / 89=STEEP",
-                    session.MaxJumpableSlopeAngle), labelStyle);
+            GUI.Label(new Rect(24f, 201f, width - 24f, 23f),
+                string.Format("ANCHOR CAP.  L{0}   {1} pieces",
+                    levels.anchorCapacity + 1, stats.MaxPinned), labelStyle);
 
-            float slope = GUI.HorizontalSlider(new Rect(29f, 242f, width - 48f, 20f),
-                session.MaxJumpableSlopeAngle, 0f, 89f);
+            GUI.Label(new Rect(24f, 224f, width - 24f, 23f),
+                string.Format("FAST FALL    L{0}   gravity {1:0.0}x / terminal {2:0.0}x",
+                    levels.fastFall + 1,
+                    stats.FastFallGravityMultiplier,
+                    stats.FastFallTerminalMultiplier), labelStyle);
 
-            if (Mathf.Abs(slope - session.MaxJumpableSlopeAngle) > 0.25f)
-                session.SetMaxJumpableSlopeAngle(Mathf.Round(slope));
+            GUI.Label(new Rect(24f, 258f, width - 24f, 22f),
+                "DEBUG PRESETS:  F1 INITIAL   F2 UPGRADED   F3 FINAL", smallStyle);
 
-            GUI.Label(new Rect(24f, 261f, width - 24f, 20f),
-                "0 deg                                   89 deg", smallStyle);
-
-            float stripW = Mathf.Min(Screen.width - 24f, 760f);
+            float stripW = Mathf.Min(Screen.width - 24f, 900f);
             GUI.Box(new Rect(12f, Screen.height - 47f, stripW, 35f), GUIContent.none);
             GUI.Label(new Rect(22f, Screen.height - 42f, stripW - 22f, 26f),
-                "A/D MOVE   SPACE JUMP   S FAST FALL   C BREAK   1/2 MODE   B RAIN   N +3   P PAUSE   R RESTART",
+                "A/D MOVE   SPACE JUMP   S FAST FALL   C BREAK   1/2 MODE   B RAIN   N +3   F1/F2/F3 ABILITY TEST   P PAUSE   R RESTART",
                 smallStyle);
 
             if (session.IsResting)
