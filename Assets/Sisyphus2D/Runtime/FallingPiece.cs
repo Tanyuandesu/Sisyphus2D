@@ -1,0 +1,177 @@
+using UnityEngine;
+
+namespace Sisyphus2D
+{
+    // Generic runtime object for every falling physical piece.
+    // Shape is defined by whichever Collider2D is placed on the prefab.
+    [RequireComponent(typeof(Rigidbody2D))]
+    public class FallingPiece : MonoBehaviour
+    {
+        public bool IsPinned { get; private set; }
+        public int SpawnId { get; private set; }
+        public bool IsActive { get; private set; }
+        public float Lifetime { get; private set; }
+        public float TimeAlive { get; private set; }
+        public float WarningRemaining { get; private set; }
+        public Collider2D Hitbox { get; private set; }
+        public SisyPieceShape Shape { get { return shape; } }
+        internal FallingPiece PoolSource { get; private set; }
+
+        [Header("Piece identity")]
+        public SisyPieceShape shape = SisyPieceShape.Square;
+
+        [Tooltip("Optional. If empty, the first SpriteRenderer in this object or its children is used.")]
+        public SpriteRenderer visual;
+
+        protected Rigidbody2D Body { get; private set; }
+        protected SpriteRenderer Drawing { get; private set; }
+
+        private SisySpawner owner;
+
+        protected virtual void Awake()
+        {
+            Body = GetComponent<Rigidbody2D>();
+            Hitbox = GetComponent<Collider2D>();
+            Drawing = visual != null ? visual : GetComponentInChildren<SpriteRenderer>();
+
+            if (Hitbox == null)
+            {
+                Debug.LogError("Sisyphus: FallingPiece requires one Collider2D on the same GameObject.", this);
+                enabled = false;
+                return;
+            }
+
+            if (Drawing == null)
+            {
+                Debug.LogError("Sisyphus: FallingPiece requires a SpriteRenderer on itself or a child.", this);
+                enabled = false;
+                return;
+            }
+
+            SisyVisual.SetupPieceShape(Drawing, shape, new Color(0.96f, 0.75f, 0.44f), 5);
+        }
+
+        public void Rent(SisySpawner spawner, FallingPiece poolSource, int id, Vector2 location, Vector2 localScale, float degrees,
+            Vector2 initialVelocity, float angularVelocity, float gravitationalAcceleration, float lifetime)
+        {
+            owner = spawner;
+            PoolSource = poolSource != null ? poolSource : this;
+            SpawnId = id;
+            IsActive = true;
+            IsPinned = false;
+            TimeAlive = 0f;
+            WarningRemaining = 0f;
+            Lifetime = lifetime;
+
+            // Prepare the whole pose while inactive so pooled pieces never flash at the prefab origin.
+            if (gameObject.activeSelf) gameObject.SetActive(false);
+            transform.SetPositionAndRotation(new Vector3(location.x, location.y, 0f),
+                Quaternion.Euler(0f, 0f, degrees));
+            transform.localScale = new Vector3(localScale.x, localScale.y, 1f);
+
+            Body.simulated = false;
+            Body.bodyType = RigidbodyType2D.Dynamic;
+            Body.position = location;
+            Body.rotation = degrees;
+            Body.linearVelocity = Vector2.zero;
+            Body.angularVelocity = 0f;
+            Body.gravityScale = gravitationalAcceleration / Mathf.Max(0.001f, Mathf.Abs(Physics2D.gravity.y));
+
+            SisyVisual.SetupPieceShape(Drawing, shape, new Color(0.96f, 0.75f, 0.44f), 5);
+            Drawing.color = new Color(0.96f, 0.75f, 0.44f);
+
+            gameObject.SetActive(true);
+            Body.position = location;
+            Body.rotation = degrees;
+            Body.linearVelocity = initialVelocity;
+            Body.angularVelocity = angularVelocity;
+            Body.simulated = true;
+        }
+
+        // Player contact freezes the current physical pose exactly as it is.
+        public void Pin()
+        {
+            if (!IsActive || IsPinned || owner == null) return;
+
+            float capturedAngle = Body.rotation;
+            Vector2 capturedPosition = Body.position;
+            IsPinned = true;
+            WarningRemaining = 0f;
+
+            Body.linearVelocity = Vector2.zero;
+            Body.angularVelocity = 0f;
+            Body.bodyType = RigidbodyType2D.Static;
+
+            if ((Body.position - capturedPosition).sqrMagnitude > 0.000001f)
+                Body.position = capturedPosition;
+            if (Mathf.Abs(Mathf.DeltaAngle(Body.rotation, capturedAngle)) > 0.001f)
+                Body.rotation = capturedAngle;
+
+            Drawing.color = new Color(0.40f, 0.82f, 0.68f);
+            owner.NotifyPinned(this);
+        }
+
+        public void BeginWarning(float seconds)
+        {
+            if (IsPinned && WarningRemaining <= 0f)
+                WarningRemaining = Mathf.Max(0.02f, seconds);
+        }
+
+        public void Tick(float dt, float cameraBottom, float terminalSpeed)
+        {
+            if (!IsActive) return;
+            TimeAlive += dt;
+
+            if (IsPinned)
+            {
+                if (WarningRemaining > 0f)
+                {
+                    WarningRemaining -= dt;
+                    Drawing.color = Mathf.FloorToInt(WarningRemaining * 15f) % 2 == 0
+                        ? new Color(1f, 0.42f, 0.44f)
+                        : new Color(0.40f, 0.82f, 0.68f);
+
+                    if (WarningRemaining <= 0f)
+                        owner.Recycle(this);
+                }
+                return;
+            }
+
+            Vector2 velocity = Body.linearVelocity;
+            if (velocity.y < -terminalSpeed)
+            {
+                velocity.y = -terminalSpeed;
+                Body.linearVelocity = velocity;
+            }
+
+            float lowerExtent = Hitbox != null ? Hitbox.bounds.extents.y : 0.5f;
+            if (TimeAlive >= Lifetime || transform.position.y + lowerExtent < cameraBottom - 3f)
+                owner.Recycle(this);
+        }
+
+        public void ReturnToPool()
+        {
+            if (!IsActive) return;
+
+            IsActive = false;
+            IsPinned = false;
+            WarningRemaining = 0f;
+            Body.simulated = false;
+            Body.linearVelocity = Vector2.zero;
+            Body.angularVelocity = 0f;
+            gameObject.SetActive(false);
+        }
+
+        protected virtual void OnCollisionEnter2D(Collision2D other)
+        {
+            if (!IsActive || IsPinned || owner == null) return;
+
+            // Ground and other pieces remain normal physics contacts.
+            // Only player contact converts a dynamic piece into a pinned platform.
+            bool hitPlayer = (other.collider != null && other.collider.GetComponent<SisyPlayer>() != null)
+                || (other.otherCollider != null && other.otherCollider.GetComponent<SisyPlayer>() != null);
+
+            if (hitPlayer) Pin();
+        }
+    }
+}
