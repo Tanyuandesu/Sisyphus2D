@@ -2,7 +2,8 @@ using UnityEngine;
 
 namespace Sisyphus2D
 {
-    // One editable asset for gameplay tuning. Runtime overrides never modify the asset.
+    // One editable asset for world tuning and player base/ability values.
+    // Runtime progression never modifies this asset.
     [CreateAssetMenu(menuName = "Sisyphus 2D/Game Config", fileName = "SisyGameConfig")]
     public sealed class SisyGameConfig : ScriptableObject
     {
@@ -32,26 +33,37 @@ namespace Sisyphus2D
         [Tooltip("How long the station stays steadily half-transparent before support disappears.")]
         [Min(0.1f)] public float restHalfTransparentSeconds = 1f;
 
-        [Header("Player")]
+        [Header("Player base stats")]
         [Min(0.5f)] public float runSpeed = 5.2f;
-        [Min(1f)] public float jumpSpeed = 10.6f;
+        [Min(1f)] public float baseJumpSpeed = 10.6f;
         [Min(1f)] public float riseAcceleration = 20f;
         [Min(1f)] public float normalTerminalSpeed = 13f;
         [Range(0f, 0.5f)] public float coyoteSeconds = 0.11f;
         [Range(0f, 0.5f)] public float jumpBufferSeconds = 0.13f;
-
-        [Header("Jumpable slope: 0 = flat only, 89 = almost vertical")]
-        [Range(0f, 89f)] public float maxJumpableSlopeAngle = 89f;
         [Range(0.02f, 0.20f)] public float groundProbeDistance = 0.10f;
-
-        [Header("S key: hold while airborne to descend faster")]
-        [Range(1f, 6f)] public float fastFallGravityMultiplier = 3f;
-        [Range(1f, 4f)] public float fastFallTerminalMultiplier = 1.8f;
         public bool sCancelsUpwardMomentum = true;
+
+        [Header("Ability tiers: Initial / Upgraded / Final")]
+        [Tooltip("Maximum slope angle that can be used as jump support.")]
+        public SisyFloatTier slopeGripDegrees = new SisyFloatTier(55f, 70f, 89f);
+
+        [Tooltip("Multiplier applied to the base jump speed.")]
+        public SisyFloatTier jumpPowerMultipliers = new SisyFloatTier(1f, 1.10f, 1.20f);
+
+        [Tooltip("Multiplier applied to horizontal acceleration/deceleration while airborne.")]
+        public SisyFloatTier airControlMultipliers = new SisyFloatTier(0.75f, 0.90f, 1.05f);
+
+        [Tooltip("Maximum number of pinned pieces kept at once.")]
+        public SisyIntTier anchorCapacity = new SisyIntTier(12, 16, 20);
+
+        [Tooltip("Gravity multiplier while holding fast fall.")]
+        public SisyFloatTier fastFallGravityMultipliers = new SisyFloatTier(2f, 3f, 4f);
+
+        [Tooltip("Terminal-speed multiplier while holding fast fall.")]
+        public SisyFloatTier fastFallTerminalMultipliers = new SisyFloatTier(1.5f, 1.8f, 2.2f);
 
         [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
-        [Range(1, 40)] public int maxPinned = 16;
         [Range(0f, 3f)] public float recycleWarningSeconds = 0.72f;
         [Min(1f)] public float fallingLifeMin = 8f;
         [Min(1f)] public float fallingLifeMax = 14f;
@@ -75,9 +87,12 @@ namespace Sisyphus2D
 
         public SisyDifficulty(float gravity, float speed, float intervalMin, float intervalMax, float sizeMin, float sizeMax)
         {
-            boxGravity = gravity; boxTerminalSpeed = speed;
-            spawnIntervalMin = intervalMin; spawnIntervalMax = intervalMax;
-            boxSizeMin = sizeMin; boxSizeMax = sizeMax;
+            boxGravity = gravity;
+            boxTerminalSpeed = speed;
+            spawnIntervalMin = intervalMin;
+            spawnIntervalMax = intervalMax;
+            boxSizeMin = sizeMin;
+            boxSizeMax = sizeMax;
         }
     }
 }
