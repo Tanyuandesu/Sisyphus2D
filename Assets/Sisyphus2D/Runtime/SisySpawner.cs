@@ -188,8 +188,15 @@ namespace Sisyphus2D
             EnforcePinLimit();
         }
 
+        public void RefreshPinLimit()
+        {
+            EnforcePinLimit();
+        }
+
         private void EnforcePinLimit()
         {
+            if (session == null || session.config == null) return;
+
             int excess = pinned.Count - Mathf.Clamp(session.MaxPinned, 1, 40);
             for (int i = 0; i < excess; i++)
                 pinned[i].BeginWarning(session.config.recycleWarningSeconds);
