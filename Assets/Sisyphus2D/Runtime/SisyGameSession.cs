@@ -5,7 +5,7 @@ namespace Sisyphus2D
 {
     public enum SisyRoundState { Playing, Paused }
 
-    // Coordinates run state. No physics code, no rendering code, no per-frame object searches.
+    // Coordinates run state and owns the current player ability progression.
     public sealed class SisyGameSession : MonoBehaviour
     {
         public SisyGameConfig config;
@@ -20,10 +20,10 @@ namespace Sisyphus2D
         public bool FirstRestReached { get; private set; }
         public bool RainEnabled { get; private set; } = true;
         public float RainDensity { get; set; } = 1f;
-        public float FastFallMultiplier { get; private set; } = 3f;
-        public float MaxJumpableSlopeAngle { get; private set; } = 89f;
-        public int MaxPinned { get; set; } = 16;
         public float ElapsedSeconds { get; private set; }
+
+        public SisyAbilityLevels AbilityLevels { get; private set; } = new SisyAbilityLevels();
+        public SisyPlayerRuntimeStats PlayerStats { get; private set; } = new SisyPlayerRuntimeStats();
 
         private bool rainBeforeRest = true;
 
@@ -32,6 +32,12 @@ namespace Sisyphus2D
         {
             get { return config != null ? config.firstRestMeters * config.unitsPerMeter : 0f; }
         }
+
+        // Compatibility/readability shortcuts for systems that only need one resolved runtime value.
+        public float FastFallMultiplier { get { return PlayerStats.FastFallGravityMultiplier; } }
+        public float FastFallTerminalMultiplier { get { return PlayerStats.FastFallTerminalMultiplier; } }
+        public float MaxJumpableSlopeAngle { get { return PlayerStats.MaxJumpableSlopeAngle; } }
+        public int MaxPinned { get { return PlayerStats.MaxPinned; } }
 
         void Awake()
         {
@@ -44,9 +50,8 @@ namespace Sisyphus2D
                 return;
             }
 
-            FastFallMultiplier = config.fastFallGravityMultiplier;
-            MaxJumpableSlopeAngle = Mathf.Clamp(config.maxJumpableSlopeAngle, 0f, 89f);
-            MaxPinned = config.maxPinned;
+            AbilityLevels.SetAll(0);
+            RebuildPlayerStats();
         }
 
         void Update()
@@ -71,6 +76,10 @@ namespace Sisyphus2D
             int mode = input.TakeDifficulty();
             if (mode > 0)
                 IsHard = mode == 2;
+
+            int abilityPreset = input.TakeAbilityPreset();
+            if (abilityPreset > 0)
+                SetAllAbilitiesDebugTier(abilityPreset - 1);
 
             if (input.TakeRain() && !IsResting)
                 RainEnabled = !RainEnabled;
@@ -105,14 +114,30 @@ namespace Sisyphus2D
             RainEnabled = rainBeforeRest;
         }
 
-        public void SetFastFallMultiplier(float multiplier)
+        public void SetAbilityLevel(SisyAbilityType ability, int level)
         {
-            FastFallMultiplier = Mathf.Clamp(multiplier, 1f, 6f);
+            AbilityLevels.Set(ability, level);
+            RebuildPlayerStats();
         }
 
-        public void SetMaxJumpableSlopeAngle(float degrees)
+        public void UpgradeAbility(SisyAbilityType ability)
         {
-            MaxJumpableSlopeAngle = Mathf.Clamp(degrees, 0f, 89f);
+            SetAbilityLevel(ability, AbilityLevels.Get(ability) + 1);
+        }
+
+        // Debug only: F1/F2/F3 put every ability at Initial/Upgraded/Final for fast feel testing.
+        public void SetAllAbilitiesDebugTier(int level)
+        {
+            AbilityLevels.SetAll(level);
+            RebuildPlayerStats();
+        }
+
+        private void RebuildPlayerStats()
+        {
+            PlayerStats.Rebuild(config, AbilityLevels);
+
+            if (spawner != null)
+                spawner.RefreshPinLimit();
         }
 
         public void TogglePause()
