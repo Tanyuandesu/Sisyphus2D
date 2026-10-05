@@ -3,9 +3,9 @@ using UnityEngine;
 namespace Sisyphus2D
 {
     // Single-use rest station lifecycle:
-    // land on station -> first jump from that landing -> rest -> leave
-    // -> 15s countdown -> flash -> half transparent
-    // -> remove physical support while visuals remain half transparent.
+    // snap/land -> pause piece spawning -> first fresh jump resumes spawning
+    // -> climb 7m above station -> retirement countdown
+    // -> countdown ends -> platform/NPC stay at 30% alpha and platform support disappears.
     public sealed class SisyRestStation : MonoBehaviour
     {
         public SisyGameSession session;
@@ -13,7 +13,7 @@ namespace Sisyphus2D
 
         [Header("Geometry")]
         public float stationHeightWorld;
-        public float retireDistanceWorld = 5f;
+        public float retireDistanceWorld = 7f;
 
         [Header("Retirement")]
         public float retireDelaySeconds = 15f;
@@ -34,6 +34,7 @@ namespace Sisyphus2D
 
         public bool HasBeenVisited { get; private set; }
         public bool HasConfirmedLanding { get; private set; }
+        public bool HasDepartureJumped { get; private set; }
         public bool IsActiveRest { get; private set; }
         public bool RetirementCountdownStarted { get; private set; }
         public bool IsRetired { get; private set; }
@@ -194,20 +195,32 @@ namespace Sisyphus2D
             if (HasBeenVisited || session == null || player == null) return;
             if (standingPlayer == null || standingPlayer != player) return;
 
+            EnsurePrototypeNpc();
+            PositionNpcNearPlayer();
+
             HasConfirmedLanding = true;
+            HasBeenVisited = true;
+            HasDepartureJumped = false;
+            IsActiveRest = true;
+
+            // Arrival itself is the rest trigger: stop spawning immediately.
+            session.BeginRest();
         }
 
         public void ConfirmFirstJumpAfterLanding(SisyPlayer jumpingPlayer)
         {
-            if (HasBeenVisited || !HasConfirmedLanding || session == null || player == null) return;
+            if (!HasBeenVisited || !HasConfirmedLanding || HasDepartureJumped ||
+                session == null || player == null)
+                return;
+
             if (jumpingPlayer == null || jumpingPlayer != player) return;
 
-            EnsurePrototypeNpc();
-            PositionNpcNearPlayer();
+            HasDepartureJumped = true;
+            HasConfirmedLanding = false;
 
-            HasBeenVisited = true;
-            IsActiveRest = true;
-            session.BeginRest();
+            // The first deliberate jump after arrival resumes normal piece spawning.
+            // REST/NPC availability remains active until the player reaches +7m.
+            session.ResumeRainDuringRest();
         }
 
         private void TickPreCollapseWarning()
@@ -240,8 +253,8 @@ namespace Sisyphus2D
             RetirementSecondsRemaining = 0f;
             IsRetired = true;
 
-            // Keep the station and future NPC visuals permanently half transparent.
-            SetVisualAlpha(0.5f);
+            // Keep the retired platform and NPC permanently visible at 30% alpha.
+            SetVisualAlpha(0.3f);
 
             // Remove only physical support. Dynamic pieces and the player now fall naturally.
             DisableSupportPhysics();
