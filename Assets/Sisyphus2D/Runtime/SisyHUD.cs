@@ -9,6 +9,10 @@ namespace Sisyphus2D
         public SisyPlayer player;
         public SisySpawner spawner;
         public SisyRestStation restStation;
+        public SisyNpc npc;
+
+        private string npcMessage;
+        private float npcMessageUntil;
 
         private GUIStyle labelStyle;
         private GUIStyle titleStyle;
@@ -101,6 +105,65 @@ namespace Sisyphus2D
                     centerStyle);
             }
 
+
+            if (npc != null && npc.CanInteract)
+            {
+                float panelW = Mathf.Min(Screen.width - 30f, 520f);
+                float panelH = 250f;
+                Rect npcRect = new Rect(
+                    (Screen.width - panelW) * 0.5f,
+                    Screen.height - panelH - 72f,
+                    panelW,
+                    panelH);
+
+                GUI.Box(npcRect, GUIContent.none);
+                GUI.Label(
+                    new Rect(npcRect.x + 12f, npcRect.y + 10f, panelW - 24f, 30f),
+                    npc.displayName.ToUpperInvariant(),
+                    titleStyle);
+
+                GUI.Label(
+                    new Rect(npcRect.x + 12f, npcRect.y + 42f, panelW - 24f, 24f),
+                    "Prototype offer: choose one ability upgrade.",
+                    centerStyle);
+
+                int count = npc.offers != null ? npc.offers.Length : 0;
+                float buttonY = npcRect.y + 76f;
+
+                for (int i = 0; i < count; i++)
+                {
+                    SisyGameplayEffect offer = npc.offers[i];
+                    if (offer == null) continue;
+
+                    string label = GetAbilityLabel(offer.ability) + "  +1";
+
+                    if (GUI.Button(
+                        new Rect(npcRect.x + 24f, buttonY, panelW - 48f, 28f),
+                        label))
+                    {
+                        ApplyNpcOffer(i);
+                    }
+
+                    buttonY += 32f;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(npcMessage) && Time.unscaledTime < npcMessageUntil)
+            {
+                float panelW = Mathf.Min(Screen.width - 30f, 420f);
+                Rect messageRect = new Rect(
+                    (Screen.width - panelW) * 0.5f,
+                    Screen.height * 0.60f,
+                    panelW,
+                    54f);
+
+                GUI.Box(messageRect, GUIContent.none);
+                GUI.Label(
+                    new Rect(messageRect.x + 12f, messageRect.y + 12f, panelW - 24f, 28f),
+                    npcMessage,
+                    centerStyle);
+            }
+
             if (session.State == SisyRoundState.Paused)
             {
                 float panelW = Mathf.Min(Screen.width - 30f, 440f);
@@ -118,6 +181,41 @@ namespace Sisyphus2D
 
                 if (GUI.Button(new Rect(rect.x + panelW * 0.55f, rect.y + 151f, panelW * 0.39f, 36f), "RESTART"))
                     session.Restart();
+            }
+        }
+
+
+        private void ApplyNpcOffer(int index)
+        {
+            if (npc == null) return;
+
+            SisyGameplayEffectResult result;
+            if (!npc.TryApplyOffer(index, out result))
+            {
+                npcMessage = "This upgrade is already at its current cap.";
+                npcMessageUntil = Time.unscaledTime + 2.5f;
+                return;
+            }
+
+            npcMessage = string.Format(
+                "{0}: L{1} -> L{2}",
+                GetAbilityLabel(result.ability),
+                result.previousLevel + 1,
+                result.newLevel + 1);
+
+            npcMessageUntil = Time.unscaledTime + 2.5f;
+        }
+
+        private static string GetAbilityLabel(SisyAbilityType ability)
+        {
+            switch (ability)
+            {
+                case SisyAbilityType.SlopeGrip: return "SLOPE GRIP";
+                case SisyAbilityType.JumpPower: return "JUMP POWER";
+                case SisyAbilityType.AirControl: return "AIR CONTROL";
+                case SisyAbilityType.AnchorCapacity: return "ANCHOR CAPACITY";
+                case SisyAbilityType.FastFall: return "FAST FALL";
+                default: return ability.ToString().ToUpperInvariant();
             }
         }
 
