@@ -91,7 +91,7 @@ namespace Sisyphus2D
                 GUI.Label(new Rect(restRect.x + 12f, restRect.y + 8f, panelW - 24f, 32f),
                     "REST STATION 01", bigStyle);
                 GUI.Label(new Rect(restRect.x + 12f, restRect.y + 48f, panelW - 24f, 24f),
-                    "Piece rain paused. Rest ends when the retirement countdown begins.", centerStyle);
+                    "Choose an upgrade to resume rain. REST ends at the +7m countdown.", centerStyle);
             }
 
             if (restStation != null && restStation.RetirementCountdownStarted)
