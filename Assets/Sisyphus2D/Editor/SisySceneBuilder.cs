@@ -391,6 +391,7 @@ namespace Sisyphus2D.Editor
                 SisyPlayerAnimation animation = root.AddComponent<SisyPlayerAnimation>();
                 animation.player = player;
                 animation.visual = renderer;
+                animation.airborneFrame = 3;
 
                 return PrefabUtility.SaveAsPrefabAsset(root, PlayerPath);
             }
