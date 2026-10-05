@@ -18,9 +18,6 @@ namespace Sisyphus2D
         [Tooltip("The only rest station currently enabled for playtesting.")]
         [Min(1f)] public float firstRestMeters = 30f;
 
-        [Tooltip("How far above the rest platform the player must climb before piece rain resumes.")]
-        [Min(0.5f)] public float restResumeHeightMeters = 2.5f;
-
         [Tooltip("After the station has been visited, climbing this far above it starts the retirement countdown.")]
         [Min(0.5f)] public float restRetireDistanceMeters = 5f;
 
