@@ -19,7 +19,7 @@ namespace Sisyphus2D
         [Min(1f)] public float firstRestMeters = 30f;
 
         [Tooltip("After the station has been visited, climbing this far above it starts the retirement countdown.")]
-        [Min(0.5f)] public float restRetireDistanceMeters = 5f;
+        [Min(0.5f)] public float restRetireDistanceMeters = 7f;
 
         [Tooltip("Seconds from retirement countdown start until the rest platform stops supporting the player.")]
         [Min(1f)] public float restRetireDelaySeconds = 15f;
