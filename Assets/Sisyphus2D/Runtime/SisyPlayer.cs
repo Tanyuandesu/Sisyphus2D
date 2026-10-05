@@ -71,14 +71,32 @@ namespace Sisyphus2D
             jumpBufferRemaining = Mathf.Max(0f, jumpBufferRemaining - dt);
 
             Vector2 v = body.linearVelocity;
-            float horizontalAcceleration = Mathf.Abs(input.Horizontal) > 0f ? 75f : 95f;
-            if (!Grounded)
-                horizontalAcceleration *= stats.AirControlMultiplier;
 
-            v.x = Mathf.MoveTowards(
-                v.x,
-                input.Horizontal * stats.RunSpeed,
-                dt * horizontalAcceleration);
+            if (Grounded)
+            {
+                // Ground movement is deliberately symmetric and immediate.
+                // A and D always produce the same absolute run speed, including direction reversals.
+                if (Mathf.Abs(input.Horizontal) > 0.01f)
+                {
+                    v.x = input.Horizontal * stats.RunSpeed;
+                }
+                else
+                {
+                    v.x = Mathf.MoveTowards(v.x, 0f, dt * 95f);
+                }
+            }
+            else
+            {
+                // Air movement keeps the softer acceleration model so Air Control remains meaningful.
+                float airAcceleration =
+                    (Mathf.Abs(input.Horizontal) > 0f ? 75f : 95f) *
+                    stats.AirControlMultiplier;
+
+                v.x = Mathf.MoveTowards(
+                    v.x,
+                    input.Horizontal * stats.RunSpeed,
+                    dt * airAcceleration);
+            }
 
             if (jumpBufferRemaining > 0f && coyoteRemaining > 0f)
             {
