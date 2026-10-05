@@ -42,6 +42,7 @@ namespace Sisyphus2D
 
         private SpriteRenderer[] fadeRenderers;
         private Color[] originalColors;
+        private bool waitForLandingAfterActivation;
 
         void Awake()
         {
@@ -59,10 +60,21 @@ namespace Sisyphus2D
         {
             if (session == null || player == null) return;
 
-            if (IsActiveRest && player.transform.position.y >= stationHeightWorld + resumeHeightWorld)
+            if (IsActiveRest)
             {
-                IsActiveRest = false;
-                session.EndRest();
+                // The jump that activates the rest station is allowed to finish first.
+                // With the current jump tuning its apex is above the old resume threshold,
+                // which previously ended REST almost immediately.
+                if (waitForLandingAfterActivation)
+                {
+                    if (player.Grounded)
+                        waitForLandingAfterActivation = false;
+                }
+                else if (player.transform.position.y >= stationHeightWorld + resumeHeightWorld)
+                {
+                    IsActiveRest = false;
+                    session.EndRest();
+                }
             }
 
             if (HasBeenVisited && !RetirementCountdownStarted && !IsRetired &&
@@ -106,7 +118,7 @@ namespace Sisyphus2D
             npc.displayName = "Wanderer";
             npc.oneShot = true;
             npc.requireResting = true;
-            npc.interactionRadius = 2.2f;
+            npc.interactionRadius = 3f;
             npc.offers = new[]
             {
                 CreateUpgradeOffer("rest01_slope_grip", SisyAbilityType.SlopeGrip),
@@ -131,7 +143,7 @@ namespace Sisyphus2D
 
             float localPlayerX = player.transform.position.x - transform.position.x;
             float towardCenter = localPlayerX >= 0f ? -1f : 1f;
-            float desiredX = localPlayerX + towardCenter * 2.2f;
+            float desiredX = localPlayerX + towardCenter * 1.5f;
             float halfWidth = Mathf.Max(1f, session.config.worldWidth * 0.5f - 1f);
 
             Vector3 local = npc.transform.localPosition;
@@ -170,6 +182,7 @@ namespace Sisyphus2D
 
             HasBeenVisited = true;
             IsActiveRest = true;
+            waitForLandingAfterActivation = true;
             session.BeginRest();
         }
 
