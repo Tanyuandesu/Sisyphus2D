@@ -48,6 +48,13 @@ namespace Sisyphus2D
             CacheFadeRenderers();
         }
 
+        void Start()
+        {
+            // Compatibility fallback for already-generated scenes.
+            // The SceneBuilder creates this NPC too, but older committed scenes may not contain it yet.
+            EnsurePrototypeNpc();
+        }
+
         void Update()
         {
             if (session == null || player == null) return;
@@ -77,6 +84,51 @@ namespace Sisyphus2D
                 if (RetirementSecondsRemaining <= 0f)
                     CollapseSupport();
             }
+        }
+
+        private void EnsurePrototypeNpc()
+        {
+            if (GetComponentInChildren<SisyNpc>(true) != null || session == null || player == null)
+                return;
+
+            GameObject npcObject = new GameObject("NPC 01  /  prototype ability provider");
+            npcObject.transform.SetParent(transform, false);
+            npcObject.transform.localPosition = new Vector3(-4.5f, 0.90f, 0f);
+            npcObject.transform.localScale = new Vector3(0.72f, 1.15f, 1f);
+
+            SpriteRenderer npcRenderer = npcObject.AddComponent<SpriteRenderer>();
+            SisyVisual.Setup(npcRenderer, new Color(0.78f, 0.46f, 0.92f), 12);
+
+            SisyNpc npc = npcObject.AddComponent<SisyNpc>();
+            npc.session = session;
+            npc.player = player;
+            npc.npcId = "rest_01_wanderer";
+            npc.displayName = "Wanderer";
+            npc.oneShot = true;
+            npc.requireResting = true;
+            npc.interactionRadius = 2.2f;
+            npc.offers = new[]
+            {
+                CreateUpgradeOffer("rest01_slope_grip", SisyAbilityType.SlopeGrip),
+                CreateUpgradeOffer("rest01_jump_power", SisyAbilityType.JumpPower),
+                CreateUpgradeOffer("rest01_air_control", SisyAbilityType.AirControl),
+                CreateUpgradeOffer("rest01_anchor_capacity", SisyAbilityType.AnchorCapacity),
+                CreateUpgradeOffer("rest01_fast_fall", SisyAbilityType.FastFall)
+            };
+
+            // Include the runtime-created placeholder in later retirement fading.
+            CacheFadeRenderers();
+        }
+
+        private static SisyGameplayEffect CreateUpgradeOffer(string id, SisyAbilityType ability)
+        {
+            return new SisyGameplayEffect
+            {
+                id = id,
+                operation = SisyGameplayEffectOperation.UpgradeAbility,
+                ability = ability,
+                value = 1
+            };
         }
 
         public void ConfirmPlayerLanded(SisyPlayer standingPlayer)
