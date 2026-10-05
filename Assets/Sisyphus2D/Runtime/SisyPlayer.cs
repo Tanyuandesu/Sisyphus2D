@@ -24,6 +24,8 @@ namespace Sisyphus2D
         private float coyoteRemaining;
         private float jumpBufferRemaining;
         private SisyRestStation landedRestStation;
+        private bool restLandingNeedsFreshJump;
+        private int restLandingFrame = -1;
 
         public BoxCollider2D Hitbox { get { return hitbox; } }
 
@@ -42,7 +44,25 @@ namespace Sisyphus2D
         void Update()
         {
             if (session == null || !session.IsPlaying || input == null) return;
-            if (input.TakeJump()) jumpBufferRemaining = session.config.jumpBufferSeconds;
+
+            if (input.TakeJump())
+            {
+                // A rest landing must be followed by a genuinely new jump press.
+                // Ignore an input edge from the same frame as snap/collision landing so
+                // the approach jump can never auto-start REST.
+                if (landedRestStation != null && restLandingNeedsFreshJump)
+                {
+                    if (Time.frameCount > restLandingFrame)
+                    {
+                        restLandingNeedsFreshJump = false;
+                        jumpBufferRemaining = session.config.jumpBufferSeconds;
+                    }
+                }
+                else
+                {
+                    jumpBufferRemaining = session.config.jumpBufferSeconds;
+                }
+            }
 
             if (eye != null && Mathf.Abs(input.Horizontal) > 0.1f)
             {
@@ -100,19 +120,26 @@ namespace Sisyphus2D
 
             if (jumpBufferRemaining > 0f && coyoteRemaining > 0f)
             {
-                // A rest station only activates after the player has physically landed on it
-                // and then performs the first jump from that confirmed landing.
-                if (landedRestStation != null)
+                if (landedRestStation != null && restLandingNeedsFreshJump)
                 {
-                    SisyRestStation station = landedRestStation;
-                    landedRestStation = null;
-                    station.ConfirmFirstJumpAfterLanding(this);
+                    // Stale/pre-landing buffered input is not a valid rest-station departure jump.
+                    jumpBufferRemaining = 0f;
                 }
+                else
+                {
+                    // REST starts only from a fresh jump pressed after the confirmed landing.
+                    if (landedRestStation != null)
+                    {
+                        SisyRestStation station = landedRestStation;
+                        landedRestStation = null;
+                        station.ConfirmFirstJumpAfterLanding(this);
+                    }
 
-                v.y = stats.JumpSpeed;
-                jumpBufferRemaining = 0f;
-                coyoteRemaining = 0f;
-                Grounded = false;
+                    v.y = stats.JumpSpeed;
+                    jumpBufferRemaining = 0f;
+                    coyoteRemaining = 0f;
+                    Grounded = false;
+                }
             }
 
             bool fast = input.FastFallHeld && !Grounded;
@@ -162,7 +189,11 @@ namespace Sisyphus2D
                 ? session.config.coyoteSeconds
                 : 0.11f;
 
+            jumpBufferRemaining = 0f;
             landedRestStation = station;
+            restLandingNeedsFreshJump = true;
+            restLandingFrame = Time.frameCount;
+
             station.ConfirmPlayerLanded(this);
             Physics2D.SyncTransforms();
         }
@@ -170,13 +201,24 @@ namespace Sisyphus2D
         public void ConfirmRestPlatformLanding(SisyRestStation station)
         {
             if (station == null) return;
-            landedRestStation = station;
+
+            if (landedRestStation != station)
+            {
+                jumpBufferRemaining = 0f;
+                landedRestStation = station;
+                restLandingNeedsFreshJump = true;
+                restLandingFrame = Time.frameCount;
+            }
         }
 
         public void ClearRestPlatformLanding(SisyRestStation station)
         {
             if (landedRestStation == station)
+            {
                 landedRestStation = null;
+                restLandingNeedsFreshJump = false;
+                restLandingFrame = -1;
+            }
         }
 
         private bool HasJumpableSupport()
