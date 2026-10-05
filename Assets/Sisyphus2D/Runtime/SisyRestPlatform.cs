@@ -2,23 +2,35 @@ using UnityEngine;
 
 namespace Sisyphus2D
 {
-    // Confirms that the player has actually landed on the rest floor.
-    // Rest does not begin from proximity or trigger overlap.
+    // Confirms a real landing on the one-way rest floor.
+    // Landing only arms the station. Rest begins on the player's first jump afterward.
     public sealed class SisyRestPlatform : MonoBehaviour
     {
         public SisyRestStation station;
 
         void OnCollisionEnter2D(Collision2D collision)
         {
-            TryConfirm(collision);
+            ConfirmLanding(collision);
         }
 
         void OnCollisionStay2D(Collision2D collision)
         {
-            TryConfirm(collision);
+            ConfirmLanding(collision);
         }
 
-        private void TryConfirm(Collision2D collision)
+        void OnCollisionExit2D(Collision2D collision)
+        {
+            if (station == null || collision == null) return;
+
+            SisyPlayer player = collision.gameObject != null
+                ? collision.gameObject.GetComponent<SisyPlayer>()
+                : null;
+
+            if (player != null)
+                player.ClearRestPlatformLanding(station);
+        }
+
+        private void ConfirmLanding(Collision2D collision)
         {
             if (station == null || collision == null) return;
 
@@ -28,9 +40,10 @@ namespace Sisyphus2D
 
             if (player == null) return;
 
-            // The platform uses a one-way effector, so a valid collision means the player
-            // is physically supported by the rest floor rather than merely overlapping it.
-            station.ConfirmPlayerStanding(player);
+            // Because this is a one-way platform, an active collision here means the player
+            // is physically supported by the floor rather than merely overlapping the station.
+            player.ConfirmRestPlatformLanding(station);
+            station.ConfirmPlayerLanded(player);
         }
     }
 }
