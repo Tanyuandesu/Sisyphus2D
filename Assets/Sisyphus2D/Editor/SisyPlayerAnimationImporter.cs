@@ -412,6 +412,7 @@ namespace Sisyphus2D.Editor
 
                 animation.player = player;
                 animation.visual = player.visual;
+                animation.airborneFrame = 3;
 
                 PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             }
