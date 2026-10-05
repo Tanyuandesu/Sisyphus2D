@@ -23,6 +23,7 @@ namespace Sisyphus2D
         private float previousY;
         private float coyoteRemaining;
         private float jumpBufferRemaining;
+        private SisyRestStation landedRestStation;
 
         public BoxCollider2D Hitbox { get { return hitbox; } }
 
@@ -81,6 +82,15 @@ namespace Sisyphus2D
 
             if (jumpBufferRemaining > 0f && coyoteRemaining > 0f)
             {
+                // A rest station only activates after the player has physically landed on it
+                // and then performs the first jump from that confirmed landing.
+                if (landedRestStation != null)
+                {
+                    SisyRestStation station = landedRestStation;
+                    landedRestStation = null;
+                    station.ConfirmFirstJumpAfterLanding(this);
+                }
+
                 v.y = stats.JumpSpeed;
                 jumpBufferRemaining = 0f;
                 coyoteRemaining = 0f;
@@ -107,6 +117,19 @@ namespace Sisyphus2D
             v.y = Mathf.Max(v.y, -maxFall);
 
             body.linearVelocity = v;
+        }
+
+
+        public void ConfirmRestPlatformLanding(SisyRestStation station)
+        {
+            if (station == null) return;
+            landedRestStation = station;
+        }
+
+        public void ClearRestPlatformLanding(SisyRestStation station)
+        {
+            if (landedRestStation == station)
+                landedRestStation = null;
         }
 
         private bool HasJumpableSupport()
