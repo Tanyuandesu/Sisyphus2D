@@ -13,7 +13,6 @@ namespace Sisyphus2D
 
         [Header("Geometry")]
         public float stationHeightWorld;
-        public float resumeHeightWorld = 2.5f;
         public float retireDistanceWorld = 5f;
 
         [Header("Retirement")]
@@ -42,7 +41,6 @@ namespace Sisyphus2D
 
         private SpriteRenderer[] fadeRenderers;
         private Color[] originalColors;
-        private bool waitForLandingAfterActivation;
 
         void Awake()
         {
@@ -60,26 +58,16 @@ namespace Sisyphus2D
         {
             if (session == null || player == null) return;
 
-            if (IsActiveRest)
+            if (HasBeenVisited && !RetirementCountdownStarted && !IsRetired &&
+                player.transform.position.y >= stationHeightWorld + retireDistanceWorld)
             {
-                // The jump that activates the rest station is allowed to finish first.
-                // With the current jump tuning its apex is above the old resume threshold,
-                // which previously ended REST almost immediately.
-                if (waitForLandingAfterActivation)
-                {
-                    if (player.Grounded)
-                        waitForLandingAfterActivation = false;
-                }
-                else if (player.transform.position.y >= stationHeightWorld + resumeHeightWorld)
+                // Reaching the leave threshold ends REST and starts station retirement.
+                if (IsActiveRest)
                 {
                     IsActiveRest = false;
                     session.EndRest();
                 }
-            }
 
-            if (HasBeenVisited && !RetirementCountdownStarted && !IsRetired &&
-                player.transform.position.y >= stationHeightWorld + retireDistanceWorld)
-            {
                 RetirementCountdownStarted = true;
                 RetirementSecondsRemaining = Mathf.Max(0f, retireDelaySeconds);
                 CacheFadeRenderers();
@@ -182,7 +170,6 @@ namespace Sisyphus2D
 
             HasBeenVisited = true;
             IsActiveRest = true;
-            waitForLandingAfterActivation = true;
             session.BeginRest();
         }
 
