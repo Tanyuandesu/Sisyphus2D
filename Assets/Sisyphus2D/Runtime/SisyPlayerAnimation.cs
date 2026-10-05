@@ -33,7 +33,6 @@ namespace Sisyphus2D
 
         private bool artReady;
         private bool facingEast = true;
-        private bool wasGrounded;
         private float stateTime;
         private VisualState state = VisualState.None;
 
@@ -79,7 +78,6 @@ namespace Sisyphus2D
             if (player != null && player.eye != null)
                 player.eye.gameObject.SetActive(false);
 
-            wasGrounded = true;
             SetState(VisualState.Idle);
             ApplyFrame(idleEast, 0);
         }
@@ -120,8 +118,8 @@ namespace Sisyphus2D
             }
             else
             {
-                if (state != VisualState.Rise)
-                    SetState(VisualState.Rise);
+                if (state != VisualState.Airborne)
+                    SetState(VisualState.Airborne);
 
                 // Classic platformer logic: one stable airborne pose.
                 // Physics controls the arc; the sprite does not flap through a jump cycle.
@@ -130,7 +128,6 @@ namespace Sisyphus2D
                     airborneFrame);
             }
 
-            wasGrounded = grounded;
         }
 
         private void PlayGrounded()
