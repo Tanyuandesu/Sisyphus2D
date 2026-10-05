@@ -129,6 +129,7 @@ namespace Sisyphus2D.Editor
                 hud.player = player;
                 hud.spawner = spawner;
                 hud.restStation = environment.GetComponentInChildren<SisyRestStation>();
+                hud.npc = environment.GetComponentInChildren<SisyNpc>();
 
                 EditorSceneManager.MarkSceneDirty(scene);
 
@@ -347,6 +348,67 @@ namespace Sisyphus2D.Editor
             rest.supportCollider = platformCollider;
             rest.supportEffector = effector;
             rest.supportRoot = platform.transform;
+
+            // Prototype NPC: intentionally simple presentation, no Rigidbody2D.
+            // Being a child of the rest station means it stays with the station
+            // and fades together with it when the station retires.
+            GameObject npcObject = new GameObject("NPC 01  /  prototype ability provider");
+            npcObject.transform.SetParent(station.transform, false);
+            npcObject.transform.localPosition = new Vector3(-4.5f, 0.90f, 0f);
+            npcObject.transform.localScale = new Vector3(0.72f, 1.15f, 1f);
+
+            SpriteRenderer npcRenderer = npcObject.AddComponent<SpriteRenderer>();
+            SisyVisual.Setup(
+                npcRenderer,
+                new Color(0.78f, 0.46f, 0.92f),
+                12);
+
+            SisyNpc npc = npcObject.AddComponent<SisyNpc>();
+            npc.session = session;
+            npc.player = player;
+            npc.npcId = "rest_01_wanderer";
+            npc.displayName = "Wanderer";
+            npc.oneShot = true;
+            npc.requireResting = true;
+            npc.interactionRadius = 2.2f;
+            npc.offers = new[]
+            {
+                new SisyGameplayEffect
+                {
+                    id = "rest01_slope_grip",
+                    operation = SisyGameplayEffectOperation.UpgradeAbility,
+                    ability = SisyAbilityType.SlopeGrip,
+                    value = 1
+                },
+                new SisyGameplayEffect
+                {
+                    id = "rest01_jump_power",
+                    operation = SisyGameplayEffectOperation.UpgradeAbility,
+                    ability = SisyAbilityType.JumpPower,
+                    value = 1
+                },
+                new SisyGameplayEffect
+                {
+                    id = "rest01_air_control",
+                    operation = SisyGameplayEffectOperation.UpgradeAbility,
+                    ability = SisyAbilityType.AirControl,
+                    value = 1
+                },
+                new SisyGameplayEffect
+                {
+                    id = "rest01_anchor_capacity",
+                    operation = SisyGameplayEffectOperation.UpgradeAbility,
+                    ability = SisyAbilityType.AnchorCapacity,
+                    value = 1
+                },
+                new SisyGameplayEffect
+                {
+                    id = "rest01_fast_fall",
+                    operation = SisyGameplayEffectOperation.UpgradeAbility,
+                    ability = SisyAbilityType.FastFall,
+                    value = 1
+                }
+            };
         }
 
         private static GameObject BuildPlayerPrefab()
