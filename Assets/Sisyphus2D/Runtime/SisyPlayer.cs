@@ -138,6 +138,35 @@ namespace Sisyphus2D
         }
 
 
+        public void SnapToRestFloor(SisyRestStation station, float floorTopY)
+        {
+            if (station == null || body == null || hitbox == null) return;
+
+            // Put the player's collider cleanly on top of the rest floor while preserving X.
+            float colliderBottomOffset = hitbox.bounds.center.y - hitbox.bounds.extents.y - transform.position.y;
+            float targetY = floorTopY - colliderBottomOffset + 0.015f;
+
+            Vector2 position = body.position;
+            position.y = targetY;
+            body.position = position;
+
+            Vector2 velocity = body.linearVelocity;
+            velocity.y = 0f;
+            body.linearVelocity = velocity;
+
+            supportContactRemaining = Mathf.Max(
+                supportContactRemaining,
+                Time.fixedDeltaTime * 3f);
+            Grounded = true;
+            coyoteRemaining = session != null && session.config != null
+                ? session.config.coyoteSeconds
+                : 0.11f;
+
+            landedRestStation = station;
+            station.ConfirmPlayerLanded(this);
+            Physics2D.SyncTransforms();
+        }
+
         public void ConfirmRestPlatformLanding(SisyRestStation station)
         {
             if (station == null) return;
