@@ -1,0 +1,7 @@
+{
+  "name": "Sisyphus2D.Runtime",
+  "rootNamespace": "Sisyphus2D",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}

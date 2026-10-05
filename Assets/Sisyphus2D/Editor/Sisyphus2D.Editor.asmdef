@@ -1,0 +1,10 @@
+{
+  "name": "Sisyphus2D.Editor",
+  "rootNamespace": "Sisyphus2D.Editor",
+  "references": [
+    "Sisyphus2D.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

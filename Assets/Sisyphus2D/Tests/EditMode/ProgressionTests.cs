@@ -1,0 +1,129 @@
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Sisyphus2D.Tests
+{
+    public class ProgressionTests
+    {
+        private SisyGameConfig config;
+        private SisyAbilityProgression progression;
+
+        [SetUp] public void SetUp()
+        {
+            config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            progression = new SisyAbilityProgression();
+            progression.Initialize(config);
+        }
+        [TearDown] public void TearDown() { Object.DestroyImmediate(config); }
+
+        [Test] public void UpgradeRebuildsBeforeNotifyingAndDoesNotChangeConfig()
+        {
+            float original = config.baseJumpSpeed;
+            int notifications = 0;
+            progression.StatsChanged += () => {
+                notifications++;
+                Assert.AreEqual(original * 1.1f, progression.Stats.JumpSpeed, 0.0001f);
+            };
+            var result = progression.Apply(new SisyGameplayEffect { ability = SisyAbilityType.JumpPower });
+            Assert.IsTrue(result.Changed);
+            Assert.AreEqual(1, progression.Levels.jumpPower);
+            Assert.AreEqual(1, notifications);
+            Assert.AreEqual(original, config.baseJumpSpeed);
+        }
+
+        [Test] public void CapAndNoOpDoNotEmitChanges()
+        {
+            progression.SetLevel(SisyAbilityType.JumpPower, 2);
+            int events = 0;
+            progression.EffectApplied += _ => events++;
+            progression.StatsChanged += () => events++;
+            var result = progression.Apply(new SisyGameplayEffect { ability = SisyAbilityType.JumpPower });
+            Assert.IsFalse(result.applied);
+            Assert.AreEqual(0, events);
+            Assert.AreEqual(2, progression.Levels.jumpPower);
+        }
+
+        [Test] public void SetAndDebugPathsPublishAndResolveStats()
+        {
+            int changes = 0;
+            progression.EffectApplied += _ => changes++;
+            progression.SetLevel(SisyAbilityType.AnchorCapacity, 1);
+            Assert.AreEqual(16, progression.Stats.MaxPinned);
+            progression.SetDebugTier(2);
+            Assert.AreEqual(6, changes);
+            Assert.AreEqual(20, progression.Stats.MaxPinned);
+            Assert.AreEqual(89f, progression.Stats.MaxJumpableSlopeAngle);
+            progression.SetLevel(SisyAbilityType.JumpPower, -100);
+            Assert.AreEqual(config.baseJumpSpeed, progression.Stats.JumpSpeed);
+        }
+
+        [Test] public void InvalidEffectsAreRejectedAndLargeUpgradeDoesNotOverflow()
+        {
+            Assert.IsFalse(progression.Apply(null).applied);
+            Assert.IsFalse(progression.Apply(new SisyGameplayEffect { ability = (SisyAbilityType)999 }).applied);
+            Assert.IsFalse(progression.Apply(new SisyGameplayEffect { operation = (SisyGameplayEffectOperation)999 }).applied);
+            progression.SetLevel(SisyAbilityType.SlopeGrip, 1);
+            progression.Apply(new SisyGameplayEffect { value = int.MaxValue });
+            Assert.AreEqual(2, progression.Levels.slopeGrip);
+        }
+
+        [Test] public void AbilityReadModelHasNoPublicMutationMethods()
+        {
+            Assert.IsNull(typeof(ISisyAbilityLevels).GetMethod("Set"));
+            Assert.IsNull(typeof(SisyAbilityLevels).GetMethod("Set"));
+            Assert.IsNull(typeof(SisyAbilityLevels).GetField("jumpPower"));
+            Assert.IsNull(typeof(SisyAbilityLevels).GetProperty("jumpPower").GetSetMethod());
+        }
+
+        [Test] public void IndependentPlayerGravityPreservesBaseline()
+        {
+            Assert.AreEqual(21f * 1.08f, config.easyPlayerFallGravity);
+            Assert.AreEqual(29f * 1.08f, config.hardPlayerFallGravity);
+            config.easy.boxGravity = 100f;
+            Assert.AreEqual(21f * 1.08f, config.easyPlayerFallGravity);
+        }
+
+        [Test] public void OfferLabelsReflectOperationAndAmount()
+        {
+            Assert.AreEqual("JUMP POWER  +2", SisyOfferPresentation.Label(new SisyGameplayEffect {
+                ability = SisyAbilityType.JumpPower, value = 2 }));
+            Assert.AreEqual("JUMP POWER  SET L3", SisyOfferPresentation.Label(new SisyGameplayEffect {
+                ability = SisyAbilityType.JumpPower, operation = SisyGameplayEffectOperation.SetAbilityLevel, value = 2 }));
+        }
+
+        [Test] public void RestLifecyclePreservesLandingDepartureAndRetirementOrder()
+        {
+            var rest = new SisyRestLifecycle();
+            Assert.IsFalse(rest.Depart());
+            Assert.IsFalse(rest.BeginRetirement(15f));
+            Assert.IsTrue(rest.Land());
+            Assert.IsFalse(rest.Land());
+            Assert.IsTrue(rest.IsResting);
+            Assert.IsTrue(rest.Depart());
+            Assert.IsFalse(rest.Depart());
+            Assert.IsTrue(rest.IsResting);
+            Assert.IsTrue(rest.BeginRetirement(15f));
+            Assert.IsFalse(rest.IsResting);
+            Assert.IsFalse(rest.Tick(0f));
+            Assert.AreEqual(15f, rest.SecondsRemaining);
+            Assert.IsFalse(rest.Tick(14f));
+            Assert.IsTrue(rest.Tick(1f));
+            Assert.AreEqual(SisyRestPhase.Retired, rest.Phase);
+            Assert.IsFalse(rest.Tick(1f));
+            Assert.IsFalse(rest.Land());
+        }
+
+        [Test] public void SharedNpcAssetContainsTheFiveOriginalOffers()
+        {
+            var npc = Resources.Load<SisyNpcDefinition>("Npc/RestWanderer");
+            Assert.IsNotNull(npc);
+            Assert.AreEqual(5, npc.offers.Length);
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.AreEqual((SisyAbilityType)i, npc.offers[i].ability);
+                Assert.AreEqual(1, npc.offers[i].value);
+                Assert.AreEqual(SisyGameplayEffectOperation.UpgradeAbility, npc.offers[i].operation);
+            }
+        }
+    }
+}
