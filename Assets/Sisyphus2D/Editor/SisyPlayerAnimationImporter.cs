@@ -16,8 +16,8 @@ namespace Sisyphus2D.Editor
         private const string SourceInfoRoot = "Assets/Sisyphus2D/Art/Player";
         private const string PlayerPrefabPath = "Assets/Sisyphus2D/Prefabs/SisyPlayer.prefab";
 
-        private const int TargetFrameWidth = 120;
-        private const int TargetFrameHeight = 150;
+        private const int TargetFrameWidth = 180;
+        private const int TargetFrameHeight = 180;
 
         [MenuItem("Tools/Sisyphus 2D/03 Import PixelLab Player Animation ZIP")]
         public static void ImportZip()
@@ -164,6 +164,10 @@ namespace Sisyphus2D.Editor
             int cellHeight = sheet.cell_size.height;
             int frameCount = Mathf.Clamp(row.frame_count, 1, sheet.columns);
 
+            if (cellWidth != TargetFrameWidth || cellHeight != TargetFrameHeight)
+                throw new InvalidDataException(
+                    "This player import expects 180x180 PixelLab cells.");
+
             int stripWidth = TargetFrameWidth * frameCount;
             Color32[] stripPixels = new Color32[stripWidth * TargetFrameHeight];
 
@@ -172,48 +176,18 @@ namespace Sisyphus2D.Editor
                 int sourceX = frame * cellWidth;
                 int sourceY = source.height - (row.row + 1) * cellHeight;
 
-                FindAlphaBounds(
-                    sourcePixels,
-                    source.width,
-                    source.height,
-                    sourceX,
-                    sourceY,
-                    cellWidth,
-                    cellHeight,
-                    out int minX,
-                    out int minY,
-                    out int maxX,
-                    out int maxY);
-
-                if (maxX < minX || maxY < minY)
-                    continue;
-
-                int centerX = Mathf.RoundToInt((minX + maxX) * 0.5f);
-                int centerY = Mathf.RoundToInt((minY + maxY) * 0.5f);
-
-                int offsetX = (TargetFrameWidth - 1) / 2 - centerX;
-                int offsetY = (TargetFrameHeight - 1) / 2 - centerY;
-
+                // PixelLab declares a cell-center pivot. Preserve that pivot exactly.
+                // Do not recenter each frame from its alpha bounds, because doing so creates
+                // fake root motion and makes East/West movement look like different speeds.
                 for (int localY = 0; localY < cellHeight; localY++)
                 {
-                    int targetY = localY + offsetY;
-                    if (targetY < 0 || targetY >= TargetFrameHeight)
-                        continue;
-
                     for (int localX = 0; localX < cellWidth; localX++)
                     {
-                        int targetX = localX + offsetX;
-                        if (targetX < 0 || targetX >= TargetFrameWidth)
-                            continue;
-
                         int sourceIndex =
                             (sourceY + localY) * source.width + sourceX + localX;
-                        Color32 pixel = sourcePixels[sourceIndex];
-                        if (pixel.a == 0)
-                            continue;
-
-                        int stripX = frame * TargetFrameWidth + targetX;
-                        stripPixels[targetY * stripWidth + stripX] = pixel;
+                        int stripX = frame * TargetFrameWidth + localX;
+                        stripPixels[localY * stripWidth + stripX] =
+                            sourcePixels[sourceIndex];
                     }
                 }
             }
@@ -412,6 +386,9 @@ namespace Sisyphus2D.Editor
 
                 animation.player = player;
                 animation.visual = player.visual;
+                animation.frameWidth = TargetFrameWidth;
+                animation.frameHeight = TargetFrameHeight;
+                animation.pixelsPerUnit = 140f;
                 animation.airborneFrame = 3;
 
                 PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
