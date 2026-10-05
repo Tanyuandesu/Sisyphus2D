@@ -41,6 +41,8 @@ namespace Sisyphus2D
 
         private SpriteRenderer[] fadeRenderers;
         private Color[] originalColors;
+        private float previousPlayerCenterY;
+        private bool restFloorSnapUsed;
 
         void Awake()
         {
@@ -52,6 +54,41 @@ namespace Sisyphus2D
             // Compatibility fallback for already-generated scenes.
             // The SceneBuilder creates this NPC too, but older committed scenes may not contain it yet.
             EnsurePrototypeNpc();
+
+            if (player != null)
+                previousPlayerCenterY = player.transform.position.y;
+        }
+
+        void FixedUpdate()
+        {
+            if (player == null || supportCollider == null)
+                return;
+
+            float currentCenterY = player.transform.position.y;
+
+            if (!restFloorSnapUsed && !HasBeenVisited && !HasConfirmedLanding &&
+                !IsRetired && supportCollider.enabled)
+            {
+                float floorTopY = supportCollider.bounds.max.y;
+                Bounds floorBounds = supportCollider.bounds;
+                bool insideHorizontalFloor =
+                    player.transform.position.x >= floorBounds.min.x &&
+                    player.transform.position.x <= floorBounds.max.x;
+
+                bool crossedFloorUpward =
+                    previousPlayerCenterY < floorTopY &&
+                    currentCenterY >= floorTopY &&
+                    player.VerticalSpeed > 0f;
+
+                if (insideHorizontalFloor && crossedFloorUpward)
+                {
+                    restFloorSnapUsed = true;
+                    player.SnapToRestFloor(this, floorTopY);
+                    currentCenterY = player.transform.position.y;
+                }
+            }
+
+            previousPlayerCenterY = currentCenterY;
         }
 
         void Update()
