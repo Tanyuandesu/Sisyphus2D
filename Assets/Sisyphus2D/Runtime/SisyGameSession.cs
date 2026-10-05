@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -24,6 +25,8 @@ namespace Sisyphus2D
 
         public SisyAbilityLevels AbilityLevels { get; private set; } = new SisyAbilityLevels();
         public SisyPlayerRuntimeStats PlayerStats { get; private set; } = new SisyPlayerRuntimeStats();
+
+        public event Action<SisyGameplayEffectResult> GameplayEffectApplied;
 
         private bool rainBeforeRest = true;
 
@@ -144,6 +147,10 @@ namespace Sisyphus2D
             result.ability = effect.ability;
             result.previousLevel = before;
             result.newLevel = AbilityLevels.Get(effect.ability);
+
+            if (GameplayEffectApplied != null)
+                GameplayEffectApplied(result);
+
             return result;
         }
 
