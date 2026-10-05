@@ -120,6 +120,27 @@ namespace Sisyphus2D
             CacheFadeRenderers();
         }
 
+        private void PositionNpcNearPlayer()
+        {
+            if (player == null || session == null || session.config == null)
+                return;
+
+            SisyNpc npc = GetComponentInChildren<SisyNpc>(true);
+            if (npc == null)
+                return;
+
+            float localPlayerX = player.transform.position.x - transform.position.x;
+            float towardCenter = localPlayerX >= 0f ? -1f : 1f;
+            float desiredX = localPlayerX + towardCenter * 2.2f;
+            float halfWidth = Mathf.Max(1f, session.config.worldWidth * 0.5f - 1f);
+
+            Vector3 local = npc.transform.localPosition;
+            local.x = Mathf.Clamp(desiredX, -halfWidth, halfWidth);
+            local.y = 0.95f;
+            local.z = 0f;
+            npc.transform.localPosition = local;
+        }
+
         private static SisyGameplayEffect CreateUpgradeOffer(string id, SisyAbilityType ability)
         {
             return new SisyGameplayEffect
@@ -143,6 +164,9 @@ namespace Sisyphus2D
         {
             if (HasBeenVisited || !HasConfirmedLanding || session == null || player == null) return;
             if (jumpingPlayer == null || jumpingPlayer != player) return;
+
+            EnsurePrototypeNpc();
+            PositionNpcNearPlayer();
 
             HasBeenVisited = true;
             IsActiveRest = true;
