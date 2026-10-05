@@ -24,6 +24,7 @@ namespace Sisyphus2D
         {
             if (session == null || session.config == null || player == null || spawner == null) return;
 
+            ResolveNpcReference();
             CreateStyles();
 
             float width = Mathf.Min(Screen.width - 24f, 430f);
@@ -184,6 +185,13 @@ namespace Sisyphus2D
             }
         }
 
+
+        private void ResolveNpcReference()
+        {
+            if (npc != null) return;
+
+            npc = FindFirstObjectByType<SisyNpc>();
+        }
 
         private void ApplyNpcOffer(int index)
         {
