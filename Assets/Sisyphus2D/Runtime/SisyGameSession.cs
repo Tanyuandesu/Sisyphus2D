@@ -114,6 +114,39 @@ namespace Sisyphus2D
             RainEnabled = rainBeforeRest;
         }
 
+        public SisyGameplayEffectResult ApplyGameplayEffect(SisyGameplayEffect effect)
+        {
+            SisyGameplayEffectResult result = new SisyGameplayEffectResult();
+
+            if (effect == null || config == null)
+                return result;
+
+            int before = AbilityLevels.Get(effect.ability);
+            int target = before;
+
+            switch (effect.operation)
+            {
+                case SisyGameplayEffectOperation.SetAbilityLevel:
+                    target = effect.value;
+                    break;
+
+                case SisyGameplayEffectOperation.UpgradeAbility:
+                default:
+                    target = before + Mathf.Max(1, effect.value);
+                    break;
+            }
+
+            AbilityLevels.Set(effect.ability, target);
+            RebuildPlayerStats();
+
+            result.applied = true;
+            result.effectId = effect.id;
+            result.ability = effect.ability;
+            result.previousLevel = before;
+            result.newLevel = AbilityLevels.Get(effect.ability);
+            return result;
+        }
+
         public void SetAbilityLevel(SisyAbilityType ability, int level)
         {
             AbilityLevels.Set(ability, level);
