@@ -21,7 +21,7 @@ namespace Sisyphus2D
 
         [Header("Jump pose")]
         [Tooltip("PixelLab Jumping frame held for the entire airborne phase, Mario-style.")]
-        [Range(0, 8)] public int airborneFrame = 4;
+        [Range(0, 8)] public int airborneFrame = 3;
 
         private Rigidbody2D body;
         private Sprite[] idleEast;
@@ -42,9 +42,7 @@ namespace Sisyphus2D
             None,
             Idle,
             Run,
-            Rise,
-            Fall,
-            Land
+            Airborne
         }
 
         void Awake()
