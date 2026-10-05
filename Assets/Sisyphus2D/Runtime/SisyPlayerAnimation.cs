@@ -71,6 +71,8 @@ namespace Sisyphus2D
 
             // Replace the white-box body without touching the gameplay collider.
             visual.color = Color.white;
+            visual.flipX = false;
+            visual.flipY = false;
             visual.transform.localScale = Vector3.one;
             visual.transform.localPosition = Vector3.zero;
             visual.sortingOrder = 20;
@@ -104,9 +106,11 @@ namespace Sisyphus2D
 
             if (grounded)
             {
-                // Running is selected from actual horizontal motion, not just key state.
-                // East and West always use their own PixelLab Running rows.
-                VisualState desired = Mathf.Abs(velocityHorizontal) > 0.15f
+                // Horizontal input is authoritative for the run animation.
+                // This guarantees A = dedicated Running West and D = dedicated Running East.
+                bool inputRun = Mathf.Abs(inputHorizontal) > 0.05f;
+                bool coastRun = !inputRun && Mathf.Abs(velocityHorizontal) > 0.15f;
+                VisualState desired = inputRun || coastRun
                     ? VisualState.Run
                     : VisualState.Idle;
 
@@ -114,7 +118,23 @@ namespace Sisyphus2D
                     SetState(desired);
 
                 stateTime += Time.deltaTime;
-                PlayGrounded();
+
+                if (state == VisualState.Run)
+                {
+                    Sprite[] runFrames;
+                    if (inputHorizontal > 0.05f)
+                        runFrames = runEast;
+                    else if (inputHorizontal < -0.05f)
+                        runFrames = runWest;
+                    else
+                        runFrames = velocityHorizontal >= 0f ? runEast : runWest;
+
+                    PlayLoop(runFrames, runFps);
+                }
+                else
+                {
+                    PlayLoop(facingEast ? idleEast : idleWest, idleFps);
+                }
             }
             else
             {
@@ -130,16 +150,11 @@ namespace Sisyphus2D
 
         }
 
-        private void PlayGrounded()
+        private void PlayLoop(Sprite[] frames, float fps)
         {
-            Sprite[] frames = GetFacingFrames(state == VisualState.Run ? runEast : idleEast,
-                state == VisualState.Run ? runWest : idleWest);
+            if (!HasFrames(frames)) return;
 
-            float fps = state == VisualState.Run ? runFps : idleFps;
-            int index = frames.Length > 0
-                ? Mathf.FloorToInt(stateTime * fps) % frames.Length
-                : 0;
-
+            int index = Mathf.FloorToInt(stateTime * fps) % frames.Length;
             ApplyFrame(frames, index);
         }
 
