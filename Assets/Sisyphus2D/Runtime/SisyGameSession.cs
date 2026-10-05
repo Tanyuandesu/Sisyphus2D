@@ -140,15 +140,18 @@ namespace Sisyphus2D
             }
 
             AbilityLevels.Set(effect.ability, target);
-            RebuildPlayerStats();
+            int after = AbilityLevels.Get(effect.ability);
 
-            result.applied = true;
+            if (after != before)
+                RebuildPlayerStats();
+
+            result.applied = after != before;
             result.effectId = effect.id;
             result.ability = effect.ability;
             result.previousLevel = before;
-            result.newLevel = AbilityLevels.Get(effect.ability);
+            result.newLevel = after;
 
-            if (GameplayEffectApplied != null)
+            if (result.applied && GameplayEffectApplied != null)
                 GameplayEffectApplied(result);
 
             return result;
