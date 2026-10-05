@@ -14,8 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   generatedWorldHeightMeters: 200
   firstRestMeters: 30
-  restResumeHeightMeters: 2.5
-  restRetireDistanceMeters: 5
+  restRetireDistanceMeters: 7
   restRetireDelaySeconds: 15
   restBlinkSeconds: 2
   restHalfTransparentSeconds: 1
