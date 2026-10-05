@@ -370,7 +370,7 @@ namespace Sisyphus2D.Editor
             npc.displayName = "Wanderer";
             npc.oneShot = true;
             npc.requireResting = true;
-            npc.interactionRadius = 2.2f;
+            npc.interactionRadius = 3f;
             npc.offers = new[]
             {
                 new SisyGameplayEffect
