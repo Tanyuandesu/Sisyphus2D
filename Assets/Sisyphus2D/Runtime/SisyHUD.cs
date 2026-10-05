@@ -107,6 +107,22 @@ namespace Sisyphus2D
             }
 
 
+            if (session.IsResting && npc != null && !npc.CanInteract)
+            {
+                float distance = Vector2.Distance(player.transform.position, npc.transform.position);
+                float hintW = Mathf.Min(Screen.width - 30f, 340f);
+                Rect hintRect = new Rect(
+                    (Screen.width - hintW) * 0.5f,
+                    Screen.height - 118f,
+                    hintW,
+                    38f);
+                GUI.Box(hintRect, GUIContent.none);
+                GUI.Label(
+                    new Rect(hintRect.x + 10f, hintRect.y + 8f, hintW - 20f, 22f),
+                    string.Format("WANDERER DISTANCE  {0:0.0} m", distance),
+                    centerStyle);
+            }
+
             if (npc != null && npc.CanInteract)
             {
                 float panelW = Mathf.Min(Screen.width - 30f, 520f);
