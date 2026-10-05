@@ -3,7 +3,8 @@ using UnityEngine;
 namespace Sisyphus2D
 {
     // Single-use rest station lifecycle:
-    // land on station -> rest -> leave -> 15s countdown -> flash -> half transparent
+    // land on station -> first jump from that landing -> rest -> leave
+    // -> 15s countdown -> flash -> half transparent
     // -> remove physical support while visuals remain half transparent.
     public sealed class SisyRestStation : MonoBehaviour
     {
