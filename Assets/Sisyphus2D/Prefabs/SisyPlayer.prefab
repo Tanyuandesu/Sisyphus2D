@@ -112,6 +112,7 @@ GameObject:
   - component: {fileID: 2135537025508227274}
   - component: {fileID: 7042762412290374109}
   - component: {fileID: 305758323766159158}
+  - component: {fileID: 2794779693732142964}
   m_Layer: 0
   m_Name: SisyPlayer
   m_TagString: Untagged
@@ -225,6 +226,26 @@ MonoBehaviour:
   input: {fileID: 0}
   visual: {fileID: 7941138765565656045}
   eye: {fileID: 3841931677820489045}
+--- !u!114 &2794779693732142964
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4810524651561681211}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18a52bd36d7d48979474610559888ef1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  player: {fileID: 305758323766159158}
+  visual: {fileID: 7941138765565656045}
+  frameWidth: 180
+  frameHeight: 180
+  pixelsPerUnit: 140
+  idleFps: 7
+  runFps: 12
+  airborneFrame: 3
 --- !u!1 &6183911137894528412
 GameObject:
   m_ObjectHideFlags: 0
