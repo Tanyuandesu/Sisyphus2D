@@ -130,10 +130,10 @@ namespace Sisyphus2D.Editor
         {
             PixelLabRow idleEast = FindAnimationRow(sheet, "idle", "east");
             PixelLabRow idleWest = FindAnimationRow(sheet, "idle", "west");
-            PixelLabRow jumpEast = FindAnimationRow(sheet, "jumping", "east");
-            PixelLabRow jumpWest = FindAnimationRow(sheet, "jumping", "west");
-            PixelLabRow runEast = FindAnimationRow(sheet, "running", "east");
-            PixelLabRow runWest = FindAnimationRow(sheet, "running", "west");
+            PixelLabRow jumpEast = FindExactAnimationRow(sheet, "Jumping", "east");
+            PixelLabRow jumpWest = FindExactAnimationRow(sheet, "Jumping", "west");
+            PixelLabRow runEast = FindExactAnimationRow(sheet, "Running", "east");
+            PixelLabRow runWest = FindExactAnimationRow(sheet, "Running", "west");
 
             if (idleEast == null || idleWest == null)
                 throw new InvalidDataException("The PixelLab export needs Idle East and Idle West rows.");
@@ -252,6 +252,31 @@ namespace Sisyphus2D.Editor
                     if (y > maxY) maxY = y;
                 }
             }
+        }
+
+        private static PixelLabRow FindExactAnimationRow(
+            PixelLabSpriteSheet sheet,
+            string animationName,
+            string direction)
+        {
+            if (sheet == null || sheet.rows == null)
+                return null;
+
+            for (int i = 0; i < sheet.rows.Length; i++)
+            {
+                PixelLabRow row = sheet.rows[i];
+                if (row == null ||
+                    !string.Equals(row.direction, direction, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                if (string.Equals(
+                    (row.animation ?? "").Trim(),
+                    animationName,
+                    StringComparison.OrdinalIgnoreCase))
+                    return row;
+            }
+
+            return null;
         }
 
         private static PixelLabRow FindAnimationRow(
