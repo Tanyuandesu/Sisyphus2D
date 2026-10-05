@@ -117,6 +117,15 @@ namespace Sisyphus2D
             RainEnabled = rainBeforeRest;
         }
 
+        public void ResumeRainDuringRest()
+        {
+            if (!IsResting) return;
+
+            // The station is still in REST until the +7m retirement threshold,
+            // but rain must resume after the reward so upward progress remains possible.
+            RainEnabled = rainBeforeRest;
+        }
+
         public SisyGameplayEffectResult ApplyGameplayEffect(SisyGameplayEffect effect)
         {
             SisyGameplayEffectResult result = new SisyGameplayEffectResult();
