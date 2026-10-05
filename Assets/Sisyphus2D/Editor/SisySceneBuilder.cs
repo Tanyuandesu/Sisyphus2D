@@ -313,7 +313,6 @@ namespace Sisyphus2D.Editor
             rest.session = session;
             rest.player = player;
             rest.stationHeightWorld = stationHeight;
-            rest.resumeHeightWorld = config.restResumeHeightMeters * config.unitsPerMeter;
             rest.retireDistanceWorld = config.restRetireDistanceMeters * config.unitsPerMeter;
             rest.retireDelaySeconds = config.restRetireDelaySeconds;
             rest.blinkSeconds = config.restBlinkSeconds;
