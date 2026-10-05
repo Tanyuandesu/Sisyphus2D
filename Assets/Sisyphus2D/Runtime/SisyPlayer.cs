@@ -127,7 +127,7 @@ namespace Sisyphus2D
                 }
                 else
                 {
-                    // REST starts only from a fresh jump pressed after the confirmed landing.
+                    // The first fresh jump after the confirmed rest landing resumes piece spawning.
                     if (landedRestStation != null)
                     {
                         SisyRestStation station = landedRestStation;
@@ -200,7 +200,7 @@ namespace Sisyphus2D
 
         public void ConfirmRestPlatformLanding(SisyRestStation station)
         {
-            if (station == null) return;
+            if (station == null || station.IsRetired || station.HasDepartureJumped) return;
 
             if (landedRestStation != station)
             {
