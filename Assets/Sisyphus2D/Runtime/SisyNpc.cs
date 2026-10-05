@@ -99,9 +99,6 @@ namespace Sisyphus2D
             if (oneShot)
                 IsConsumed = true;
 
-            if (requireResting)
-                session.ResumeRainDuringRest();
-
             return true;
         }
     }
