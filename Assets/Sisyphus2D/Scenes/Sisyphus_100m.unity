@@ -958,7 +958,7 @@ MonoBehaviour:
   player: {fileID: 1765812340}
   stationHeightWorld: 30
   resumeHeightWorld: 2.5
-  retireDistanceWorld: 5
+  retireDistanceWorld: 7
   retireDelaySeconds: 15
   blinkSeconds: 2
   halfTransparentSeconds: 1
