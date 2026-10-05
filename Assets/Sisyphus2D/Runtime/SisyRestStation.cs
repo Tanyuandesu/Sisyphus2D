@@ -33,6 +33,7 @@ namespace Sisyphus2D
         public Transform fadeRoot;
 
         public bool HasBeenVisited { get; private set; }
+        public bool HasConfirmedLanding { get; private set; }
         public bool IsActiveRest { get; private set; }
         public bool RetirementCountdownStarted { get; private set; }
         public bool IsRetired { get; private set; }
@@ -77,10 +78,18 @@ namespace Sisyphus2D
             }
         }
 
-        public void ConfirmPlayerStanding(SisyPlayer standingPlayer)
+        public void ConfirmPlayerLanded(SisyPlayer standingPlayer)
         {
             if (HasBeenVisited || session == null || player == null) return;
             if (standingPlayer == null || standingPlayer != player) return;
+
+            HasConfirmedLanding = true;
+        }
+
+        public void ConfirmFirstJumpAfterLanding(SisyPlayer jumpingPlayer)
+        {
+            if (HasBeenVisited || !HasConfirmedLanding || session == null || player == null) return;
+            if (jumpingPlayer == null || jumpingPlayer != player) return;
 
             HasBeenVisited = true;
             IsActiveRest = true;
