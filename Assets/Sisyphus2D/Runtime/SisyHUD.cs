@@ -46,7 +46,9 @@ namespace Sisyphus2D
             GUI.Label(new Rect(24f, 100f, width - 24f, 24f),
                 string.Format("{0}    {1}    TIME {2:0.0}s",
                     session.IsHard ? "HARD" : "EASY",
-                    session.IsResting ? "REST" : session.RainEnabled ? "RAIN ON" : "RAIN OFF",
+                    session.IsResting
+                        ? (session.RainEnabled ? "REST / RAIN ON" : "REST / RAIN OFF")
+                        : session.RainEnabled ? "RAIN ON" : "RAIN OFF",
                     session.ElapsedSeconds), labelStyle);
 
             SisyAbilityLevels levels = session.AbilityLevels;
@@ -91,7 +93,10 @@ namespace Sisyphus2D
                 GUI.Label(new Rect(restRect.x + 12f, restRect.y + 8f, panelW - 24f, 32f),
                     "REST STATION 01", bigStyle);
                 GUI.Label(new Rect(restRect.x + 12f, restRect.y + 48f, panelW - 24f, 24f),
-                    "Choose an upgrade to resume rain. REST ends at the +7m countdown.", centerStyle);
+                    session.RainEnabled
+                        ? "Rain resumed. NPC upgrade remains available until +7m."
+                        : "Piece spawning paused. Jump once to resume.",
+                    centerStyle);
             }
 
             if (restStation != null && restStation.RetirementCountdownStarted)
