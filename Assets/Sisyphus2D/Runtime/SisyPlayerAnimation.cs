@@ -11,8 +11,8 @@ namespace Sisyphus2D
         public SpriteRenderer visual;
 
         [Header("Imported strip layout")]
-        [Min(1)] public int frameWidth = 120;
-        [Min(1)] public int frameHeight = 150;
+        [Min(1)] public int frameWidth = 180;
+        [Min(1)] public int frameHeight = 180;
         [Min(1f)] public float pixelsPerUnit = 140f;
 
         [Header("Playback")]
@@ -129,7 +129,17 @@ namespace Sisyphus2D
                     else
                         runFrames = velocityHorizontal >= 0f ? runEast : runWest;
 
-                    PlayLoop(runFrames, runFps);
+                    float referenceSpeed = player.session != null &&
+                        player.session.PlayerStats != null
+                        ? Mathf.Max(0.01f, player.session.PlayerStats.RunSpeed)
+                        : Mathf.Max(0.01f, Mathf.Abs(velocityHorizontal));
+
+                    float cadence = runFps * Mathf.Clamp(
+                        Mathf.Abs(velocityHorizontal) / referenceSpeed,
+                        0.35f,
+                        1.25f);
+
+                    PlayLoop(runFrames, cadence);
                 }
                 else
                 {
