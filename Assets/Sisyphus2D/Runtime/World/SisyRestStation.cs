@@ -107,6 +107,14 @@ namespace Sisyphus2D
                 }
             }
 
+            // Falling off without a jump must also release the rain pause.
+            if (HasConfirmedLanding && player.Hitbox.bounds.max.y < PlatformBottom - 0.05f)
+            {
+                lifecycle.Depart();
+                playerOnFloor = false;
+                player.ClearLandingJumpGate();
+                session.ResumeRainDuringRest();
+            }
             previousPlayerCenterY = currentCenterY;
         }
 
@@ -151,9 +159,9 @@ namespace Sisyphus2D
 
         public void ConfirmPlayerLanded(SisyPlayer standingPlayer)
         {
-            if (session == null || standingPlayer == null || standingPlayer != player || IsRetired)
+            if (session == null || standingPlayer == null || standingPlayer != player || IsRetired || !IsStandingOnTop(standingPlayer))
                 return;
-            if (!HasDepartureJumped && !playerOnFloor)
+            if ((lifecycle.Phase == SisyRestPhase.Unvisited || HasConfirmedLanding) && !playerOnFloor)
             {
                 playerOnFloor = true;
                 player.RequireFreshJumpAfterLanding();
@@ -161,6 +169,24 @@ namespace Sisyphus2D
             if (!lifecycle.Land()) return;
             session.BeginRest();
             Landed?.Invoke();
+        }
+
+        private bool IsStandingOnTop(SisyPlayer target)
+        {
+            if (supportCollider == null || !supportCollider.enabled || target.Hitbox == null) return false;
+            Bounds floor = supportCollider.bounds;
+            Bounds actor = target.Hitbox.bounds;
+            float overlap = Mathf.Min(actor.max.x, floor.max.x) - Mathf.Max(actor.min.x, floor.min.x);
+            float feetAboveTop = actor.min.y - floor.max.y;
+            return overlap > 0.02f && feetAboveTop >= -0.05f && feetAboveTop <= 0.08f &&
+                target.VerticalSpeed <= 0.5f;
+        }
+
+        public bool NeedsRainBelow(SisyPlayer target)
+        {
+            return target != null && target.Hitbox != null && supportCollider != null &&
+                supportCollider.enabled && !IsRetired &&
+                target.Hitbox.bounds.min.y < supportCollider.bounds.max.y - 0.05f;
         }
 
         public void ConfirmPlayerLeftFloor(SisyPlayer leavingPlayer)

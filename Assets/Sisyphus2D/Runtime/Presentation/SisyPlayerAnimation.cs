@@ -18,6 +18,7 @@ namespace Sisyphus2D
         [Header("Playback")]
         [Min(1f)] public float idleFps = 7f;
         [Min(1f)] public float runFps = 12f;
+        [Range(0f, 89f)] public float maxRunSlopeAngle = 55f;
 
         [Header("Jump pose")]
         [Tooltip("PixelLab Jumping frame held for the entire airborne phase, Mario-style.")]
@@ -102,15 +103,14 @@ namespace Sisyphus2D
             if (facingSignal > 0.05f) facingEast = true;
             else if (facingSignal < -0.05f) facingEast = false;
 
-            bool grounded = player.Grounded;
+            bool grounded = player.Grounded && player.HasWalkableFootContact(maxRunSlopeAngle);
 
             if (grounded)
             {
                 // Horizontal input is authoritative for the run animation.
                 // This guarantees A = dedicated Running West and D = dedicated Running East.
                 bool inputRun = Mathf.Abs(inputHorizontal) > 0.05f;
-                bool coastRun = !inputRun && Mathf.Abs(velocityHorizontal) > 0.15f;
-                VisualState desired = inputRun || coastRun
+                VisualState desired = inputRun
                     ? VisualState.Run
                     : VisualState.Idle;
 

@@ -187,6 +187,25 @@ namespace Sisyphus2D
             landingFrame = -1;
         }
 
+        private readonly ContactPoint2D[] animationContacts = new ContactPoint2D[48];
+
+        // Animation needs current footing, not the forgiving jump/grip grace period.
+        public bool HasWalkableFootContact(float maxSlopeAngle)
+        {
+            if (hitbox == null) return false;
+            int count = hitbox.GetContacts(animationContacts);
+            for (int i = 0; i < count; i++)
+            {
+                ContactPoint2D contact = animationContacts[i];
+                Collider2D surface = contact.collider == hitbox ? contact.otherCollider : contact.collider;
+                if (!IsJumpableSurface(surface)) continue;
+                Vector2 normal = contact.collider == hitbox ? -contact.normal : contact.normal;
+                if (normal.y > 0f && Vector2.Angle(normal, Vector2.up) <= maxSlopeAngle &&
+                    contact.point.y < hitbox.bounds.center.y) return true;
+            }
+            return false;
+        }
+
         private bool HasJumpableSupport()
         {
             if (session == null || session.config == null || hitbox == null) return false;

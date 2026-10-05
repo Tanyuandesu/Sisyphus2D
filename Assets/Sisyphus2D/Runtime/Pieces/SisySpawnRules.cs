@@ -5,7 +5,7 @@ namespace Sisyphus2D
     public static class SisySpawnRules
     {
         public static Vector2 Position(SisyGameConfig config, FallingPiece selectedPrefab, float size,
-            float playerX, Camera gameCamera, bool firstRestReached, float platformBottom, Collider2D worldGround = null)
+            float playerX, Camera gameCamera, bool canSpawnAboveRest, float platformBottom, Collider2D worldGround = null)
         {
             float halfWorld = worldGround != null ? worldGround.bounds.extents.x : config.worldWidth * 0.5f;
             float worldCenter = worldGround != null ? worldGround.bounds.center.x : 0f;
@@ -37,10 +37,10 @@ namespace Sisyphus2D
             float cameraTop = gameCamera.transform.position.y + gameCamera.orthographicSize;
             float y = cameraTop + Random.Range(1.6f, 3.2f);
 
-            // Before the player has actually stood on Rest Station 01, keep providing pieces.
+            // Before reaching the station, or after falling below it, keep providing pieces.
             // Their centers stay safely below the platform so the station cannot catch the rain,
             // but spawning never stops merely because the player is close to the station.
-            if (!firstRestReached)
+            if (!canSpawnAboveRest)
             {
                 const float spawnClearance = 0.08f;
                 float spawnCeiling = platformBottom

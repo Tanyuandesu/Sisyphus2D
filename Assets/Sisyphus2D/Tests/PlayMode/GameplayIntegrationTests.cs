@@ -124,6 +124,8 @@ namespace Sisyphus2D.Tests
             go.AddComponent<SpriteRenderer>();
             go.SetActive(true);
             yield return null;
+            player.transform.position = new Vector2(0f, station.supportCollider.bounds.max.y + 0.515f);
+            Physics2D.SyncTransforms();
             station.ConfirmPlayerLanded(player);
             Assert.IsTrue(session.IsResting);
             Assert.IsFalse(session.RainEnabled);
@@ -282,6 +284,162 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(1, liveSession.AbilityLevels.jumpPower);
             Assert.AreEqual(liveSession.config.baseJumpSpeed * 1.1f, liveSession.PlayerStats.JumpSpeed, 0.0001f);
             yield return SceneManager.UnloadSceneAsync(scene);
+        }
+
+        private SisyRestStation MakeRestStation()
+        {
+            var go = NewObject("Regression rest station");
+            go.SetActive(false);
+            var station = go.AddComponent<SisyRestStation>();
+            station.session = session;
+            station.player = player;
+            var collider = go.AddComponent<BoxCollider2D>();
+            collider.size = new Vector2(10f, 0.65f);
+            collider.usedByEffector = true;
+            var effector = go.AddComponent<PlatformEffector2D>();
+            effector.useOneWay = true;
+            effector.surfaceArc = 160f;
+            go.AddComponent<SisyGround>();
+            go.AddComponent<SisyRestPlatform>().station = station;
+            station.supportCollider = collider;
+            station.supportEffector = effector;
+            station.supportRoot = go.transform;
+            station.fadeRoot = go.transform;
+            go.SetActive(true);
+            return station;
+        }
+
+        [UnityTest] public IEnumerator UndersideAndSideContactsCannotStopRain()
+        {
+            var station = MakeRestStation();
+            yield return null;
+            float top = station.supportCollider.bounds.max.y;
+            foreach (var position in new[] { new Vector2(0f, top - 0.2f),
+                new Vector2(0f, top + 3f), new Vector2(6f, top + 0.5f) })
+            {
+                player.transform.position = position;
+                Physics2D.SyncTransforms();
+                station.ConfirmPlayerLanded(player);
+                Assert.IsFalse(station.HasBeenVisited, "An approach/side touch is not a landing: " + position);
+                Assert.IsTrue(session.RainEnabled, "Approaching from below must keep rain available");
+            }
+        }
+
+        [UnityTest] public IEnumerator InterpolatedSnapActuallyPlacesFeetAboveFloor()
+        {
+            var station = MakeRestStation();
+            yield return null;
+            player.enabled = false;
+            var body = player.GetComponent<Rigidbody2D>();
+            body.simulated = true;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            body.gravityScale = 0f;
+            float top = station.supportCollider.bounds.max.y;
+            player.transform.position = new Vector2(0f, top + 0.1f);
+            body.position = player.transform.position;
+            Physics2D.SyncTransforms();
+            player.SnapToFloor(top);
+            station.ConfirmPlayerLanded(player);
+            Assert.GreaterOrEqual(player.Hitbox.bounds.min.y, top - 0.01f,
+                "Rest cannot start while the interpolated collider is still below the floor");
+            Assert.IsTrue(station.HasBeenVisited);
+            for (int i = 0; i < 3; i++) yield return new WaitForFixedUpdate();
+            Assert.GreaterOrEqual(player.Hitbox.bounds.min.y, top - 0.03f);
+        }
+
+        [UnityTest] public IEnumerator FallingBelowRestFloorRestoresRainBelowThePlatform()
+        {
+            var station = MakeRestStation();
+            yield return null;
+            float top = station.supportCollider.bounds.max.y;
+            player.transform.position = new Vector2(0f, top + 0.515f);
+            Physics2D.SyncTransforms();
+            station.ConfirmPlayerLanded(player);
+            Assert.IsFalse(session.RainEnabled);
+            player.transform.position = new Vector2(0f, -3f);
+            Physics2D.SyncTransforms();
+            Call(station, "FixedUpdate");
+            Assert.IsTrue(session.RainEnabled, "Falling off without a jump must not leave rain paused");
+            var prefabObject = NewObject("Recovery piece");
+            prefabObject.AddComponent<BoxCollider2D>();
+            prefabObject.AddComponent<SpriteRenderer>();
+            var prefab = prefabObject.AddComponent<FallingPiece>();
+            var camera = NewObject("Recovery camera").AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.transform.position = new Vector3(0f, 10f, -10f);
+            var spawner = NewObject("Recovery spawner").AddComponent<SisySpawner>();
+            spawner.session = session;
+            spawner.player = player;
+            spawner.gameCamera = camera;
+            spawner.restStation = station;
+            spawner.piecePrefab = prefab;
+            spawner.SpawnOne();
+            var spawned = spawner.GetComponentInChildren<FallingPiece>();
+            Assert.IsNotNull(spawned);
+            Assert.Less(spawned.transform.position.y, station.PlatformBottom,
+                "The intact station must not catch all recovery rain above the stranded player");
+        }
+
+        [UnityTest] public IEnumerator SteepSlidingNeverUsesRunAnimationWithOrWithoutInput()
+        {
+            player.enabled = false;
+            var body = player.GetComponent<Rigidbody2D>();
+            body.simulated = true;
+            body.gravityScale = 0f;
+            var animation = player.gameObject.AddComponent<SisyPlayerAnimation>();
+            animation.visual = player.visual;
+            var slope = NewObject("Steep slide surface");
+            slope.AddComponent<SisyGround>();
+            slope.AddComponent<BoxCollider2D>().size = new Vector2(20f, 0.5f);
+            foreach (float angle in new[] { 75f, -75f })
+            foreach (float speed in new[] { 0.5f, 3f, 10f })
+            foreach (float direction in new[] { 0f, 1f, -1f })
+            {
+                slope.transform.rotation = Quaternion.Euler(0, 0, angle);
+                Vector2 tangent = slope.transform.right;
+                Vector2 normal = slope.transform.up;
+                Vector2 position = normal * (0.25f + 0.5f * (Mathf.Abs(normal.x) + Mathf.Abs(normal.y)));
+                player.transform.position = position;
+                body.position = position;
+                body.linearVelocity = tangent * (-Mathf.Sign(angle) * speed);
+                typeof(SisyInput).GetProperty("Horizontal").SetValue(input, direction);
+                // Jump grip can accept a steep surface. That must not imply walkable footing for animation.
+                typeof(SisyPlayer).GetProperty("Grounded").SetValue(player, true);
+                Physics2D.SyncTransforms();
+                yield return new WaitForFixedUpdate();
+                Call(animation, "Update");
+                string state = animation.GetType().GetField("state", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .GetValue(animation).ToString();
+                Assert.AreNotEqual("Run", state, "angle=" + angle + " speed=" + speed + " input=" + direction);
+            }
+        }
+
+        [UnityTest] public IEnumerator FlatFootingRunsOnlyWithInputAndNaturalLandingPausesRain()
+        {
+            var station = MakeRestStation();
+            player.enabled = false;
+            var body = player.GetComponent<Rigidbody2D>();
+            body.simulated = true;
+            body.gravityScale = 1f;
+            player.transform.position = new Vector2(0f, 2f);
+            body.position = player.transform.position;
+            var animation = player.gameObject.AddComponent<SisyPlayerAnimation>();
+            player.transform.position = new Vector2(0f, 2f);
+            body.position = player.transform.position;
+            Physics2D.SyncTransforms();
+            yield return new WaitForSeconds(0.7f);
+            Assert.IsTrue(station.HasBeenVisited, "A real top landing must still enter rest: " + player.transform.position + " feet=" + player.Hitbox.bounds.min.y + " velocity=" + body.linearVelocity);
+            Assert.IsFalse(session.RainEnabled);
+            Assert.IsTrue(player.HasWalkableFootContact(55f));
+            typeof(SisyPlayer).GetProperty("Grounded").SetValue(player, true);
+            foreach (float direction in new[] { -1f, 0f, 1f })
+            {
+                typeof(SisyInput).GetProperty("Horizontal").SetValue(input, direction);
+                Call(animation, "Update");
+                string state = animation.GetType().GetField("state", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .GetValue(animation).ToString();
+                Assert.AreEqual(direction == 0f ? "Idle" : "Run", state);
+            }
         }
 
         private sealed class TestOwner : ISisyPieceOwner

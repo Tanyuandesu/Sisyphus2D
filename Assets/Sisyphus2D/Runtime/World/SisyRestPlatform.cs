@@ -40,9 +40,15 @@ namespace Sisyphus2D
 
             if (player == null) return;
 
-            // Because this is a one-way platform, an active collision here means the player
-            // is physically supported by the floor rather than merely overlapping the station.
-            station.ConfirmPlayerLanded(player);
+            if (station.supportCollider == null) return;
+            float top = station.supportCollider.bounds.max.y;
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                ContactPoint2D contact = collision.GetContact(i);
+                if (Mathf.Abs(contact.point.y - top) > 0.08f || Mathf.Abs(contact.normal.y) < 0.5f) continue;
+                station.ConfirmPlayerLanded(player);
+                return;
+            }
         }
     }
 }

@@ -135,7 +135,8 @@ namespace Sisyphus2D
             float platformBottom = restStation != null
                 ? restStation.PlatformBottom : session.FirstRestWorldHeight - 0.325f;
             Vector2 spawnPosition = SisySpawnRules.Position(session.config, selectedPrefab, size,
-                player.transform.position.x, gameCamera, session.FirstRestReached, platformBottom, worldGround);
+                player.transform.position.x, gameCamera, session.FirstRestReached &&
+                    (restStation == null || !restStation.NeedsRainBelow(player)), platformBottom, worldGround);
             float degrees = Random.Range(-16f, 16f);
             FallingPiece piece = pool.Rent(selectedPrefab, spawnPosition, degrees, transform);
 
