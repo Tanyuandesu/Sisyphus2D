@@ -385,6 +385,13 @@ namespace Sisyphus2D.Editor
                 eye.AddComponent<SisyEye>();
                 player.eye = eye.transform;
 
+                // The animation component is harmless during the white-box phase.
+                // Once PixelLab strips exist under Resources/PlayerAnimation it replaces
+                // only the visual, while gameplay physics/collider settings stay unchanged.
+                SisyPlayerAnimation animation = root.AddComponent<SisyPlayerAnimation>();
+                animation.player = player;
+                animation.visual = renderer;
+
                 return PrefabUtility.SaveAsPrefabAsset(root, PlayerPath);
             }
             finally
