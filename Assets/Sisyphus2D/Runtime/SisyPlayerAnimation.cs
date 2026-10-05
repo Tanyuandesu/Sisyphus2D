@@ -18,8 +18,10 @@ namespace Sisyphus2D
         [Header("Playback")]
         [Min(1f)] public float idleFps = 7f;
         [Min(1f)] public float runFps = 12f;
-        [Min(1f)] public float jumpFps = 12f;
-        [Min(0.02f)] public float landingSeconds = 0.12f;
+
+        [Header("Jump pose")]
+        [Tooltip("PixelLab Jumping frame held for the entire airborne phase, Mario-style.")]
+        [Range(0, 8)] public int airborneFrame = 4;
 
         private Rigidbody2D body;
         private Sprite[] idleEast;
@@ -88,55 +90,46 @@ namespace Sisyphus2D
         {
             if (!artReady || player == null || body == null || visual == null) return;
 
-            float horizontal = player.input != null
+            float inputHorizontal = player.input != null
                 ? player.input.Horizontal
-                : body.linearVelocity.x;
+                : 0f;
+            float velocityHorizontal = body.linearVelocity.x;
 
-            if (horizontal > 0.05f) facingEast = true;
-            else if (horizontal < -0.05f) facingEast = false;
+            // Direction follows deliberate input first, then real horizontal movement.
+            // This prevents one side from falling back to idle while the body is still moving.
+            float facingSignal = Mathf.Abs(inputHorizontal) > 0.05f
+                ? inputHorizontal
+                : velocityHorizontal;
+
+            if (facingSignal > 0.05f) facingEast = true;
+            else if (facingSignal < -0.05f) facingEast = false;
 
             bool grounded = player.Grounded;
-            float verticalSpeed = player.VerticalSpeed;
 
             if (grounded)
             {
-                if (!wasGrounded)
-                    SetState(VisualState.Land);
-
-                if (state == VisualState.Land)
-                {
-                    stateTime += Time.deltaTime;
-                    PlayLanding();
-
-                    if (stateTime >= landingSeconds)
-                        SetState(Mathf.Abs(horizontal) > 0.05f
-                            ? VisualState.Run
-                            : VisualState.Idle);
-                }
-                else
-                {
-                    VisualState desired = Mathf.Abs(horizontal) > 0.05f
-                        ? VisualState.Run
-                        : VisualState.Idle;
-
-                    if (state != desired)
-                        SetState(desired);
-
-                    stateTime += Time.deltaTime;
-                    PlayGrounded();
-                }
-            }
-            else
-            {
-                VisualState desired = verticalSpeed > 0.25f
-                    ? VisualState.Rise
-                    : VisualState.Fall;
+                // Running is selected from actual horizontal motion, not just key state.
+                // East and West always use their own PixelLab Running rows.
+                VisualState desired = Mathf.Abs(velocityHorizontal) > 0.15f
+                    ? VisualState.Run
+                    : VisualState.Idle;
 
                 if (state != desired)
                     SetState(desired);
 
                 stateTime += Time.deltaTime;
-                PlayAirborne();
+                PlayGrounded();
+            }
+            else
+            {
+                if (state != VisualState.Rise)
+                    SetState(VisualState.Rise);
+
+                // Classic platformer logic: one stable airborne pose.
+                // Physics controls the arc; the sprite does not flap through a jump cycle.
+                ApplyFrame(
+                    GetFacingFrames(jumpEast, jumpWest),
+                    airborneFrame);
             }
 
             wasGrounded = grounded;
@@ -153,40 +146,6 @@ namespace Sisyphus2D
                 : 0;
 
             ApplyFrame(frames, index);
-        }
-
-        private void PlayAirborne()
-        {
-            Sprite[] frames = GetFacingFrames(jumpEast, jumpWest);
-            if (!HasFrames(frames)) return;
-
-            if (state == VisualState.Rise)
-            {
-                // PixelLab's full jump contains takeoff, apex, fall and landing.
-                // During ascent we only consume its takeoff/apex portion.
-                int lastRiseFrame = Mathf.Min(5, frames.Length - 1);
-                int index = Mathf.Min(lastRiseFrame,
-                    Mathf.FloorToInt(stateTime * jumpFps));
-                ApplyFrame(frames, index);
-                return;
-            }
-
-            // Hold a clear descending pose until real physics says the player landed.
-            ApplyFrame(frames, Mathf.Min(6, frames.Length - 1));
-        }
-
-        private void PlayLanding()
-        {
-            Sprite[] frames = GetFacingFrames(jumpEast, jumpWest);
-            if (!HasFrames(frames)) return;
-
-            int first = Mathf.Min(7, frames.Length - 1);
-            int last = Mathf.Min(8, frames.Length - 1);
-            float t = landingSeconds > 0f
-                ? Mathf.Clamp01(stateTime / landingSeconds)
-                : 1f;
-
-            ApplyFrame(frames, t < 0.5f ? first : last);
         }
 
         private Sprite[] GetFacingFrames(Sprite[] east, Sprite[] west)
