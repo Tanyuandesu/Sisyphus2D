@@ -105,8 +105,6 @@ namespace Sisyphus2D
             rainBeforeRest = RainEnabled;
             RainEnabled = false;
 
-            if (spawner != null)
-                spawner.ClearFallingPieces();
         }
 
         public void EndRest()
@@ -121,8 +119,8 @@ namespace Sisyphus2D
         {
             if (!IsResting) return;
 
-            // The station is still in REST until the +7m retirement threshold,
-            // but rain must resume after the reward so upward progress remains possible.
+            // The station is still in REST until the +7m retirement threshold.
+            // The player's first fresh jump from the rest floor resumes spawning.
             RainEnabled = rainBeforeRest;
         }
 
