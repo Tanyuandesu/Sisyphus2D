@@ -132,10 +132,8 @@ namespace Sisyphus2D.Editor
             PixelLabRow idleWest = FindAnimationRow(sheet, "idle", "west");
             PixelLabRow jumpEast = FindAnimationRow(sheet, "jumping", "east");
             PixelLabRow jumpWest = FindAnimationRow(sheet, "jumping", "west");
-            PixelLabRow runEast = FindAnimationRow(sheet, "running", "east")
-                ?? FindAnimationRow(sheet, "jogging", "east");
-            PixelLabRow runWest = FindAnimationRow(sheet, "running", "west")
-                ?? FindAnimationRow(sheet, "jogging", "west");
+            PixelLabRow runEast = FindAnimationRow(sheet, "running", "east");
+            PixelLabRow runWest = FindAnimationRow(sheet, "running", "west");
 
             if (idleEast == null || idleWest == null)
                 throw new InvalidDataException("The PixelLab export needs Idle East and Idle West rows.");
@@ -143,7 +141,7 @@ namespace Sisyphus2D.Editor
                 throw new InvalidDataException("The PixelLab export needs Jumping East and Jumping West rows.");
             if (runEast == null || runWest == null)
                 throw new InvalidDataException(
-                    "The PixelLab export needs Running (or Jogging) East and West rows.");
+                    "The PixelLab export needs the dedicated Running East and Running West rows.");
 
             Color32[] sourcePixels = source.GetPixels32();
 
