@@ -1,0 +1,231 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Serialization;
+
+namespace Sisyphus2D
+{
+    [System.Serializable]
+    public sealed class SisyPieceSpawnEntry
+    {
+        public FallingPiece prefab;
+        [Min(0f)] public float weight = 1f;
+
+        public SisyPieceSpawnEntry(FallingPiece piecePrefab, float spawnWeight)
+        {
+            prefab = piecePrefab;
+            weight = spawnWeight;
+        }
+    }
+
+    public sealed class SisySpawner : MonoBehaviour, ISisyPieceOwner
+    {
+        public SisyGameSession session;
+        public SisyPlayer player;
+        public Camera gameCamera;
+        public SisyRestStation restStation;
+        public Collider2D worldGround;
+
+        [Header("Normal piece pool")]
+        [Tooltip("Legacy single-piece fallback. Kept so older scenes/prefabs do not lose their reference.")]
+        [FormerlySerializedAs("boxPrefab")]
+        public FallingPiece piecePrefab;
+
+        [Tooltip("Weighted normal-piece table. When at least one valid entry exists, this table is used instead of the legacy fallback.")]
+        public SisyPieceSpawnEntry[] normalPieces;
+
+        public int PinnedCount { get { return pinned.Count; } }
+        public int TotalPinned { get; private set; }
+        public int FallingCount { get; private set; }
+        public int TotalSpawned { get; private set; }
+
+        private readonly List<FallingPiece> active = new List<FallingPiece>(48);
+        private readonly List<FallingPiece> pinned = new List<FallingPiece>(48);
+        private readonly SisyPiecePool pool = new SisyPiecePool();
+
+        private float nextSpawn = 0.4f;
+        private int nextId;
+
+        private SisyGameSession observedSession;
+
+        void Start()
+        {
+            SubscribeStats();
+            if (worldGround == null) worldGround = SisyWorldGeometry.FindGround();
+            if (restStation == null)
+                restStation = FindFirstObjectByType<SisyRestStation>();
+        }
+
+        void OnEnable() { SubscribeStats(); }
+        void OnDisable()
+        {
+            if (observedSession != null) observedSession.PlayerStatsChanged -= RefreshPinLimit;
+            observedSession = null;
+        }
+
+        private void SubscribeStats()
+        {
+            if (observedSession == session) return;
+            if (observedSession != null) observedSession.PlayerStatsChanged -= RefreshPinLimit;
+            observedSession = session;
+            if (observedSession != null) observedSession.PlayerStatsChanged += RefreshPinLimit;
+        }
+
+        void Update()
+        {
+            if (session == null || !session.IsPlaying || !SisySpawnRules.HasSource(normalPieces, piecePrefab) || gameCamera == null) return;
+
+            float bottom = gameCamera.transform.position.y - gameCamera.orthographicSize;
+            float dt = Time.deltaTime;
+
+            for (int i = active.Count - 1; i >= 0; i--)
+            {
+                FallingPiece item = active[i];
+                if (!item.IsActive)
+                {
+                    active.RemoveAt(i);
+                    continue;
+                }
+
+                item.Tick(dt, bottom, session.Difficulty.boxTerminalSpeed);
+            }
+
+            EnforcePinLimit();
+
+            if (!session.RainEnabled) return;
+
+            nextSpawn -= dt;
+            if (nextSpawn > 0f) return;
+
+            SisyDifficulty difficulty = session.Difficulty;
+            float density = Mathf.Clamp(session.RainDensity, 0.5f, 1.4f);
+            nextSpawn = Random.Range(difficulty.spawnIntervalMin, difficulty.spawnIntervalMax) / density;
+            SpawnOne();
+        }
+
+        void FixedUpdate()
+        {
+            if (session == null || !session.IsPlaying || gameCamera == null) return;
+
+            float bottom = gameCamera.transform.position.y - gameCamera.orthographicSize;
+            for (int i = active.Count - 1; i >= 0; i--)
+            {
+                FallingPiece piece = active[i];
+                if (!piece.IsActive || piece.IsPinned) continue;
+                piece.Tick(0f, bottom, session.Difficulty.boxTerminalSpeed);
+            }
+        }
+
+        public void SpawnBurst(int amount)
+        {
+            for (int i = 0; i < amount; i++)
+                SpawnOne();
+        }
+
+        public void SpawnOne()
+        {
+            if (session == null || session.config == null || player == null || gameCamera == null || !session.IsPlaying || FallingCount >= session.config.maxFalling)
+                return;
+
+            FallingPiece selectedPrefab = SisySpawnRules.Select(normalPieces, piecePrefab);
+            if (selectedPrefab == null) return;
+
+            SisyDifficulty difficulty = session.Difficulty;
+            float size = Random.Range(difficulty.boxSizeMin, difficulty.boxSizeMax);
+
+            float platformBottom = restStation != null
+                ? restStation.PlatformBottom : session.FirstRestWorldHeight - 0.325f;
+            Vector2 spawnPosition = SisySpawnRules.Position(session.config, selectedPrefab, size,
+                player.transform.position.x, gameCamera, session.FirstRestReached &&
+                    (restStation == null || !restStation.NeedsRainBelow(player)), platformBottom, worldGround);
+            float degrees = Random.Range(-16f, 16f);
+            FallingPiece piece = pool.Rent(selectedPrefab, spawnPosition, degrees, transform);
+
+            if (piece == null) return;
+
+            active.Add(piece);
+            FallingCount++;
+            TotalSpawned++;
+
+            piece.Rent(this, selectedPrefab, ++nextId, spawnPosition, new Vector2(size, size), degrees,
+                new Vector2(Random.Range(-0.7f, 0.7f), Random.Range(-1.5f, 0.1f)),
+                Random.Range(-46f, 46f), difficulty.boxGravity,
+                Random.Range(session.config.fallingLifeMin, session.config.fallingLifeMax));
+        }
+
+        public void NotifyPinned(FallingPiece piece)
+        {
+            if (piece == null || !piece.IsActive || pinned.Contains(piece)) return;
+
+            FallingCount = Mathf.Max(0, FallingCount - 1);
+            pinned.Add(piece);
+            TotalPinned++;
+            EnforcePinLimit();
+        }
+
+        public void RefreshPinLimit()
+        {
+            EnforcePinLimit();
+        }
+
+        private void EnforcePinLimit()
+        {
+            if (session == null || session.config == null) return;
+
+            int excess = pinned.Count - Mathf.Clamp(session.MaxPinned, 1, 40);
+            for (int i = 0; i < excess; i++)
+                pinned[i].BeginWarning(session.config.recycleWarningSeconds);
+        }
+
+        public void ClearFallingPieces()
+        {
+            for (int i = active.Count - 1; i >= 0; i--)
+            {
+                FallingPiece piece = active[i];
+                if (piece == null || !piece.IsActive || piece.IsPinned) continue;
+                Recycle(piece);
+            }
+        }
+
+        public bool BreakNearest(SisyPlayer playerTarget)
+        {
+            if (playerTarget == null || playerTarget.Hitbox == null) return false;
+
+            FallingPiece choice = null;
+            float best = float.PositiveInfinity;
+
+            foreach (FallingPiece piece in pinned)
+            {
+                if (piece == null || !piece.IsActive || piece.Hitbox == null) continue;
+
+                ColliderDistance2D distance = playerTarget.Hitbox.Distance(piece.Hitbox);
+                if (distance.distance > 0.30f) continue;
+
+                float sqr = (playerTarget.transform.position - piece.transform.position).sqrMagnitude;
+                if (sqr < best)
+                {
+                    best = sqr;
+                    choice = piece;
+                }
+            }
+
+            if (choice == null) return false;
+            Recycle(choice);
+            return true;
+        }
+
+        public void Recycle(FallingPiece piece)
+        {
+            if (piece == null || !piece.IsActive) return;
+
+            if (piece.IsPinned)
+                pinned.Remove(piece);
+            else
+                FallingCount = Mathf.Max(0, FallingCount - 1);
+
+            active.Remove(piece);
+
+            pool.Return(piece, piecePrefab);
+        }
+
+    }
+}

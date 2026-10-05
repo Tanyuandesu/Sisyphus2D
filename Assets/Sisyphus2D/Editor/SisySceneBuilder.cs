@@ -93,9 +93,11 @@ namespace Sisyphus2D.Editor
 
                 GameObject environment = new GameObject("WORLD  /  open test height");
 
-                CreateSolid(environment.transform, "Ground", new Vector2(0f, -0.55f),
+                GameObject ground = CreateSolid(environment.transform, "Ground", new Vector2(0f, -0.55f),
                     new Vector2(config.worldWidth, 1.1f),
                     new Color(0.19f, 0.29f, 0.37f), true, true);
+                follow.worldGround = ground.GetComponent<Collider2D>();
+                spawner.worldGround = follow.worldGround;
 
                 float half = config.worldWidth * 0.5f;
                 float generatedHeight = config.generatedWorldHeightMeters * config.unitsPerMeter;
@@ -122,6 +124,7 @@ namespace Sisyphus2D.Editor
                 }
 
                 CreateRestStation(environment.transform, session, player, config);
+                spawner.restStation = environment.GetComponentInChildren<SisyRestStation>();
 
                 GameObject hudObject = new GameObject("HUD  /  removable prototype overlay");
                 SisyHUD hud = hudObject.AddComponent<SisyHUD>();
@@ -215,6 +218,8 @@ namespace Sisyphus2D.Editor
 
         private static FallingPiece BuildPiecePrefab(SisyPieceShape shape, string path)
         {
+            FallingPiece existing = AssetDatabase.LoadAssetAtPath<FallingPiece>(path);
+            if (existing != null) return existing;
             GameObject root = new GameObject("Normal_" + shape);
 
             try
@@ -348,70 +353,13 @@ namespace Sisyphus2D.Editor
             rest.supportEffector = effector;
             rest.supportRoot = platform.transform;
 
-            // Prototype NPC: intentionally simple presentation, no Rigidbody2D.
-            // Being a child of the rest station means it stays with the station
-            // and fades together with it when the station retires.
-            GameObject npcObject = new GameObject("NPC 01  /  prototype ability provider");
-            npcObject.transform.SetParent(station.transform, false);
-            npcObject.transform.localPosition = new Vector3(-4.5f, 0.90f, 0f);
-            npcObject.transform.localScale = new Vector3(0.72f, 1.15f, 1f);
-
-            SpriteRenderer npcRenderer = npcObject.AddComponent<SpriteRenderer>();
-            SisyVisual.Setup(
-                npcRenderer,
-                new Color(0.78f, 0.46f, 0.92f),
-                12);
-
-            SisyNpc npc = npcObject.AddComponent<SisyNpc>();
-            npc.session = session;
-            npc.player = player;
-            npc.npcId = "rest_01_wanderer";
-            npc.displayName = "Wanderer";
-            npc.oneShot = true;
-            npc.requireResting = true;
-            npc.interactionRadius = 3f;
-            npc.offers = new[]
-            {
-                new SisyGameplayEffect
-                {
-                    id = "rest01_slope_grip",
-                    operation = SisyGameplayEffectOperation.UpgradeAbility,
-                    ability = SisyAbilityType.SlopeGrip,
-                    value = 1
-                },
-                new SisyGameplayEffect
-                {
-                    id = "rest01_jump_power",
-                    operation = SisyGameplayEffectOperation.UpgradeAbility,
-                    ability = SisyAbilityType.JumpPower,
-                    value = 1
-                },
-                new SisyGameplayEffect
-                {
-                    id = "rest01_air_control",
-                    operation = SisyGameplayEffectOperation.UpgradeAbility,
-                    ability = SisyAbilityType.AirControl,
-                    value = 1
-                },
-                new SisyGameplayEffect
-                {
-                    id = "rest01_anchor_capacity",
-                    operation = SisyGameplayEffectOperation.UpgradeAbility,
-                    ability = SisyAbilityType.AnchorCapacity,
-                    value = 1
-                },
-                new SisyGameplayEffect
-                {
-                    id = "rest01_fast_fall",
-                    operation = SisyGameplayEffectOperation.UpgradeAbility,
-                    ability = SisyAbilityType.FastFall,
-                    value = 1
-                }
-            };
+            SisyNpcFactory.CreateRestNpc(station.transform, session, player);
         }
 
         private static GameObject BuildPlayerPrefab()
         {
+            GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPath);
+            if (existing != null) return existing;
             GameObject root = new GameObject("SisyPlayer");
 
             try
