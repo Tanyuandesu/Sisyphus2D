@@ -15,10 +15,12 @@ namespace Sisyphus2D
         public float WarningRemaining { get; private set; }
         public Collider2D Hitbox { get; private set; }
         public SisyPieceShape Shape { get { return shape; } }
+        public SisyPieceRole Role { get { return role; } }
         internal FallingPiece PoolSource { get; private set; }
 
         [Header("Piece identity")]
         public SisyPieceShape shape = SisyPieceShape.Square;
+        public SisyPieceRole role = SisyPieceRole.Normal;
 
         [Tooltip("Optional. If empty, the first SpriteRenderer in this object or its children is used.")]
         public SpriteRenderer visual;
@@ -27,12 +29,14 @@ namespace Sisyphus2D
         protected SpriteRenderer Drawing { get; private set; }
 
         private ISisyPieceOwner owner;
+        private SisyPieceFeature[] features;
 
         protected virtual void Awake()
         {
             Body = GetComponent<Rigidbody2D>();
             Hitbox = GetComponent<Collider2D>();
             Drawing = visual != null ? visual : GetComponentInChildren<SpriteRenderer>();
+            features = GetComponents<SisyPieceFeature>();
 
             if (Hitbox == null)
             {
@@ -86,6 +90,9 @@ namespace Sisyphus2D
             Body.linearVelocity = initialVelocity;
             Body.angularVelocity = angularVelocity;
             Body.simulated = true;
+
+            for (int i = 0; i < features.Length; i++)
+                if (features[i] != null) features[i].OnRented(this);
         }
 
         // Player contact freezes the current physical pose exactly as it is.
@@ -109,6 +116,9 @@ namespace Sisyphus2D
 
             Drawing.color = new Color(0.40f, 0.82f, 0.68f);
             owner.NotifyPinned(this);
+
+            for (int i = 0; i < features.Length; i++)
+                if (features[i] != null) features[i].OnPinned(this);
         }
 
         public void BeginWarning(float seconds)
@@ -152,6 +162,9 @@ namespace Sisyphus2D
         public void ReturnToPool()
         {
             if (!IsActive) return;
+
+            for (int i = 0; i < features.Length; i++)
+                if (features[i] != null) features[i].OnReturnedToPool(this);
 
             IsActive = false;
             IsPinned = false;
