@@ -43,6 +43,31 @@ namespace Sisyphus2D.Tests
             }
         }
 
+        [Test] public void OpeningNpcOffersOneUpgradeForEveryAbility()
+        {
+            var definition = Resources.Load<SisyNpcDefinition>("Npc/OpeningGuide");
+            Assert.IsNotNull(definition);
+            Assert.IsTrue(definition.oneShot);
+            Assert.IsFalse(definition.requireResting);
+            Assert.IsNotNull(definition.offers);
+            Assert.AreEqual(5, definition.offers.Length);
+
+            bool[] seen = new bool[5];
+            foreach (var offer in definition.offers)
+            {
+                Assert.IsNotNull(offer);
+                Assert.AreEqual(SisyGameplayEffectOperation.UpgradeAbility, offer.operation);
+                Assert.AreEqual(1, offer.value);
+                int index = (int)offer.ability;
+                Assert.That(index, Is.InRange(0, 4));
+                Assert.IsFalse(seen[index]);
+                seen[index] = true;
+            }
+
+            for (int i = 0; i < seen.Length; i++)
+                Assert.IsTrue(seen[i], "Missing opening offer for ability index " + i);
+        }
+
         [Test] public void GeneratorReusesAuthoredPlayerAndPiecePrefabs()
         {
             const string playerPath = "Assets/Sisyphus2D/Prefabs/SisyPlayer.prefab";
