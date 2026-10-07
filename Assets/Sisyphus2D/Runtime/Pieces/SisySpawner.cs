@@ -60,6 +60,21 @@ namespace Sisyphus2D
             if (worldGround == null) worldGround = SisyWorldGeometry.FindGround();
             if (restStation == null)
                 restStation = FindFirstObjectByType<SisyRestStation>();
+
+            EnsurePrototypeFunctionalSource();
+        }
+
+        private void EnsurePrototypeFunctionalSource()
+        {
+            if (SisySpawnRules.HasSource(functionalPieces))
+                return;
+
+            FallingPiece temporaryAnchor =
+                SisyFunctionalPieceFactory.CreateTemporaryAnchorTemplate(transform);
+            functionalPieces = new[]
+            {
+                new SisyPieceSpawnEntry(temporaryAnchor, 1f)
+            };
         }
 
         void OnEnable() { SubscribeStats(); }
