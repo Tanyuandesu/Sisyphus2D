@@ -57,6 +57,9 @@ namespace Sisyphus2D.Editor
                 player.input = input;
                 session.player = player;
 
+                // Starting choice: one immediate ability upgrade before the climb begins.
+                SisyNpcFactory.CreateOpeningNpc(root.transform, session, player);
+
                 GameObject cameraObject = new GameObject("Main Camera");
                 cameraObject.tag = "MainCamera";
                 cameraObject.transform.position = new Vector3(0f, 4f, -10f);
