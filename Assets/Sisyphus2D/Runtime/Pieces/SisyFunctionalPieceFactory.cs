@@ -6,9 +6,10 @@ namespace Sisyphus2D
     // functional pieces are still prototypes. Authored prefab arrays take priority.
     public static class SisyFunctionalPieceFactory
     {
-        public static FallingPiece CreateTemporaryAnchorTemplate(Transform parent)
+        public static FallingPiece CreateTemporaryAnchorTemplate(Transform parent, SisyGameConfig config = null)
         {
             GameObject root = new GameObject("RUNTIME TEMPLATE / Functional_TemporaryAnchor");
+            root.SetActive(false);
             if (parent != null)
                 root.transform.SetParent(parent, false);
 
@@ -25,15 +26,18 @@ namespace Sisyphus2D
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
 
             SisyTemporaryAnchorFeature feature = root.AddComponent<SisyTemporaryAnchorFeature>();
-            feature.pinnedLifetimeSeconds = 8f;
-            feature.warningSeconds = 2f;
+            feature.pinnedLifetimeSeconds = config != null
+                ? config.temporaryAnchorLifetimeSeconds
+                : 8f;
+            feature.warningSeconds = config != null
+                ? config.temporaryAnchorWarningSeconds
+                : 2f;
 
             FallingPiece piece = root.AddComponent<FallingPiece>();
             piece.shape = SisyPieceShape.Rectangle;
             piece.role = SisyPieceRole.Functional;
             piece.visual = renderer;
 
-            root.SetActive(false);
             return piece;
         }
     }
