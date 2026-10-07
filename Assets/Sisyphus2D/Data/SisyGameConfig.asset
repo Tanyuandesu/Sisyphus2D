@@ -55,6 +55,8 @@ MonoBehaviour:
   nonNormalRampMeters: 90
   maxFunctionalPieceChance: 0.15
   maxSpecialPieceChance: 0.05
+  temporaryAnchorLifetimeSeconds: 8
+  temporaryAnchorWarningSeconds: 2
   maxFalling: 12
   recycleWarningSeconds: 0.72
   fallingLifeMin: 8
