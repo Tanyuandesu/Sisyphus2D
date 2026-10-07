@@ -24,6 +24,7 @@ namespace Sisyphus2D
 
         public bool IsConsumed { get; private set; }
         // Legacy serialized fields above remain valid for hand-authored NPCs.
+        public string NpcId { get { return definition != null ? definition.npcId : npcId; } }
         public string DisplayName { get { return definition != null ? definition.displayName : displayName; } }
         public SisyGameplayEffect[] Offers { get { return definition != null ? definition.offers : offers; } }
         private bool OneShot { get { return definition != null ? definition.oneShot : oneShot; } }
