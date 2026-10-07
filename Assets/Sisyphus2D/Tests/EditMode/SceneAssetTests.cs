@@ -43,6 +43,36 @@ namespace Sisyphus2D.Tests
             }
         }
 
+        [Test] public void NonNormalPieceChanceStartsAfterFirstRestAndRampsWithHeight()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            try
+            {
+                config.nonNormalRampMeters = 90f;
+                config.maxFunctionalPieceChance = 0.15f;
+                config.maxSpecialPieceChance = 0.05f;
+
+                float functional;
+                float special;
+
+                SisySpawnRules.GetNonNormalChances(config, 29.9f, 30f, out functional, out special);
+                Assert.AreEqual(0f, functional, 0.0001f);
+                Assert.AreEqual(0f, special, 0.0001f);
+
+                SisySpawnRules.GetNonNormalChances(config, 60f, 30f, out functional, out special);
+                Assert.AreEqual(0.05f, functional, 0.0001f);
+                Assert.AreEqual(0.0166667f, special, 0.0002f);
+
+                SisySpawnRules.GetNonNormalChances(config, 120f, 30f, out functional, out special);
+                Assert.AreEqual(0.15f, functional, 0.0001f);
+                Assert.AreEqual(0.05f, special, 0.0001f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [Test] public void OpeningNpcOffersOneUpgradeForEveryAbility()
         {
             var definition = Resources.Load<SisyNpcDefinition>("Npc/OpeningGuide");
