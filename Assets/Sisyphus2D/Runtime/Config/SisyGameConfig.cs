@@ -73,6 +73,12 @@ namespace Sisyphus2D
         [Tooltip("Maximum Special-piece share once the height ramp is complete. Zero before the first rest station.")]
         [Range(0f, 0.5f)] public float maxSpecialPieceChance = 0.05f;
 
+        [Tooltip("How long the temporary anchor remains usable after the player pins it.")]
+        [Min(0.5f)] public float temporaryAnchorLifetimeSeconds = 8f;
+
+        [Tooltip("Final warning duration before the temporary anchor is recycled.")]
+        [Min(0.1f)] public float temporaryAnchorWarningSeconds = 2f;
+
         [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
         [Range(0f, 3f)] public float recycleWarningSeconds = 0.72f;
