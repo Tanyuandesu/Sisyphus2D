@@ -53,6 +53,59 @@ namespace Sisyphus2D
 
         }
 
+        public static void GetNonNormalChances(SisyGameConfig config, float playerHeightMeters,
+            float firstRestHeightMeters, out float functionalChance, out float specialChance)
+        {
+            functionalChance = 0f;
+            specialChance = 0f;
+            if (config == null || playerHeightMeters <= firstRestHeightMeters)
+                return;
+
+            float ramp = Mathf.Max(1f, config.nonNormalRampMeters);
+            float progress = Mathf.Clamp01((playerHeightMeters - firstRestHeightMeters) / ramp);
+            functionalChance = Mathf.Clamp01(config.maxFunctionalPieceChance) * progress;
+            specialChance = Mathf.Clamp01(config.maxSpecialPieceChance) * progress;
+
+            float total = functionalChance + specialChance;
+            if (total > 0.95f)
+            {
+                float scale = 0.95f / total;
+                functionalChance *= scale;
+                specialChance *= scale;
+            }
+        }
+
+        public static SisyPieceRole SelectRole(SisyGameConfig config, float playerHeightMeters,
+            float firstRestHeightMeters, bool hasFunctionalSource, bool hasSpecialSource)
+        {
+            float functionalChance;
+            float specialChance;
+            GetNonNormalChances(config, playerHeightMeters, firstRestHeightMeters,
+                out functionalChance, out specialChance);
+
+            if (!hasFunctionalSource) functionalChance = 0f;
+            if (!hasSpecialSource) specialChance = 0f;
+
+            float roll = Random.value;
+            if (roll < specialChance)
+                return SisyPieceRole.Special;
+            if (roll < specialChance + functionalChance)
+                return SisyPieceRole.Functional;
+            return SisyPieceRole.Normal;
+        }
+
+        public static bool HasSource(SisyPieceSpawnEntry[] pieces)
+        {
+            if (pieces == null) return false;
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                SisyPieceSpawnEntry entry = pieces[i];
+                if (entry != null && entry.prefab != null && entry.weight > 0f)
+                    return true;
+            }
+            return false;
+        }
+
         public static bool HasSource(SisyPieceSpawnEntry[] normalPieces, FallingPiece piecePrefab)
         {
             if (normalPieces != null)
@@ -66,6 +119,11 @@ namespace Sisyphus2D
             }
 
             return piecePrefab != null;
+        }
+
+        public static FallingPiece Select(SisyPieceSpawnEntry[] pieces)
+        {
+            return Select(pieces, null);
         }
 
         public static FallingPiece Select(SisyPieceSpawnEntry[] normalPieces, FallingPiece piecePrefab)
