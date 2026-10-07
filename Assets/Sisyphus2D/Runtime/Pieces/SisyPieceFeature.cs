@@ -9,6 +9,7 @@ namespace Sisyphus2D
     {
         public virtual void OnRented(FallingPiece piece) { }
         public virtual void OnPinned(FallingPiece piece) { }
+        public virtual void OnTick(FallingPiece piece, float dt) { }
         public virtual void OnReturnedToPool(FallingPiece piece) { }
     }
 }
