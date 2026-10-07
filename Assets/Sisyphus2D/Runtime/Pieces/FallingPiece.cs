@@ -33,10 +33,7 @@ namespace Sisyphus2D
 
         protected virtual void Awake()
         {
-            Body = GetComponent<Rigidbody2D>();
-            Hitbox = GetComponent<Collider2D>();
-            Drawing = visual != null ? visual : GetComponentInChildren<SpriteRenderer>();
-            features = GetComponents<SisyPieceFeature>();
+            CacheRuntimeComponents();
 
             if (Hitbox == null)
             {
@@ -55,9 +52,18 @@ namespace Sisyphus2D
             SisyVisual.SetupPieceShape(Drawing, shape, new Color(0.96f, 0.75f, 0.44f), 5);
         }
 
+        private void CacheRuntimeComponents()
+        {
+            Body = GetComponent<Rigidbody2D>();
+            Hitbox = GetComponent<Collider2D>();
+            Drawing = visual != null ? visual : GetComponentInChildren<SpriteRenderer>();
+            features = GetComponents<SisyPieceFeature>();
+        }
+
         public void Rent(ISisyPieceOwner spawner, FallingPiece poolSource, int id, Vector2 location, Vector2 localScale, float degrees,
             Vector2 initialVelocity, float angularVelocity, float gravitationalAcceleration, float lifetime)
         {
+            CacheRuntimeComponents();
             owner = spawner;
             PoolSource = poolSource != null ? poolSource : this;
             SpawnId = id;
@@ -131,6 +137,9 @@ namespace Sisyphus2D
         {
             if (!IsActive) return;
             TimeAlive += dt;
+
+            for (int i = 0; i < features.Length; i++)
+                if (features[i] != null) features[i].OnTick(this, dt);
 
             if (IsPinned)
             {
