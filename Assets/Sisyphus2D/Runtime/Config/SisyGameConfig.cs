@@ -63,6 +63,16 @@ namespace Sisyphus2D
         [Tooltip("Terminal-speed multiplier while holding fast fall.")]
         public SisyFloatTier fastFallTerminalMultipliers = new SisyFloatTier(1.5f, 1.8f, 2.2f);
 
+        [Header("Functional / special piece progression")]
+        [Tooltip("Height span after the first rest station over which non-normal piece chance ramps up.")]
+        [Min(1f)] public float nonNormalRampMeters = 90f;
+
+        [Tooltip("Maximum Functional-piece share once the height ramp is complete. Zero before the first rest station.")]
+        [Range(0f, 0.8f)] public float maxFunctionalPieceChance = 0.15f;
+
+        [Tooltip("Maximum Special-piece share once the height ramp is complete. Zero before the first rest station.")]
+        [Range(0f, 0.5f)] public float maxSpecialPieceChance = 0.05f;
+
         [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
         [Range(0f, 3f)] public float recycleWarningSeconds = 0.72f;
