@@ -148,7 +148,7 @@ namespace Sisyphus2D
 
                 GUI.Label(
                     new Rect(npcRect.x + 12f, npcRect.y + 42f, panelW - 24f, 24f),
-                    "Prototype offer: choose one ability upgrade.",
+                    "Choose one ability upgrade.",
                     centerStyle);
 
                 int count = npc.Offers != null ? npc.Offers.Length : 0;
