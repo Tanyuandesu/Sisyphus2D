@@ -70,7 +70,9 @@ namespace Sisyphus2D
                 return;
 
             FallingPiece temporaryAnchor =
-                SisyFunctionalPieceFactory.CreateTemporaryAnchorTemplate(transform);
+                SisyFunctionalPieceFactory.CreateTemporaryAnchorTemplate(
+                    transform,
+                    session != null ? session.config : null);
             functionalPieces = new[]
             {
                 new SisyPieceSpawnEntry(temporaryAnchor, 1f)
