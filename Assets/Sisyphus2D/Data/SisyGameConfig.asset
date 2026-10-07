@@ -52,6 +52,9 @@ MonoBehaviour:
     initial: 1.5
     upgraded: 1.8
     finalValue: 2.2
+  nonNormalRampMeters: 90
+  maxFunctionalPieceChance: 0.15
+  maxSpecialPieceChance: 0.05
   maxFalling: 12
   recycleWarningSeconds: 0.72
   fallingLifeMin: 8
