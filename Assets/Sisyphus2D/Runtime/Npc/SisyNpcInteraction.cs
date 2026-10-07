@@ -12,6 +12,18 @@ namespace Sisyphus2D
         internal static void Register(SisyNpc npc) { active.Add(npc); }
         internal static void Unregister(SisyNpc npc) { active.Remove(npc); }
 
+        public static SisyNpc FindById(SisyGameSession session, SisyPlayer player, string npcId)
+        {
+            foreach (var npc in active)
+            {
+                if (npc == null || !npc.isActiveAndEnabled || npc.session != session || npc.player != player)
+                    continue;
+                if (npc.NpcId == npcId)
+                    return npc;
+            }
+            return null;
+        }
+
         public static SisyNpc FindNearest(SisyGameSession session, SisyPlayer player, bool interactableOnly)
         {
             if (player == null) return null;
