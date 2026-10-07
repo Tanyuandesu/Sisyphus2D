@@ -33,6 +33,13 @@ namespace Sisyphus2D
         [Tooltip("Weighted normal-piece table. When at least one valid entry exists, this table is used instead of the legacy fallback.")]
         public SisyPieceSpawnEntry[] normalPieces;
 
+        [Header("Non-normal piece pools")]
+        [Tooltip("Functional pieces are never selected before the first rest station. Their share ramps with height.")]
+        public SisyPieceSpawnEntry[] functionalPieces;
+
+        [Tooltip("Special pieces are never selected before the first rest station. Their share ramps with height.")]
+        public SisyPieceSpawnEntry[] specialPieces;
+
         public int PinnedCount { get { return pinned.Count; } }
         public int TotalPinned { get; private set; }
         public int FallingCount { get; private set; }
@@ -126,7 +133,38 @@ namespace Sisyphus2D
             if (session == null || session.config == null || player == null || gameCamera == null || !session.IsPlaying || FallingCount >= session.config.maxFalling)
                 return;
 
-            FallingPiece selectedPrefab = SisySpawnRules.Select(normalPieces, piecePrefab);
+            float groundTop = worldGround != null ? worldGround.bounds.max.y : 0f;
+            float unitsPerMeter = Mathf.Max(0.01f, session.config.unitsPerMeter);
+            float playerHeightMeters = Mathf.Max(0f,
+                (player.transform.position.y - groundTop) / unitsPerMeter);
+            float firstRestHeightMeters = restStation != null
+                ? Mathf.Max(0f, (restStation.transform.position.y - groundTop) / unitsPerMeter)
+                : session.config.firstRestMeters;
+
+            SisyPieceRole selectedRole = SisySpawnRules.SelectRole(
+                session.config,
+                playerHeightMeters,
+                firstRestHeightMeters,
+                SisySpawnRules.HasSource(functionalPieces),
+                SisySpawnRules.HasSource(specialPieces));
+
+            FallingPiece selectedPrefab;
+            switch (selectedRole)
+            {
+                case SisyPieceRole.Functional:
+                    selectedPrefab = SisySpawnRules.Select(functionalPieces);
+                    break;
+                case SisyPieceRole.Special:
+                    selectedPrefab = SisySpawnRules.Select(specialPieces);
+                    break;
+                case SisyPieceRole.Normal:
+                default:
+                    selectedPrefab = SisySpawnRules.Select(normalPieces, piecePrefab);
+                    break;
+            }
+
+            if (selectedPrefab == null)
+                selectedPrefab = SisySpawnRules.Select(normalPieces, piecePrefab);
             if (selectedPrefab == null) return;
 
             SisyDifficulty difficulty = session.Difficulty;
