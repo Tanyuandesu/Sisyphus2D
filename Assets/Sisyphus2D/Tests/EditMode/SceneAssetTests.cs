@@ -73,6 +73,33 @@ namespace Sisyphus2D.Tests
             }
         }
 
+        [Test] public void TemporaryAnchorFactoryCreatesTimedFunctionalPiece()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            FallingPiece piece = null;
+            try
+            {
+                config.temporaryAnchorLifetimeSeconds = 8f;
+                config.temporaryAnchorWarningSeconds = 2f;
+                piece = SisyFunctionalPieceFactory.CreateTemporaryAnchorTemplate(null, config);
+
+                Assert.IsNotNull(piece);
+                Assert.IsFalse(piece.gameObject.activeSelf);
+                Assert.AreEqual(SisyPieceRole.Functional, piece.Role);
+                Assert.AreEqual(SisyPieceShape.Rectangle, piece.Shape);
+
+                var feature = piece.GetComponent<SisyTemporaryAnchorFeature>();
+                Assert.IsNotNull(feature);
+                Assert.AreEqual(8f, feature.pinnedLifetimeSeconds, 0.0001f);
+                Assert.AreEqual(2f, feature.warningSeconds, 0.0001f);
+            }
+            finally
+            {
+                if (piece != null) Object.DestroyImmediate(piece.gameObject);
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [Test] public void OpeningNpcOffersOneUpgradeForEveryAbility()
         {
             var definition = Resources.Load<SisyNpcDefinition>("Npc/OpeningGuide");
