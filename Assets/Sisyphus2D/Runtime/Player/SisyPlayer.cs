@@ -26,6 +26,7 @@ namespace Sisyphus2D
         private float previousY;
         private float coyoteRemaining;
         private float jumpBufferRemaining;
+        private float slowDescentUsedSeconds;
         public event Action Jumped;
         private bool landingNeedsFreshJump;
         private int landingFrame = -1;
@@ -88,6 +89,9 @@ namespace Sisyphus2D
 
             supportContactRemaining = Mathf.Max(0f, supportContactRemaining - dt);
             Grounded = HasJumpableSupport() || supportContactRemaining > 0f;
+            if (Grounded)
+                slowDescentUsedSeconds = 0f;
+
             coyoteRemaining = Grounded ? config.coyoteSeconds : Mathf.Max(0f, coyoteRemaining - dt);
             jumpBufferRemaining = Mathf.Max(0f, jumpBufferRemaining - dt);
 
@@ -137,9 +141,41 @@ namespace Sisyphus2D
             }
 
             bool fast = input.FastFallHeld && !Grounded;
-            bool slowDescent = input.SlowDescentHeld && !Grounded && v.y <= 0f && !fast;
+            bool slowDescentRequested =
+                input.SlowDescentHeld && !Grounded && v.y <= 0f && !fast;
+
+            int slowDescentLevel = session.AbilityLevels != null
+                ? session.AbilityLevels.slowDescent
+                : 0;
+
+            float slowGravityMultiplier = 1f;
+            float slowTerminalMultiplier = 1f;
+            bool slowDescentHasEffect = false;
+
+            if (slowDescentRequested)
+            {
+                slowGravityMultiplier = SisySlowDescentDecay.ResolveMultiplier(
+                    config.slowDescentGravityMultipliers,
+                    slowDescentLevel,
+                    slowDescentUsedSeconds,
+                    config.slowDescentStageSeconds);
+
+                slowTerminalMultiplier = SisySlowDescentDecay.ResolveMultiplier(
+                    config.slowDescentTerminalMultipliers,
+                    slowDescentLevel,
+                    slowDescentUsedSeconds,
+                    config.slowDescentStageSeconds);
+
+                slowDescentHasEffect =
+                    slowGravityMultiplier < 0.9999f ||
+                    slowTerminalMultiplier < 0.9999f;
+
+                if (slowDescentHasEffect)
+                    slowDescentUsedSeconds += dt;
+            }
+
             FastFallActive = fast;
-            SlowDescentActive = slowDescent;
+            SlowDescentActive = slowDescentRequested && slowDescentHasEffect;
 
             if (fast && v.y > 0f && config.sCancelsUpwardMomentum)
                 v.y = 0f;
@@ -151,14 +187,14 @@ namespace Sisyphus2D
             float gravity = v.y > 0f ? config.riseAcceleration : descentGravity;
             if (fast && v.y <= 0f)
                 gravity *= stats.FastFallGravityMultiplier;
-            else if (slowDescent)
-                gravity *= stats.SlowDescentGravityMultiplier;
+            else if (SlowDescentActive)
+                gravity *= slowGravityMultiplier;
 
             body.gravityScale = gravity / Mathf.Max(0.001f, Mathf.Abs(Physics2D.gravity.y));
 
             float terminalMultiplier = fast
                 ? stats.FastFallTerminalMultiplier
-                : slowDescent ? stats.SlowDescentTerminalMultiplier : 1f;
+                : SlowDescentActive ? slowTerminalMultiplier : 1f;
             float maxFall = config.normalTerminalSpeed * terminalMultiplier;
             v.y = Mathf.Max(v.y, -maxFall);
 
@@ -179,6 +215,7 @@ namespace Sisyphus2D
             body.linearVelocity = velocity;
 
             supportContactRemaining = 0f;
+            slowDescentUsedSeconds = 0f;
             FastFallActive = false;
             SlowDescentActive = false;
             coyoteRemaining = 0f;
