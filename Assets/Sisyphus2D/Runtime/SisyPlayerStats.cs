@@ -9,7 +9,8 @@ namespace Sisyphus2D
         JumpPower = 1,
         AirControl = 2,
         AnchorCapacity = 3,
-        FastFall = 4
+        FastFall = 4,
+        SlowDescent = 5
     }
 
     [Serializable]
@@ -71,6 +72,7 @@ namespace Sisyphus2D
         [Range(0, 2)] public int airControl;
         [Range(0, 2)] public int anchorCapacity;
         [Range(0, 2)] public int fastFall;
+        [Range(0, 2)] public int slowDescent;
 
         public int Get(SisyAbilityType ability)
         {
@@ -81,6 +83,7 @@ namespace Sisyphus2D
                 case SisyAbilityType.AirControl: return airControl;
                 case SisyAbilityType.AnchorCapacity: return anchorCapacity;
                 case SisyAbilityType.FastFall: return fastFall;
+                case SisyAbilityType.SlowDescent: return slowDescent;
                 default: return 0;
             }
         }
@@ -95,13 +98,14 @@ namespace Sisyphus2D
                 case SisyAbilityType.AirControl: airControl = value; break;
                 case SisyAbilityType.AnchorCapacity: anchorCapacity = value; break;
                 case SisyAbilityType.FastFall: fastFall = value; break;
+                case SisyAbilityType.SlowDescent: slowDescent = value; break;
             }
         }
 
         public void SetAll(int level)
         {
             int value = Mathf.Clamp(level, 0, 2);
-            slopeGrip = jumpPower = airControl = anchorCapacity = fastFall = value;
+            slopeGrip = jumpPower = airControl = anchorCapacity = fastFall = slowDescent = value;
         }
     }
 
@@ -116,6 +120,8 @@ namespace Sisyphus2D
         public int MaxPinned { get; private set; }
         public float FastFallGravityMultiplier { get; private set; }
         public float FastFallTerminalMultiplier { get; private set; }
+        public float SlowDescentGravityMultiplier { get; private set; }
+        public float SlowDescentTerminalMultiplier { get; private set; }
 
         public void Rebuild(SisyGameConfig config, SisyAbilityLevels levels)
         {
@@ -132,6 +138,10 @@ namespace Sisyphus2D
                 1f, config.fastFallGravityMultipliers.Get(levels.fastFall));
             FastFallTerminalMultiplier = Mathf.Max(
                 1f, config.fastFallTerminalMultipliers.Get(levels.fastFall));
+            SlowDescentGravityMultiplier = Mathf.Clamp(
+                config.slowDescentGravityMultipliers.Get(levels.slowDescent), 0.05f, 1f);
+            SlowDescentTerminalMultiplier = Mathf.Clamp(
+                config.slowDescentTerminalMultipliers.Get(levels.slowDescent), 0.05f, 1f);
         }
     }
 }
