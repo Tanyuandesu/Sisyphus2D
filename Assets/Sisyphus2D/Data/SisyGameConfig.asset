@@ -69,6 +69,10 @@ MonoBehaviour:
   bouncePieceLaunchSpeed: 14.5
   rotatingSpecialMinDegreesPerSecond: 18
   rotatingSpecialMaxDegreesPerSecond: 130
+  bombAnchorFuseSeconds: 3
+  bombAnchorWarningSeconds: 1
+  bombAnchorExplosionRadius: 2.8
+  bombAnchorPlayerKnockbackSpeed: 11
   maxFalling: 12
   recycleWarningSeconds: 0.72
   fallingLifeMin: 8
