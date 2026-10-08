@@ -245,7 +245,10 @@ MonoBehaviour:
   pixelsPerUnit: 140
   idleFps: 7
   runFps: 12
+  maxRunSlopeAngle: 55
   airborneFrame: 3
+  slowDescentPoseFrame: 5
+  fastFallPoseFrame: 3
 --- !u!1 &6183911137894528412
 GameObject:
   m_ObjectHideFlags: 0
