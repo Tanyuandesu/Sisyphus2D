@@ -7,7 +7,7 @@ namespace Sisyphus2D
     // existing blink/recycle path so pooling and anchor-capacity eviction remain consistent.
     public sealed class SisyTemporaryAnchorFeature : SisyPieceFeature
     {
-        [Min(0.5f)] public float pinnedLifetimeSeconds = 8f;
+        [Min(0.5f)] public float pinnedLifetimeSeconds = 5f;
         [Min(0.1f)] public float warningSeconds = 2f;
 
         private FallingPiece owner;
