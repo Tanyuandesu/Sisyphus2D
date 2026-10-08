@@ -60,6 +60,7 @@ MonoBehaviour:
     initial: 0.665
     upgraded: 0.495
     finalValue: 0.34
+  slowDescentStageSeconds: 3
   nonNormalRampMeters: 90
   maxFunctionalPieceChance: 0.15
   maxSpecialPieceChance: 0.05
