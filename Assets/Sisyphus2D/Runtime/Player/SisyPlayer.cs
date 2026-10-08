@@ -156,6 +156,20 @@ namespace Sisyphus2D
         }
 
 
+        public void LaunchUpward(float speed)
+        {
+            if (body == null) return;
+
+            Vector2 velocity = body.linearVelocity;
+            velocity.y = Mathf.Max(velocity.y, Mathf.Max(0f, speed));
+            body.linearVelocity = velocity;
+
+            supportContactRemaining = 0f;
+            coyoteRemaining = 0f;
+            jumpBufferRemaining = 0f;
+            Grounded = false;
+        }
+
         // Generic landing operations; movement has no knowledge of rest stations or NPCs.
         public void SnapToFloor(float floorTopY)
         {
