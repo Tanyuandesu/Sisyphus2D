@@ -50,7 +50,7 @@ namespace Sisyphus2D.Tests
             progression.SetLevel(SisyAbilityType.AnchorCapacity, 1);
             Assert.AreEqual(16, progression.Stats.MaxPinned);
             progression.SetDebugTier(2);
-            Assert.AreEqual(6, changes);
+            Assert.AreEqual(7, changes);
             Assert.AreEqual(20, progression.Stats.MaxPinned);
             Assert.AreEqual(89f, progression.Stats.MaxJumpableSlopeAngle);
             progression.SetLevel(SisyAbilityType.JumpPower, -100);
@@ -83,6 +83,21 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(21f * 1.08f, config.easyPlayerFallGravity);
         }
 
+        [Test] public void SlowDescentTiersResolveToCurrentTuning()
+        {
+            progression.SetLevel(SisyAbilityType.SlowDescent, 0);
+            Assert.AreEqual(0.684f, progression.Stats.SlowDescentGravityMultiplier, 0.0001f);
+            Assert.AreEqual(0.665f, progression.Stats.SlowDescentTerminalMultiplier, 0.0001f);
+
+            progression.SetLevel(SisyAbilityType.SlowDescent, 1);
+            Assert.AreEqual(0.495f, progression.Stats.SlowDescentGravityMultiplier, 0.0001f);
+            Assert.AreEqual(0.495f, progression.Stats.SlowDescentTerminalMultiplier, 0.0001f);
+
+            progression.SetLevel(SisyAbilityType.SlowDescent, 2);
+            Assert.AreEqual(0.34f, progression.Stats.SlowDescentGravityMultiplier, 0.0001f);
+            Assert.AreEqual(0.34f, progression.Stats.SlowDescentTerminalMultiplier, 0.0001f);
+        }
+
         [Test] public void OfferLabelsReflectOperationAndAmount()
         {
             Assert.AreEqual("JUMP POWER  +2", SisyOfferPresentation.Label(new SisyGameplayEffect {
@@ -113,12 +128,12 @@ namespace Sisyphus2D.Tests
             Assert.IsFalse(rest.Land());
         }
 
-        [Test] public void SharedNpcAssetContainsTheFiveOriginalOffers()
+        [Test] public void SharedNpcAssetContainsAllSixAbilityOffers()
         {
             var npc = Resources.Load<SisyNpcDefinition>("Npc/RestWanderer");
             Assert.IsNotNull(npc);
-            Assert.AreEqual(5, npc.offers.Length);
-            for (int i = 0; i < 5; i++)
+            Assert.AreEqual(6, npc.offers.Length);
+            for (int i = 0; i < 6; i++)
             {
                 Assert.AreEqual((SisyAbilityType)i, npc.offers[i].ability);
                 Assert.AreEqual(1, npc.offers[i].value);
