@@ -83,6 +83,32 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(21f * 1.08f, config.easyPlayerFallGravity);
         }
 
+        [Test] public void SlowDescentDecayHoldsThenFadesThroughLowerTiers()
+        {
+            var tier = new SisyFloatTier(0.665f, 0.495f, 0.34f);
+            const float stage = 3f;
+
+            // L3: full for 3s, then 3s linear to L2, 3s to L1, 3s to normal fall.
+            Assert.AreEqual(0.34f,
+                SisySlowDescentDecay.ResolveMultiplier(tier, 2, 0f, stage), 0.0001f);
+            Assert.AreEqual(0.34f,
+                SisySlowDescentDecay.ResolveMultiplier(tier, 2, 3f, stage), 0.0001f);
+            Assert.AreEqual((0.34f + 0.495f) * 0.5f,
+                SisySlowDescentDecay.ResolveMultiplier(tier, 2, 4.5f, stage), 0.0001f);
+            Assert.AreEqual(0.495f,
+                SisySlowDescentDecay.ResolveMultiplier(tier, 2, 6f, stage), 0.0001f);
+            Assert.AreEqual(0.665f,
+                SisySlowDescentDecay.ResolveMultiplier(tier, 2, 9f, stage), 0.0001f);
+            Assert.AreEqual(1f,
+                SisySlowDescentDecay.ResolveMultiplier(tier, 2, 12f, stage), 0.0001f);
+
+            // Lower starting tiers exhaust sooner.
+            Assert.AreEqual(1f,
+                SisySlowDescentDecay.ResolveMultiplier(tier, 1, 9f, stage), 0.0001f);
+            Assert.AreEqual(1f,
+                SisySlowDescentDecay.ResolveMultiplier(tier, 0, 6f, stage), 0.0001f);
+        }
+
         [Test] public void SlowDescentTiersResolveToCurrentTuning()
         {
             progression.SetLevel(SisyAbilityType.SlowDescent, 0);
