@@ -233,6 +233,7 @@ namespace Sisyphus2D
             body.linearVelocity = velocity;
 
             supportContactRemaining = 0f;
+            slowDescentUsedSeconds = 0f;
             FastFallActive = false;
             SlowDescentActive = false;
             coyoteRemaining = 0f;
