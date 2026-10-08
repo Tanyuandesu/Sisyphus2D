@@ -160,6 +160,57 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [UnityTest] public IEnumerator BombAnchorStartsOnPinAndDestroysNearbyPinnedPieces()
+        {
+            var owner = new TestOwner();
+
+            FallingPiece MakePiece(string name, Vector2 position, bool pinned, bool bomb)
+            {
+                var go = NewObject(name);
+                go.AddComponent<BoxCollider2D>();
+                go.AddComponent<SpriteRenderer>();
+                if (bomb)
+                {
+                    var feature = go.AddComponent<SisyBombAnchorFeature>();
+                    feature.fuseSeconds = 3f;
+                    feature.warningSeconds = 1f;
+                    feature.explosionRadius = 2.8f;
+                    feature.playerKnockbackSpeed = 0f;
+                }
+
+                var piece = go.AddComponent<FallingPiece>();
+                piece.Rent(owner, piece, Random.Range(1, 100000), position, Vector2.one,
+                    0f, Vector2.zero, 0f, 21f, 30f);
+                if (pinned) piece.Pin();
+                return piece;
+            }
+
+            var bomb = MakePiece("Bomb anchor", Vector2.zero, false, true);
+            var bombFeature = bomb.GetComponent<SisyBombAnchorFeature>();
+            var nearbyPinned = MakePiece("Nearby pinned", new Vector2(1.5f, 0f), true, false);
+            var nearbyFalling = MakePiece("Nearby falling", new Vector2(1f, 0f), false, false);
+            var farPinned = MakePiece("Far pinned", new Vector2(4f, 0f), true, false);
+
+            Physics2D.SyncTransforms();
+
+            bomb.Tick(4f, -100f, 100f);
+            Assert.IsTrue(bomb.IsActive);
+            Assert.IsFalse(bombFeature.FuseStarted);
+
+            bomb.Pin();
+            Assert.IsTrue(bombFeature.FuseStarted);
+            bomb.Tick(2f, -100f, 100f);
+            Assert.IsTrue(bomb.IsActive);
+
+            bomb.Tick(1.1f, -100f, 100f);
+            Assert.IsFalse(bomb.IsActive);
+            Assert.IsFalse(nearbyPinned.IsActive);
+            Assert.IsTrue(nearbyFalling.IsActive);
+            Assert.IsTrue(farPinned.IsActive);
+
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator RestLandingFreshJumpAndRetirementUseExistingRules()
         {
             var go = NewObject("Test station");
