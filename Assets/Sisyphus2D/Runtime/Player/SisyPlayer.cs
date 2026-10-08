@@ -224,6 +224,21 @@ namespace Sisyphus2D
             ClearLandingJumpGate();
         }
 
+        public void ApplyExternalVelocity(Vector2 velocityDelta)
+        {
+            if (body == null)
+                return;
+
+            body.linearVelocity += velocityDelta;
+            supportContactRemaining = 0f;
+            slowDescentUsedSeconds = 0f;
+            FastFallActive = false;
+            SlowDescentActive = false;
+            coyoteRemaining = 0f;
+            jumpBufferRemaining = 0f;
+            Grounded = false;
+        }
+
         public void LaunchUpward(float speed)
         {
             if (body == null) return;
