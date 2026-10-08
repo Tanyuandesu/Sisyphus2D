@@ -25,10 +25,11 @@ namespace Sisyphus2D
         [Range(0, 8)] public int airborneFrame = 3;
 
         [Header("Ability air poses")]
-        [Min(1f)] public float slowDescentFps = 12f;
-        [Range(0, 8)] public int slowDescentHoldFrame = 6;
-        [Min(1f)] public float fastFallFps = 12f;
-        [Range(0, 8)] public int fastFallHoldFrame = 6;
+        [Tooltip("Exact South-row pose used while Slow Descent is active.")]
+        [Range(0, 8)] public int slowDescentPoseFrame = 5;
+
+        [Tooltip("Exact South-East/South-West pose used while Fast Fall is active.")]
+        [Range(0, 8)] public int fastFallPoseFrame = 3;
 
         private Rigidbody2D body;
         private Sprite[] idleEast;
@@ -175,25 +176,20 @@ namespace Sisyphus2D
                 if (state != desired)
                     SetState(desired);
 
-                stateTime += Time.deltaTime;
-
                 switch (state)
                 {
                     case VisualState.SlowDescent:
-                        // Play the approach into the spread-arm pose once, then hold it
-                        // for as long as slow descent remains active.
-                        PlayOnceAndHold(
-                            slowDescentSouth,
-                            slowDescentFps,
-                            slowDescentHoldFrame);
+                        // Ability feedback is immediate: switch directly to the selected
+                        // spread-arm pose with no transition animation.
+                        ApplyFrame(slowDescentSouth, slowDescentPoseFrame);
                         break;
 
                     case VisualState.FastFall:
-                        // Preserve true East/West art. Do not flip one side.
-                        PlayOnceAndHold(
+                        // Ability feedback is immediate and uses distinct left/right art.
+                        // No flip and no transition playback.
+                        ApplyFrame(
                             GetFacingFrames(fastFallEast, fastFallWest),
-                            fastFallFps,
-                            fastFallHoldFrame);
+                            fastFallPoseFrame);
                         break;
 
                     default:
@@ -213,17 +209,6 @@ namespace Sisyphus2D
             if (!HasFrames(frames)) return;
 
             int index = Mathf.FloorToInt(stateTime * fps) % frames.Length;
-            ApplyFrame(frames, index);
-        }
-
-        private void PlayOnceAndHold(Sprite[] frames, float fps, int holdFrame)
-        {
-            if (!HasFrames(frames)) return;
-
-            int last = Mathf.Clamp(holdFrame, 0, frames.Length - 1);
-            int index = Mathf.Min(
-                Mathf.FloorToInt(stateTime * Mathf.Max(1f, fps)),
-                last);
             ApplyFrame(frames, index);
         }
 
