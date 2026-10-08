@@ -135,6 +135,28 @@ namespace Sisyphus2D
             Body.rotation = Mathf.Repeat(Body.rotation + deltaDegrees + 180f, 360f) - 180f;
         }
 
+        public void SetPinnedKinematicVelocity(Vector2 velocity)
+        {
+            if (!IsActive || !IsPinned || Body == null)
+                return;
+
+            if (Body.bodyType != RigidbodyType2D.Kinematic)
+                Body.bodyType = RigidbodyType2D.Kinematic;
+
+            Body.linearVelocity = velocity;
+            Body.angularVelocity = 0f;
+        }
+
+        public void SetPinnedPositionX(float x)
+        {
+            if (!IsActive || !IsPinned || Body == null)
+                return;
+
+            Vector2 position = Body.position;
+            position.x = x;
+            Body.position = position;
+        }
+
         public void BeginWarning(float seconds)
         {
             if (IsPinned && WarningRemaining <= 0f)
