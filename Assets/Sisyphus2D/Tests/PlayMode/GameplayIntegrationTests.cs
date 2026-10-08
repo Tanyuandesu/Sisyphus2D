@@ -111,6 +111,19 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [UnityTest] public IEnumerator HeightTargetedLaunchUsesRiseAcceleration()
+        {
+            session.config.unitsPerMeter = 1f;
+            session.config.riseAcceleration = 20f;
+
+            player.LaunchUpToHeightMeters(700f);
+
+            float expected = Mathf.Sqrt(2f * 20f * 700f);
+            Assert.AreEqual(expected, player.VerticalSpeed, 0.0001f);
+            Assert.IsFalse(player.Grounded);
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator GenericLaunchAppliesBounceSpeed()
         {
             player.LaunchUpward(14.5f);
