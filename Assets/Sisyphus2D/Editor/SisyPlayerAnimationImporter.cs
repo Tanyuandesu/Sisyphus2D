@@ -137,9 +137,9 @@ namespace Sisyphus2D.Editor
             PixelLabRow slowDescentSouth =
                 FindAnimationRow(sheet, "slow descending posture", "south");
             PixelLabRow fastFallEast =
-                FindAnimationRow(sheet, "look downward", "east");
+                FindAnimationRow(sheet, "look downward", "south-east");
             PixelLabRow fastFallWest =
-                FindAnimationRow(sheet, "look downward", "west");
+                FindAnimationRow(sheet, "look downward", "south-west");
 
             if (idleEast == null || idleWest == null)
                 throw new InvalidDataException("The PixelLab export needs Idle East and Idle West rows.");
@@ -153,7 +153,7 @@ namespace Sisyphus2D.Editor
                     "The PixelLab export needs the South slow-descending spread-arm row.");
             if (fastFallEast == null || fastFallWest == null)
                 throw new InvalidDataException(
-                    "The PixelLab export needs East and West look-down rows for Fast Fall.");
+                    "The PixelLab export needs South-East and South-West look-down rows for Fast Fall.");
 
             Color32[] sourcePixels = source.GetPixels32();
 
@@ -433,10 +433,8 @@ namespace Sisyphus2D.Editor
                 animation.frameHeight = TargetFrameHeight;
                 animation.pixelsPerUnit = 140f;
                 animation.airborneFrame = 3;
-                animation.slowDescentFps = 12f;
-                animation.slowDescentHoldFrame = 6;
-                animation.fastFallFps = 12f;
-                animation.fastFallHoldFrame = 6;
+                animation.slowDescentPoseFrame = 5;
+                animation.fastFallPoseFrame = 3;
 
                 PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             }
