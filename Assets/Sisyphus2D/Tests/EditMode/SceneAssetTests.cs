@@ -79,7 +79,7 @@ namespace Sisyphus2D.Tests
             FallingPiece piece = null;
             try
             {
-                config.temporaryAnchorLifetimeSeconds = 8f;
+                config.temporaryAnchorLifetimeSeconds = 5f;
                 config.temporaryAnchorWarningSeconds = 2f;
                 piece = SisyFunctionalPieceFactory.CreateTemporaryAnchorTemplate(null, config);
 
@@ -90,7 +90,7 @@ namespace Sisyphus2D.Tests
 
                 var feature = piece.GetComponent<SisyTemporaryAnchorFeature>();
                 Assert.IsNotNull(feature);
-                Assert.AreEqual(8f, feature.pinnedLifetimeSeconds, 0.0001f);
+                Assert.AreEqual(5f, feature.pinnedLifetimeSeconds, 0.0001f);
                 Assert.AreEqual(2f, feature.warningSeconds, 0.0001f);
             }
             finally
