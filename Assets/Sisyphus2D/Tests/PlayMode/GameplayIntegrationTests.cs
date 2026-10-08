@@ -160,6 +160,49 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [UnityTest] public IEnumerator MovingAnchorRollsMotionOnPinAndReversesAtRange()
+        {
+            var go = NewObject("Moving anchor");
+            go.AddComponent<BoxCollider2D>();
+            go.AddComponent<SpriteRenderer>();
+
+            var feature = go.AddComponent<SisyMovingAnchorFeature>();
+            feature.minSpeed = 1.5f;
+            feature.maxSpeed = 1.5f;
+            feature.travelDistance = 1f;
+
+            var piece = go.AddComponent<FallingPiece>();
+            var owner = new TestOwner();
+            piece.Rent(owner, piece, 101, Vector2.zero, Vector2.one,
+                0f, Vector2.zero, 0f, 21f, 30f);
+
+            Assert.AreEqual(0f, feature.CurrentSpeed, 0.0001f);
+            Assert.AreEqual(0, feature.CurrentDirection);
+
+            piece.Pin();
+
+            var body = piece.GetComponent<Rigidbody2D>();
+            Assert.AreEqual(RigidbodyType2D.Kinematic, body.bodyType);
+            Assert.AreEqual(1.5f, feature.CurrentSpeed, 0.0001f);
+            Assert.That(Mathf.Abs(feature.CurrentDirection), Is.EqualTo(1));
+            Assert.AreEqual(
+                feature.CurrentDirection * 1.5f,
+                body.linearVelocity.x,
+                0.0001f);
+
+            int firstDirection = feature.CurrentDirection;
+            piece.SetPinnedPositionX(firstDirection * 1.05f);
+            piece.Tick(0.02f, -100f, 100f);
+
+            Assert.AreEqual(-firstDirection, feature.CurrentDirection);
+            Assert.AreEqual(
+                feature.CurrentDirection * 1.5f,
+                body.linearVelocity.x,
+                0.0001f);
+
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator BombAnchorStartsOnPinAndDestroysNearbyPinnedPieces()
         {
             var owner = new TestOwner();
