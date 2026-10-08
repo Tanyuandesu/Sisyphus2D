@@ -71,6 +71,9 @@ namespace Sisyphus2D
         public SisyFloatTier slowDescentTerminalMultipliers =
             new SisyFloatTier(0.665f, 0.495f, 0.34f);
 
+        [Tooltip("Full-strength Slow Descent duration and the duration of each linear fade to the next lower tier.")]
+        [Min(0.1f)] public float slowDescentStageSeconds = 3f;
+
         [Header("Functional / special piece progression")]
         [Tooltip("Height span after the first rest station over which non-normal piece chance ramps up.")]
         [Min(1f)] public float nonNormalRampMeters = 90f;
