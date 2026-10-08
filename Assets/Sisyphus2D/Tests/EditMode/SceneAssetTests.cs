@@ -186,6 +186,38 @@ namespace Sisyphus2D.Tests
             }
         }
 
+        [Test] public void MovingAnchorFactoryCreatesSpecialPiece()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            FallingPiece piece = null;
+            try
+            {
+                config.movingSpecialMinSpeed = 0.75f;
+                config.movingSpecialMaxSpeed = 2.8f;
+                config.movingSpecialTravelDistance = 2.6f;
+
+                piece = SisySpecialPieceFactory.CreateMovingAnchorTemplate(null, config);
+
+                Assert.IsNotNull(piece);
+                Assert.IsFalse(piece.gameObject.activeSelf);
+                Assert.AreEqual(SisyPieceRole.Special, piece.Role);
+                Assert.AreEqual(SisyPieceShape.Rectangle, piece.Shape);
+
+                var feature = piece.GetComponent<SisyMovingAnchorFeature>();
+                Assert.IsNotNull(feature);
+                Assert.AreEqual(0.75f, feature.minSpeed, 0.0001f);
+                Assert.AreEqual(2.8f, feature.maxSpeed, 0.0001f);
+                Assert.AreEqual(2.6f, feature.travelDistance, 0.0001f);
+                Assert.AreEqual(0f, feature.CurrentSpeed, 0.0001f);
+                Assert.AreEqual(0, feature.CurrentDirection);
+            }
+            finally
+            {
+                if (piece != null) Object.DestroyImmediate(piece.gameObject);
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [Test] public void RotatingAnchorRollsSpeedOnlyWhenPinned()
         {
             var go = new GameObject("Rotating special roll test");
