@@ -15,6 +15,8 @@ namespace Sisyphus2D
         public float TotalAscent { get; private set; }
         public bool Grounded { get; private set; }
         public float VerticalSpeed { get { return body != null ? body.linearVelocity.y : 0f; } }
+        public bool FastFallActive { get; private set; }
+        public bool SlowDescentActive { get; private set; }
 
         private Rigidbody2D body;
         private BoxCollider2D hitbox;
@@ -135,6 +137,10 @@ namespace Sisyphus2D
             }
 
             bool fast = input.FastFallHeld && !Grounded;
+            bool slowDescent = input.SlowDescentHeld && !Grounded && v.y <= 0f && !fast;
+            FastFallActive = fast;
+            SlowDescentActive = slowDescent;
+
             if (fast && v.y > 0f && config.sCancelsUpwardMomentum)
                 v.y = 0f;
 
@@ -145,11 +151,15 @@ namespace Sisyphus2D
             float gravity = v.y > 0f ? config.riseAcceleration : descentGravity;
             if (fast && v.y <= 0f)
                 gravity *= stats.FastFallGravityMultiplier;
+            else if (slowDescent)
+                gravity *= stats.SlowDescentGravityMultiplier;
 
             body.gravityScale = gravity / Mathf.Max(0.001f, Mathf.Abs(Physics2D.gravity.y));
 
-            float maxFall = config.normalTerminalSpeed *
-                (fast ? stats.FastFallTerminalMultiplier : 1f);
+            float terminalMultiplier = fast
+                ? stats.FastFallTerminalMultiplier
+                : slowDescent ? stats.SlowDescentTerminalMultiplier : 1f;
+            float maxFall = config.normalTerminalSpeed * terminalMultiplier;
             v.y = Mathf.Max(v.y, -maxFall);
 
             body.linearVelocity = v;
@@ -165,6 +175,8 @@ namespace Sisyphus2D
             body.linearVelocity = velocity;
 
             supportContactRemaining = 0f;
+            FastFallActive = false;
+            SlowDescentActive = false;
             coyoteRemaining = 0f;
             jumpBufferRemaining = 0f;
             Grounded = false;
