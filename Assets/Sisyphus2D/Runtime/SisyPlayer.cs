@@ -146,6 +146,26 @@ namespace Sisyphus2D
         }
 
 
+        public void LaunchUpToHeightMeters(float heightMeters)
+        {
+            if (body == null || session == null || session.config == null) return;
+
+            float heightWorld = Mathf.Max(0f, heightMeters) * session.config.unitsPerMeter;
+            float upwardAcceleration = Mathf.Max(0.001f, session.config.riseAcceleration);
+            float launchSpeed = Mathf.Sqrt(2f * upwardAcceleration * heightWorld);
+
+            Vector2 v = body.linearVelocity;
+            v.y = launchSpeed;
+            body.linearVelocity = v;
+
+            Grounded = false;
+            SlowDescentActive = false;
+            supportContactRemaining = 0f;
+            coyoteRemaining = 0f;
+            jumpBufferRemaining = 0f;
+            landedRestStation = null;
+        }
+
         public void ConfirmRestPlatformLanding(SisyRestStation station)
         {
             if (station == null) return;
