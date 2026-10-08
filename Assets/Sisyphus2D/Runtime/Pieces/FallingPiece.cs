@@ -127,6 +127,14 @@ namespace Sisyphus2D
                 if (features[i] != null) features[i].OnPinned(this);
         }
 
+        public void RotatePinned(float deltaDegrees)
+        {
+            if (!IsActive || !IsPinned || Body == null)
+                return;
+
+            Body.rotation = Mathf.Repeat(Body.rotation + deltaDegrees + 180f, 360f) - 180f;
+        }
+
         public void BeginWarning(float seconds)
         {
             if (IsPinned && WarningRemaining <= 0f)
