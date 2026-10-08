@@ -99,6 +99,18 @@ namespace Sisyphus2D
         [Tooltip("Fastest possible post-pin rotation speed of the rotating Special piece.")]
         [Min(1f)] public float rotatingSpecialMaxDegreesPerSecond = 130f;
 
+        [Tooltip("Seconds between pinning a Bomb Anchor and detonation.")]
+        [Min(0.1f)] public float bombAnchorFuseSeconds = 3f;
+
+        [Tooltip("Final flashing warning window before a Bomb Anchor detonates.")]
+        [Min(0.05f)] public float bombAnchorWarningSeconds = 1f;
+
+        [Tooltip("World-space blast radius of a Bomb Anchor.")]
+        [Min(0.1f)] public float bombAnchorExplosionRadius = 2.8f;
+
+        [Tooltip("Velocity kick applied to the player when caught in a Bomb Anchor blast.")]
+        [Min(0f)] public float bombAnchorPlayerKnockbackSpeed = 11f;
+
         [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
         [Range(0f, 3f)] public float recycleWarningSeconds = 0.72f;
