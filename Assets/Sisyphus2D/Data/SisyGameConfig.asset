@@ -67,6 +67,7 @@ MonoBehaviour:
   temporaryAnchorLifetimeSeconds: 5
   temporaryAnchorWarningSeconds: 2
   bouncePieceLaunchSpeed: 14.5
+  rotatingSpecialDegreesPerSecond: 52
   maxFalling: 12
   recycleWarningSeconds: 0.72
   fallingLifeMin: 8
