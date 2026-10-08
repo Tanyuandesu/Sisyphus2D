@@ -63,10 +63,10 @@ namespace Sisyphus2D
         public SisyFloatTier fastFallTerminalMultipliers = new SisyFloatTier(1.5f, 1.8f, 2.2f);
 
         [Tooltip("Gravity multiplier while holding Up/W/Jump during descent.")]
-        public SisyFloatTier slowDescentGravityMultipliers = new SisyFloatTier(0.95f, 0.90f, 0.85f);
+        public SisyFloatTier slowDescentGravityMultipliers = new SisyFloatTier(0.684f, 0.495f, 0.34f);
 
         [Tooltip("Terminal-speed multiplier while holding Up/W/Jump during descent.")]
-        public SisyFloatTier slowDescentTerminalMultipliers = new SisyFloatTier(0.95f, 0.90f, 0.85f);
+        public SisyFloatTier slowDescentTerminalMultipliers = new SisyFloatTier(0.665f, 0.495f, 0.34f);
 
         [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
