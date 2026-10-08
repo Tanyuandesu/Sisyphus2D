@@ -57,6 +57,7 @@ MonoBehaviour:
   maxSpecialPieceChance: 0.05
   temporaryAnchorLifetimeSeconds: 5
   temporaryAnchorWarningSeconds: 2
+  bouncePieceLaunchSpeed: 14.5
   maxFalling: 12
   recycleWarningSeconds: 0.72
   fallingLifeMin: 8
