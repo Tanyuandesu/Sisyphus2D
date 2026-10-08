@@ -27,9 +27,12 @@ namespace Sisyphus2D
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
 
             SisyRotatingAnchorFeature feature = root.AddComponent<SisyRotatingAnchorFeature>();
-            feature.degreesPerSecond = config != null
-                ? config.rotatingSpecialDegreesPerSecond
-                : 52f;
+            feature.minDegreesPerSecond = config != null
+                ? config.rotatingSpecialMinDegreesPerSecond
+                : 18f;
+            feature.maxDegreesPerSecond = config != null
+                ? config.rotatingSpecialMaxDegreesPerSecond
+                : 130f;
 
             FallingPiece piece = root.AddComponent<FallingPiece>();
             piece.shape = SisyPieceShape.Rectangle;
