@@ -99,7 +99,9 @@ namespace Sisyphus2D.Editor
 
                 float half = config.worldWidth * 0.5f;
                 float generatedHeight = config.generatedWorldHeightMeters * config.unitsPerMeter;
-                float wallHeight = generatedHeight + 35f;
+                const float testLaunchHeightMeters = 700f;
+                float testLaunchHeightWorld = testLaunchHeightMeters * config.unitsPerMeter;
+                float wallHeight = Mathf.Max(generatedHeight + 35f, testLaunchHeightWorld + 35f);
 
                 CreateSolid(environment.transform, "Left limit",
                     new Vector2(-half - 0.4f, wallHeight * 0.5f),
@@ -122,6 +124,7 @@ namespace Sisyphus2D.Editor
                 }
 
                 CreateRestStation(environment.transform, session, player, config);
+                CreateTestLaunchPad(environment.transform, config, testLaunchHeightMeters);
 
                 GameObject hudObject = new GameObject("HUD  /  removable prototype overlay");
                 SisyHUD hud = hudObject.AddComponent<SisyHUD>();
@@ -297,6 +300,34 @@ namespace Sisyphus2D.Editor
                     break;
                 }
             }
+        }
+
+        private static void CreateTestLaunchPad(Transform parent, SisyGameConfig config,
+            float launchHeightMeters)
+        {
+            float x = -Mathf.Min(6f, config.worldWidth * 0.25f);
+
+            GameObject pad = new GameObject("TEST LAUNCH PAD  /  +" + launchHeightMeters.ToString("0") + "m apex");
+            pad.transform.SetParent(parent, false);
+            pad.transform.position = new Vector3(x, 0.18f, 0f);
+            pad.transform.localScale = new Vector3(3.2f, 0.36f, 1f);
+
+            SpriteRenderer sr = pad.AddComponent<SpriteRenderer>();
+            sr.color = new Color(0.35f, 1f, 0.48f);
+            sr.sortingOrder = 3;
+
+            SisyPaint paint = pad.AddComponent<SisyPaint>();
+            paint.tint = sr.color;
+
+            BoxCollider2D collider = pad.AddComponent<BoxCollider2D>();
+            collider.size = Vector2.one;
+            collider.isTrigger = false;
+
+            pad.AddComponent<SisyGround>();
+
+            SisyTestLaunchPad launcher = pad.AddComponent<SisyTestLaunchPad>();
+            launcher.launchHeightMeters = launchHeightMeters;
+            launcher.retriggerCooldownSeconds = 0.35f;
         }
 
         private static void CreateRestStation(Transform parent, SisyGameSession session,
