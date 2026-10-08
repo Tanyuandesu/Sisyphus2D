@@ -74,7 +74,7 @@ namespace Sisyphus2D
         [Range(0f, 0.5f)] public float maxSpecialPieceChance = 0.05f;
 
         [Tooltip("How long the temporary anchor remains usable after the player pins it.")]
-        [Min(0.5f)] public float temporaryAnchorLifetimeSeconds = 8f;
+        [Min(0.5f)] public float temporaryAnchorLifetimeSeconds = 5f;
 
         [Tooltip("Final warning duration before the temporary anchor is recycled.")]
         [Min(0.1f)] public float temporaryAnchorWarningSeconds = 2f;
