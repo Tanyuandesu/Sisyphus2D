@@ -24,6 +24,12 @@ namespace Sisyphus2D
         [Tooltip("PixelLab Jumping frame held for the entire airborne phase, Mario-style.")]
         [Range(0, 8)] public int airborneFrame = 3;
 
+        [Header("Ability air poses")]
+        [Min(1f)] public float slowDescentFps = 12f;
+        [Range(0, 8)] public int slowDescentHoldFrame = 6;
+        [Min(1f)] public float fastFallFps = 12f;
+        [Range(0, 8)] public int fastFallHoldFrame = 6;
+
         private Rigidbody2D body;
         private Sprite[] idleEast;
         private Sprite[] idleWest;
@@ -31,6 +37,9 @@ namespace Sisyphus2D
         private Sprite[] jumpWest;
         private Sprite[] runEast;
         private Sprite[] runWest;
+        private Sprite[] slowDescentSouth;
+        private Sprite[] fastFallEast;
+        private Sprite[] fastFallWest;
 
         private bool artReady;
         private bool facingEast = true;
@@ -42,7 +51,9 @@ namespace Sisyphus2D
             None,
             Idle,
             Run,
-            Airborne
+            Airborne,
+            SlowDescent,
+            FastFall
         }
 
         void Awake()
@@ -58,6 +69,9 @@ namespace Sisyphus2D
             jumpWest = LoadStrip("PlayerAnimation/Jump_West");
             runEast = LoadStrip("PlayerAnimation/Run_East");
             runWest = LoadStrip("PlayerAnimation/Run_West");
+            slowDescentSouth = LoadStrip("PlayerAnimation/SlowDescent_South");
+            fastFallEast = LoadStrip("PlayerAnimation/FastFall_East");
+            fastFallWest = LoadStrip("PlayerAnimation/FastFall_West");
 
             artReady =
                 HasFrames(idleEast) && HasFrames(idleWest) &&
@@ -148,14 +162,48 @@ namespace Sisyphus2D
             }
             else
             {
-                if (state != VisualState.Airborne)
-                    SetState(VisualState.Airborne);
+                bool hasFastFallArt = HasFrames(fastFallEast) && HasFrames(fastFallWest);
+                bool hasSlowDescentArt = HasFrames(slowDescentSouth);
 
-                // Classic platformer logic: one stable airborne pose.
-                // Physics controls the arc; the sprite does not flap through a jump cycle.
-                ApplyFrame(
-                    GetFacingFrames(jumpEast, jumpWest),
-                    airborneFrame);
+                VisualState desired =
+                    player.FastFallActive && hasFastFallArt
+                        ? VisualState.FastFall
+                        : player.SlowDescentActive && hasSlowDescentArt
+                            ? VisualState.SlowDescent
+                            : VisualState.Airborne;
+
+                if (state != desired)
+                    SetState(desired);
+
+                stateTime += Time.deltaTime;
+
+                switch (state)
+                {
+                    case VisualState.SlowDescent:
+                        // Play the approach into the spread-arm pose once, then hold it
+                        // for as long as slow descent remains active.
+                        PlayOnceAndHold(
+                            slowDescentSouth,
+                            slowDescentFps,
+                            slowDescentHoldFrame);
+                        break;
+
+                    case VisualState.FastFall:
+                        // Preserve true East/West art. Do not flip one side.
+                        PlayOnceAndHold(
+                            GetFacingFrames(fastFallEast, fastFallWest),
+                            fastFallFps,
+                            fastFallHoldFrame);
+                        break;
+
+                    default:
+                        // Classic platformer logic: one stable airborne pose.
+                        // Physics controls the arc; the sprite does not flap through a jump cycle.
+                        ApplyFrame(
+                            GetFacingFrames(jumpEast, jumpWest),
+                            airborneFrame);
+                        break;
+                }
             }
 
         }
@@ -165,6 +213,17 @@ namespace Sisyphus2D
             if (!HasFrames(frames)) return;
 
             int index = Mathf.FloorToInt(stateTime * fps) % frames.Length;
+            ApplyFrame(frames, index);
+        }
+
+        private void PlayOnceAndHold(Sprite[] frames, float fps, int holdFrame)
+        {
+            if (!HasFrames(frames)) return;
+
+            int last = Mathf.Clamp(holdFrame, 0, frames.Length - 1);
+            int index = Mathf.Min(
+                Mathf.FloorToInt(stateTime * Mathf.Max(1f, fps)),
+                last);
             ApplyFrame(frames, index);
         }
 
@@ -224,6 +283,9 @@ namespace Sisyphus2D
             DestroyFrames(jumpWest);
             DestroyFrames(runEast);
             DestroyFrames(runWest);
+            DestroyFrames(slowDescentSouth);
+            DestroyFrames(fastFallEast);
+            DestroyFrames(fastFallWest);
         }
 
         private static void DestroyFrames(Sprite[] frames)
