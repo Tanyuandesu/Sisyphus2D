@@ -149,6 +149,10 @@ namespace Sisyphus2D
             for (int i = 0; i < features.Length; i++)
                 if (features[i] != null) features[i].OnTick(this, dt);
 
+            // A feature may recycle the piece during its tick (for example, an explosion).
+            if (!IsActive)
+                return;
+
             if (IsPinned)
             {
                 if (WarningRemaining > 0f)
