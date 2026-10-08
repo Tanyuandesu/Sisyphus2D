@@ -153,6 +153,39 @@ namespace Sisyphus2D.Tests
             }
         }
 
+        [Test] public void BombAnchorFactoryCreatesTriggeredSpecialPiece()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            FallingPiece piece = null;
+            try
+            {
+                config.bombAnchorFuseSeconds = 3f;
+                config.bombAnchorWarningSeconds = 1f;
+                config.bombAnchorExplosionRadius = 2.8f;
+                config.bombAnchorPlayerKnockbackSpeed = 11f;
+
+                piece = SisySpecialPieceFactory.CreateBombAnchorTemplate(null, config);
+
+                Assert.IsNotNull(piece);
+                Assert.IsFalse(piece.gameObject.activeSelf);
+                Assert.AreEqual(SisyPieceRole.Special, piece.Role);
+                Assert.AreEqual(SisyPieceShape.Square, piece.Shape);
+
+                var feature = piece.GetComponent<SisyBombAnchorFeature>();
+                Assert.IsNotNull(feature);
+                Assert.AreEqual(3f, feature.fuseSeconds, 0.0001f);
+                Assert.AreEqual(1f, feature.warningSeconds, 0.0001f);
+                Assert.AreEqual(2.8f, feature.explosionRadius, 0.0001f);
+                Assert.AreEqual(11f, feature.playerKnockbackSpeed, 0.0001f);
+                Assert.IsFalse(feature.FuseStarted);
+            }
+            finally
+            {
+                if (piece != null) Object.DestroyImmediate(piece.gameObject);
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [Test] public void RotatingAnchorRollsSpeedOnlyWhenPinned()
         {
             var go = new GameObject("Rotating special roll test");
