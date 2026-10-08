@@ -100,6 +100,31 @@ namespace Sisyphus2D.Tests
             }
         }
 
+        [Test] public void BounceFactoryCreatesFunctionalLaunchPiece()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            FallingPiece piece = null;
+            try
+            {
+                config.bouncePieceLaunchSpeed = 14.5f;
+                piece = SisyFunctionalPieceFactory.CreateBounceTemplate(null, config);
+
+                Assert.IsNotNull(piece);
+                Assert.IsFalse(piece.gameObject.activeSelf);
+                Assert.AreEqual(SisyPieceRole.Functional, piece.Role);
+                Assert.AreEqual(SisyPieceShape.Rectangle, piece.Shape);
+
+                var feature = piece.GetComponent<SisyBounceFeature>();
+                Assert.IsNotNull(feature);
+                Assert.AreEqual(14.5f, feature.launchSpeed, 0.0001f);
+            }
+            finally
+            {
+                if (piece != null) Object.DestroyImmediate(piece.gameObject);
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [Test] public void OpeningNpcOffersOneUpgradeForEveryAbility()
         {
             var definition = Resources.Load<SisyNpcDefinition>("Npc/OpeningGuide");
