@@ -111,6 +111,15 @@ namespace Sisyphus2D
         [Tooltip("Velocity kick applied to the player when caught in a Bomb Anchor blast.")]
         [Min(0f)] public float bombAnchorPlayerKnockbackSpeed = 11f;
 
+        [Tooltip("Slowest horizontal speed rolled when a Moving Anchor is pinned.")]
+        [Min(0.05f)] public float movingSpecialMinSpeed = 0.75f;
+
+        [Tooltip("Fastest horizontal speed rolled when a Moving Anchor is pinned.")]
+        [Min(0.05f)] public float movingSpecialMaxSpeed = 2.8f;
+
+        [Tooltip("Maximum horizontal distance a Moving Anchor travels from its pinned position before reversing.")]
+        [Min(0.1f)] public float movingSpecialTravelDistance = 2.6f;
+
         [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
         [Range(0f, 3f)] public float recycleWarningSeconds = 0.72f;
