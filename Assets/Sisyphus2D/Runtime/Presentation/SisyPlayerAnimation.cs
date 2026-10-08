@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Sisyphus2D
 {
     // Lightweight two-direction sprite animator for the current side-view climbing prototype.
-    // PixelLab source art is imported as six horizontal strips under Resources/PlayerAnimation.
+    // PixelLab source art is imported as directional/action strips under Resources/PlayerAnimation.
     [RequireComponent(typeof(Rigidbody2D), typeof(SisyPlayer))]
     public sealed class SisyPlayerAnimation : MonoBehaviour
     {
