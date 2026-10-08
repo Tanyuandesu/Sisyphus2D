@@ -104,7 +104,11 @@ namespace Sisyphus2D.Editor
 
                 float half = config.worldWidth * 0.5f;
                 float generatedHeight = config.generatedWorldHeightMeters * config.unitsPerMeter;
-                float wallHeight = generatedHeight + 35f;
+                float testLaunchHeightWorld =
+                    SisyTestLaunchPadFactory.DefaultLaunchHeightMeters * config.unitsPerMeter;
+                float wallHeight = Mathf.Max(
+                    generatedHeight + 35f,
+                    testLaunchHeightWorld + 35f);
 
                 CreateSolid(environment.transform, "Left limit",
                     new Vector2(-half - 0.4f, wallHeight * 0.5f),
@@ -127,6 +131,7 @@ namespace Sisyphus2D.Editor
                 }
 
                 CreateRestStation(environment.transform, session, player, config);
+                SisyTestLaunchPadFactory.Create(environment.transform, config);
                 spawner.restStation = environment.GetComponentInChildren<SisyRestStation>();
 
                 GameObject hudObject = new GameObject("HUD  /  removable prototype overlay");
