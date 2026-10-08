@@ -125,6 +125,31 @@ namespace Sisyphus2D.Tests
             }
         }
 
+        [Test] public void RotatingAnchorFactoryCreatesSpecialPiece()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            FallingPiece piece = null;
+            try
+            {
+                config.rotatingSpecialDegreesPerSecond = 52f;
+                piece = SisySpecialPieceFactory.CreateRotatingAnchorTemplate(null, config);
+
+                Assert.IsNotNull(piece);
+                Assert.IsFalse(piece.gameObject.activeSelf);
+                Assert.AreEqual(SisyPieceRole.Special, piece.Role);
+                Assert.AreEqual(SisyPieceShape.Rectangle, piece.Shape);
+
+                var feature = piece.GetComponent<SisyRotatingAnchorFeature>();
+                Assert.IsNotNull(feature);
+                Assert.AreEqual(52f, feature.degreesPerSecond, 0.0001f);
+            }
+            finally
+            {
+                if (piece != null) Object.DestroyImmediate(piece.gameObject);
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [Test] public void OpeningNpcOffersOneUpgradeForEveryAbility()
         {
             var definition = Resources.Load<SisyNpcDefinition>("Npc/OpeningGuide");
