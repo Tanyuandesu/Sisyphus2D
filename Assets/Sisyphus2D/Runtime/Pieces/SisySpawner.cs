@@ -93,11 +93,14 @@ namespace Sisyphus2D
                 SisySpecialPieceFactory.CreateRotatingAnchorTemplate(transform, config);
             FallingPiece bombAnchor =
                 SisySpecialPieceFactory.CreateBombAnchorTemplate(transform, config);
+            FallingPiece movingAnchor =
+                SisySpecialPieceFactory.CreateMovingAnchorTemplate(transform, config);
 
             specialPieces = new[]
             {
                 new SisyPieceSpawnEntry(rotatingAnchor, 1f),
-                new SisyPieceSpawnEntry(bombAnchor, 1f)
+                new SisyPieceSpawnEntry(bombAnchor, 1f),
+                new SisyPieceSpawnEntry(movingAnchor, 1f)
             };
         }
 
