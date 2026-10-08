@@ -93,6 +93,9 @@ namespace Sisyphus2D
         [Tooltip("Upward speed applied when the player lands on a pinned bounce piece.")]
         [Min(1f)] public float bouncePieceLaunchSpeed = 14.5f;
 
+        [Tooltip("Rotation speed of the first Special piece after it is pinned.")]
+        [Min(1f)] public float rotatingSpecialDegreesPerSecond = 52f;
+
         [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
         [Range(0f, 3f)] public float recycleWarningSeconds = 0.72f;
