@@ -132,16 +132,16 @@ namespace Sisyphus2D.Tests
             Assert.IsTrue(definition.oneShot);
             Assert.IsFalse(definition.requireResting);
             Assert.IsNotNull(definition.offers);
-            Assert.AreEqual(5, definition.offers.Length);
+            Assert.AreEqual(6, definition.offers.Length);
 
-            bool[] seen = new bool[5];
+            bool[] seen = new bool[6];
             foreach (var offer in definition.offers)
             {
                 Assert.IsNotNull(offer);
                 Assert.AreEqual(SisyGameplayEffectOperation.UpgradeAbility, offer.operation);
                 Assert.AreEqual(1, offer.value);
                 int index = (int)offer.ability;
-                Assert.That(index, Is.InRange(0, 4));
+                Assert.That(index, Is.InRange(0, 5));
                 Assert.IsFalse(seen[index]);
                 seen[index] = true;
             }
