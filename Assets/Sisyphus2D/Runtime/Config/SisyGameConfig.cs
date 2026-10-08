@@ -79,6 +79,9 @@ namespace Sisyphus2D
         [Tooltip("Final warning duration before the temporary anchor is recycled.")]
         [Min(0.1f)] public float temporaryAnchorWarningSeconds = 2f;
 
+        [Tooltip("Upward speed applied when the player lands on a pinned bounce piece.")]
+        [Min(1f)] public float bouncePieceLaunchSpeed = 14.5f;
+
         [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
         [Range(0f, 3f)] public float recycleWarningSeconds = 0.72f;
