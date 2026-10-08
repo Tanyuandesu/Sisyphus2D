@@ -38,3 +38,7 @@ MonoBehaviour:
     operation: 0
     ability: 4
     value: 1
+  - id: start_slow_descent
+    operation: 0
+    ability: 5
+    value: 1
