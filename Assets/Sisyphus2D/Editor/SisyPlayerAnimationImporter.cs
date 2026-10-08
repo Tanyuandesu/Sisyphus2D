@@ -433,6 +433,10 @@ namespace Sisyphus2D.Editor
                 animation.frameHeight = TargetFrameHeight;
                 animation.pixelsPerUnit = 140f;
                 animation.airborneFrame = 3;
+                animation.slowDescentFps = 12f;
+                animation.slowDescentHoldFrame = 6;
+                animation.fastFallFps = 12f;
+                animation.fastFallHoldFrame = 6;
 
                 PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             }
