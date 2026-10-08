@@ -131,7 +131,8 @@ namespace Sisyphus2D.Tests
             FallingPiece piece = null;
             try
             {
-                config.rotatingSpecialDegreesPerSecond = 52f;
+                config.rotatingSpecialMinDegreesPerSecond = 18f;
+                config.rotatingSpecialMaxDegreesPerSecond = 130f;
                 piece = SisySpecialPieceFactory.CreateRotatingAnchorTemplate(null, config);
 
                 Assert.IsNotNull(piece);
@@ -141,12 +142,38 @@ namespace Sisyphus2D.Tests
 
                 var feature = piece.GetComponent<SisyRotatingAnchorFeature>();
                 Assert.IsNotNull(feature);
-                Assert.AreEqual(52f, feature.degreesPerSecond, 0.0001f);
+                Assert.AreEqual(18f, feature.minDegreesPerSecond, 0.0001f);
+                Assert.AreEqual(130f, feature.maxDegreesPerSecond, 0.0001f);
+                Assert.AreEqual(0f, feature.CurrentDegreesPerSecond, 0.0001f);
             }
             finally
             {
                 if (piece != null) Object.DestroyImmediate(piece.gameObject);
                 Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test] public void RotatingAnchorRollsSpeedOnlyWhenPinned()
+        {
+            var go = new GameObject("Rotating special roll test");
+            try
+            {
+                var feature = go.AddComponent<SisyRotatingAnchorFeature>();
+                feature.minDegreesPerSecond = 18f;
+                feature.maxDegreesPerSecond = 130f;
+
+                feature.OnRented(null);
+                Assert.AreEqual(0f, feature.CurrentDegreesPerSecond, 0.0001f);
+
+                for (int i = 0; i < 32; i++)
+                {
+                    feature.OnPinned(null);
+                    Assert.That(feature.CurrentDegreesPerSecond, Is.InRange(18f, 130f));
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
             }
         }
 
