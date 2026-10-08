@@ -111,6 +111,34 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [UnityTest] public IEnumerator CameraLookDownActivatesAfterHeldUpThreshold()
+        {
+            var cameraObject = NewObject("Look-down camera");
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 5f;
+
+            var follow = cameraObject.AddComponent<SisyCamera>();
+            follow.target = player;
+            follow.config = session.config;
+            follow.lookDownHoldSeconds = 3f;
+            follow.lookDownPlayerViewportY = 0.58f;
+            follow.lookDownShiftSpeed = 100f;
+
+            typeof(SisyInput).GetProperty("UpHeld").SetValue(input, true);
+            SetField(follow, "upHeldSeconds", 3f);
+            yield return null;
+
+            Call(follow, "LateUpdate");
+            Assert.IsTrue(follow.LookDownActive);
+
+            typeof(SisyInput).GetProperty("UpHeld").SetValue(input, false);
+            SetField(follow, "upHeldSeconds", 0f);
+            SetField(follow, "lookDownBlend", 0f);
+            Call(follow, "LateUpdate");
+            Assert.IsFalse(follow.LookDownActive);
+        }
+
         [UnityTest] public IEnumerator HeightTargetedLaunchUsesRiseAcceleration()
         {
             session.config.unitsPerMeter = 1f;
