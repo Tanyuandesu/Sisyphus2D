@@ -111,6 +111,14 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [UnityTest] public IEnumerator GenericLaunchAppliesBounceSpeed()
+        {
+            player.LaunchUpward(14.5f);
+            Assert.AreEqual(14.5f, player.VerticalSpeed, 0.0001f);
+            Assert.IsFalse(player.Grounded);
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator RestLandingFreshJumpAndRetirementUseExistingRules()
         {
             var go = NewObject("Test station");
