@@ -28,7 +28,7 @@ namespace Sisyphus2D
             SisyTemporaryAnchorFeature feature = root.AddComponent<SisyTemporaryAnchorFeature>();
             feature.pinnedLifetimeSeconds = config != null
                 ? config.temporaryAnchorLifetimeSeconds
-                : 8f;
+                : 5f;
             feature.warningSeconds = config != null
                 ? config.temporaryAnchorWarningSeconds
                 : 2f;
