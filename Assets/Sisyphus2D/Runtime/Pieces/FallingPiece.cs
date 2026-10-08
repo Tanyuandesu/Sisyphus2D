@@ -176,6 +176,14 @@ namespace Sisyphus2D
                 owner.Recycle(this);
         }
 
+        public void RecycleNow()
+        {
+            if (!IsActive || owner == null)
+                return;
+
+            owner.Recycle(this);
+        }
+
         public void ReturnToPool()
         {
             if (!IsActive) return;
