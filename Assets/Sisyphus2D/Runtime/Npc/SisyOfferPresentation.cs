@@ -21,6 +21,7 @@ namespace Sisyphus2D
                 case SisyAbilityType.AirControl: return "AIR CONTROL";
                 case SisyAbilityType.AnchorCapacity: return "ANCHOR CAPACITY";
                 case SisyAbilityType.FastFall: return "FAST FALL";
+                case SisyAbilityType.SlowDescent: return "SLOW DESCENT";
                 default: return ability.ToString().ToUpperInvariant();
             }
         }
