@@ -5,6 +5,49 @@ namespace Sisyphus2D
     // Runtime prototype sources for rare Special pieces.
     public static class SisySpecialPieceFactory
     {
+        public static FallingPiece CreateBombAnchorTemplate(
+            Transform parent,
+            SisyGameConfig config = null)
+        {
+            GameObject root = new GameObject("RUNTIME TEMPLATE / Special_BombAnchor");
+            root.SetActive(false);
+            if (parent != null)
+                root.transform.SetParent(parent, false);
+
+            SpriteRenderer renderer = root.AddComponent<SpriteRenderer>();
+            renderer.sortingOrder = 7;
+
+            BoxCollider2D collider = root.AddComponent<BoxCollider2D>();
+            collider.size = new Vector2(1.08f, 1.08f);
+
+            Rigidbody2D body = root.AddComponent<Rigidbody2D>();
+            body.gravityScale = 2.14f;
+            body.mass = 0.85f;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+
+            SisyBombAnchorFeature feature = root.AddComponent<SisyBombAnchorFeature>();
+            feature.fuseSeconds = config != null
+                ? config.bombAnchorFuseSeconds
+                : 3f;
+            feature.warningSeconds = config != null
+                ? config.bombAnchorWarningSeconds
+                : 1f;
+            feature.explosionRadius = config != null
+                ? config.bombAnchorExplosionRadius
+                : 2.8f;
+            feature.playerKnockbackSpeed = config != null
+                ? config.bombAnchorPlayerKnockbackSpeed
+                : 11f;
+
+            FallingPiece piece = root.AddComponent<FallingPiece>();
+            piece.shape = SisyPieceShape.Square;
+            piece.role = SisyPieceRole.Special;
+            piece.visual = renderer;
+
+            return piece;
+        }
+
         public static FallingPiece CreateRotatingAnchorTemplate(
             Transform parent,
             SisyGameConfig config = null)
