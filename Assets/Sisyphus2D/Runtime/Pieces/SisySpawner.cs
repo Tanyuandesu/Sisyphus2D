@@ -83,6 +83,21 @@ namespace Sisyphus2D
             };
         }
 
+        private void EnsurePrototypeSpecialSource()
+        {
+            if (SisySpawnRules.HasSource(specialPieces))
+                return;
+
+            SisyGameConfig config = session != null ? session.config : null;
+            FallingPiece rotatingAnchor =
+                SisySpecialPieceFactory.CreateRotatingAnchorTemplate(transform, config);
+
+            specialPieces = new[]
+            {
+                new SisyPieceSpawnEntry(rotatingAnchor, 1f)
+            };
+        }
+
         void OnEnable() { SubscribeStats(); }
         void OnDisable()
         {
