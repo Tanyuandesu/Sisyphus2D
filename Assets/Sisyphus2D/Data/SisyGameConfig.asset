@@ -54,13 +54,13 @@ MonoBehaviour:
     upgraded: 1.8
     finalValue: 2.2
   slowDescentGravityMultipliers:
-    initial: 0.72
-    upgraded: 0.55
-    finalValue: 0.4
+    initial: 0.95
+    upgraded: 0.9
+    finalValue: 0.85
   slowDescentTerminalMultipliers:
-    initial: 0.7
-    upgraded: 0.55
-    finalValue: 0.4
+    initial: 0.95
+    upgraded: 0.9
+    finalValue: 0.85
   maxFalling: 12
   recycleWarningSeconds: 0.72
   fallingLifeMin: 8
