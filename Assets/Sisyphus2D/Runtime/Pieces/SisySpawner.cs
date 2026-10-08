@@ -69,13 +69,16 @@ namespace Sisyphus2D
             if (SisySpawnRules.HasSource(functionalPieces))
                 return;
 
+            SisyGameConfig config = session != null ? session.config : null;
             FallingPiece temporaryAnchor =
-                SisyFunctionalPieceFactory.CreateTemporaryAnchorTemplate(
-                    transform,
-                    session != null ? session.config : null);
+                SisyFunctionalPieceFactory.CreateTemporaryAnchorTemplate(transform, config);
+            FallingPiece bounce =
+                SisyFunctionalPieceFactory.CreateBounceTemplate(transform, config);
+
             functionalPieces = new[]
             {
-                new SisyPieceSpawnEntry(temporaryAnchor, 1f)
+                new SisyPieceSpawnEntry(temporaryAnchor, 1f),
+                new SisyPieceSpawnEntry(bounce, 1f)
             };
         }
 
