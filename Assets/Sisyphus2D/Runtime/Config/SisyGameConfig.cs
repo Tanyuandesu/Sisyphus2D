@@ -63,6 +63,14 @@ namespace Sisyphus2D
         [Tooltip("Terminal-speed multiplier while holding fast fall.")]
         public SisyFloatTier fastFallTerminalMultipliers = new SisyFloatTier(1.5f, 1.8f, 2.2f);
 
+        [Tooltip("Gravity multiplier while holding Space/W/Up during descent.")]
+        public SisyFloatTier slowDescentGravityMultipliers =
+            new SisyFloatTier(0.684f, 0.495f, 0.34f);
+
+        [Tooltip("Terminal-speed multiplier while holding Space/W/Up during descent.")]
+        public SisyFloatTier slowDescentTerminalMultipliers =
+            new SisyFloatTier(0.665f, 0.495f, 0.34f);
+
         [Header("Functional / special piece progression")]
         [Tooltip("Height span after the first rest station over which non-normal piece chance ramps up.")]
         [Min(1f)] public float nonNormalRampMeters = 90f;
