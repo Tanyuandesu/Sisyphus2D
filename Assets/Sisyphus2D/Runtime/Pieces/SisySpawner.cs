@@ -62,6 +62,7 @@ namespace Sisyphus2D
                 restStation = FindFirstObjectByType<SisyRestStation>();
 
             EnsurePrototypeFunctionalSource();
+            EnsurePrototypeSpecialSource();
         }
 
         private void EnsurePrototypeFunctionalSource()
