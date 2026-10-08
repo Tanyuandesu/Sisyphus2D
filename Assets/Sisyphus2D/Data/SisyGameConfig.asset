@@ -73,6 +73,9 @@ MonoBehaviour:
   bombAnchorWarningSeconds: 1
   bombAnchorExplosionRadius: 2.8
   bombAnchorPlayerKnockbackSpeed: 11
+  movingSpecialMinSpeed: 0.75
+  movingSpecialMaxSpeed: 2.8
+  movingSpecialTravelDistance: 2.6
   maxFalling: 12
   recycleWarningSeconds: 0.72
   fallingLifeMin: 8
