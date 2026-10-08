@@ -47,7 +47,7 @@ namespace Sisyphus2D.Editor
                     "Sisyphus 2D",
                     "Player animation imported.\n\n" +
                     "Used directions: East / West\n" +
-                    "States: Idle / Run / Jump\n" +
+                    "States: Idle / Run / Jump / Slow Descent / Fast Fall\n" +
                     "Generated strips are under Resources/PlayerAnimation.\n\n" +
                     "The current player prefab was also prepared for the animation runtime.",
                     "OK");
@@ -134,6 +134,12 @@ namespace Sisyphus2D.Editor
             PixelLabRow jumpWest = FindExactAnimationRow(sheet, "Jumping", "west");
             PixelLabRow runEast = FindExactAnimationRow(sheet, "Running", "east");
             PixelLabRow runWest = FindExactAnimationRow(sheet, "Running", "west");
+            PixelLabRow slowDescentSouth =
+                FindAnimationRow(sheet, "slow descending posture", "south");
+            PixelLabRow fastFallEast =
+                FindAnimationRow(sheet, "look downward", "east");
+            PixelLabRow fastFallWest =
+                FindAnimationRow(sheet, "look downward", "west");
 
             if (idleEast == null || idleWest == null)
                 throw new InvalidDataException("The PixelLab export needs Idle East and Idle West rows.");
@@ -142,6 +148,12 @@ namespace Sisyphus2D.Editor
             if (runEast == null || runWest == null)
                 throw new InvalidDataException(
                     "The PixelLab export needs the dedicated Running East and Running West rows.");
+            if (slowDescentSouth == null)
+                throw new InvalidDataException(
+                    "The PixelLab export needs the South slow-descending spread-arm row.");
+            if (fastFallEast == null || fastFallWest == null)
+                throw new InvalidDataException(
+                    "The PixelLab export needs East and West look-down rows for Fast Fall.");
 
             Color32[] sourcePixels = source.GetPixels32();
 
@@ -151,6 +163,9 @@ namespace Sisyphus2D.Editor
             WriteStrip(source, sourcePixels, sheet, jumpWest, "Jump_West.png");
             WriteStrip(source, sourcePixels, sheet, runEast, "Run_East.png");
             WriteStrip(source, sourcePixels, sheet, runWest, "Run_West.png");
+            WriteStrip(source, sourcePixels, sheet, slowDescentSouth, "SlowDescent_South.png");
+            WriteStrip(source, sourcePixels, sheet, fastFallEast, "FastFall_East.png");
+            WriteStrip(source, sourcePixels, sheet, fastFallWest, "FastFall_West.png");
         }
 
         private static void WriteStrip(
@@ -354,7 +369,10 @@ namespace Sisyphus2D.Editor
                 "Jump_East.png",
                 "Jump_West.png",
                 "Run_East.png",
-                "Run_West.png"
+                "Run_West.png",
+                "SlowDescent_South.png",
+                "FastFall_East.png",
+                "FastFall_West.png"
             };
 
             for (int i = 0; i < names.Length; i++)
