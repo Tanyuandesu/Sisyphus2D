@@ -23,7 +23,7 @@ namespace Sisyphus2D
             CreateStyles();
 
             float width = Mathf.Min(Screen.width - 24f, 430f);
-            GUI.Box(new Rect(12f, 12f, width, 292f), GUIContent.none);
+            GUI.Box(new Rect(12f, 12f, width, 315f), GUIContent.none);
 
             GUI.Label(new Rect(24f, 20f, width - 24f, 28f),
                 "SISYPHUS 2D    /    ABILITY TEST", titleStyle);
@@ -69,13 +69,19 @@ namespace Sisyphus2D
                     stats.FastFallGravityMultiplier,
                     stats.FastFallTerminalMultiplier), labelStyle);
 
-            GUI.Label(new Rect(24f, 258f, width - 24f, 22f),
+            GUI.Label(new Rect(24f, 247f, width - 24f, 23f),
+                string.Format("SLOW DESCENT L{0}   gravity {1:0.00}x / terminal {2:0.00}x",
+                    levels.slowDescent + 1,
+                    stats.SlowDescentGravityMultiplier,
+                    stats.SlowDescentTerminalMultiplier), labelStyle);
+
+            GUI.Label(new Rect(24f, 281f, width - 24f, 22f),
                 "DEBUG PRESETS:  F1 INITIAL   F2 UPGRADED   F3 FINAL", smallStyle);
 
             float stripW = Mathf.Min(Screen.width - 24f, 900f);
             GUI.Box(new Rect(12f, Screen.height - 47f, stripW, 35f), GUIContent.none);
             GUI.Label(new Rect(22f, Screen.height - 42f, stripW - 22f, 26f),
-                "A/D MOVE   SPACE JUMP   S FAST FALL   C BREAK   1/2 MODE   B RAIN   N +3   F1/F2/F3 ABILITY TEST   P PAUSE   R RESTART",
+                "A/D MOVE   SPACE/W/UP JUMP + HOLD SLOW DESCENT   S/DOWN FAST FALL   C BREAK   F1/F2/F3 ABILITY TEST   P PAUSE   R RESTART",
                 smallStyle);
 
             if (session.IsResting)
