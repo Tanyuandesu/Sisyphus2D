@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 
 namespace Sisyphus2D
 {
-    // Restores the 700m test launch pad in already-generated scenes.
+    // Restores and retunes the 120m test launch pad in already-generated scenes.
     // Newly generated scenes serialize one directly through SisySceneBuilder.
     public static class SisyTestLaunchPadBootstrap
     {
@@ -29,10 +29,12 @@ namespace Sisyphus2D
             SisyGameSession session = null;
             Transform worldParent = null;
 
+            SisyTestLaunchPad existingPad = null;
+
             for (int i = 0; i < roots.Length; i++)
             {
-                if (roots[i].GetComponentInChildren<SisyTestLaunchPad>(true) != null)
-                    return;
+                if (existingPad == null)
+                    existingPad = roots[i].GetComponentInChildren<SisyTestLaunchPad>(true);
 
                 if (session == null)
                     session = roots[i].GetComponentInChildren<SisyGameSession>(true);
@@ -43,6 +45,17 @@ namespace Sisyphus2D
 
             if (session == null || session.config == null)
                 return;
+
+            if (existingPad != null)
+            {
+                existingPad.launchHeightMeters =
+                    SisyTestLaunchPadFactory.DefaultLaunchHeightMeters;
+                existingPad.gameObject.name =
+                    "TEST LAUNCH PAD  /  +" +
+                    SisyTestLaunchPadFactory.DefaultLaunchHeightMeters.ToString("0") +
+                    "m apex";
+                return;
+            }
 
             SisyTestLaunchPadFactory.Create(
                 worldParent,
