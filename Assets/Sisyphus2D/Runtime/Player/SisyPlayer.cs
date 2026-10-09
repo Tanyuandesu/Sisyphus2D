@@ -18,6 +18,7 @@ namespace Sisyphus2D
         public bool FastFallActive { get; private set; }
         public bool SlowDescentActive { get; private set; }
         public bool RestSnapBypassActive { get; private set; }
+        public bool TestPiecePassthroughActive { get; private set; }
 
         private Rigidbody2D body;
         private BoxCollider2D hitbox;
@@ -87,6 +88,8 @@ namespace Sisyphus2D
             SisyGameConfig config = session.config;
             SisyPlayerRuntimeStats stats = session.PlayerStats;
             float dt = Time.fixedDeltaTime;
+
+            UpdateTestPiecePassthrough(input.TestPiecePassthroughHeld);
 
             supportContactRemaining = Mathf.Max(0f, supportContactRemaining - dt);
             Grounded = HasJumpableSupport() || supportContactRemaining > 0f;
@@ -341,7 +344,8 @@ namespace Sisyphus2D
             if (collider == null || collider == hitbox) return false;
 
             FallingPiece piece = collider.GetComponent<FallingPiece>();
-            if (piece != null) return piece.IsPinned;
+            if (piece != null)
+                return !TestPiecePassthroughActive && piece.IsPinned;
 
             return collider.GetComponent<SisyGround>() != null;
         }
@@ -404,8 +408,33 @@ namespace Sisyphus2D
             if (piece == null && collision.otherCollider != null)
                 piece = collision.otherCollider.GetComponent<FallingPiece>();
 
-            if (piece != null && !piece.IsPinned)
+            if (piece != null && !TestPiecePassthroughActive && !piece.IsPinned)
                 piece.Pin();
+        }
+
+        private void UpdateTestPiecePassthrough(bool requested)
+        {
+            if (TestPiecePassthroughActive == requested)
+                return;
+
+            TestPiecePassthroughActive = requested;
+            supportContactRemaining = 0f;
+
+            if (session != null && session.spawner != null && hitbox != null)
+                session.spawner.SetTestPiecePassthrough(hitbox, requested);
+        }
+
+        void OnDisable()
+        {
+            if (TestPiecePassthroughActive &&
+                session != null &&
+                session.spawner != null &&
+                hitbox != null)
+            {
+                session.spawner.SetTestPiecePassthrough(hitbox, false);
+            }
+
+            TestPiecePassthroughActive = false;
         }
     }
 }
