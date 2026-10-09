@@ -6,7 +6,7 @@ namespace Sisyphus2D
     [RequireComponent(typeof(BoxCollider2D))]
     public sealed class SisyTestLaunchPad : MonoBehaviour
     {
-        [Min(1f)] public float launchHeightMeters = 700f;
+        [Min(1f)] public float launchHeightMeters = 120f;
         [Min(0f)] public float retriggerCooldownSeconds = 0.35f;
 
         private BoxCollider2D padCollider;
@@ -44,7 +44,7 @@ namespace Sisyphus2D
 
     public static class SisyTestLaunchPadFactory
     {
-        public const float DefaultLaunchHeightMeters = 700f;
+        public const float DefaultLaunchHeightMeters = 120f;
 
         public static SisyTestLaunchPad Create(
             Transform parent,
