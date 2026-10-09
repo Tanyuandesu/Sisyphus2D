@@ -273,6 +273,66 @@ namespace Sisyphus2D.Tests
             }
         }
 
+        [Test] public void TestLaunchPadDefaultsTo120Meters()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            SisyTestLaunchPad pad = null;
+            try
+            {
+                Assert.AreEqual(120f, SisyTestLaunchPadFactory.DefaultLaunchHeightMeters, 0.0001f);
+                pad = SisyTestLaunchPadFactory.Create(null, config);
+                Assert.IsNotNull(pad);
+                Assert.AreEqual(120f, pad.launchHeightMeters, 0.0001f);
+            }
+            finally
+            {
+                if (pad != null) Object.DestroyImmediate(pad.gameObject);
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test] public void SecondRestStationFactoryUsesSameLifecycleTuning()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            var sessionObject = new GameObject("Second rest test session");
+            var playerObject = new GameObject("Second rest test player");
+            SisyRestStation station = null;
+            try
+            {
+                config.unitsPerMeter = 1f;
+                config.secondRestMeters = 100f;
+                config.restRetireDistanceMeters = 7f;
+                config.restRetireDelaySeconds = 15f;
+
+                var session = sessionObject.AddComponent<SisyGameSession>();
+                session.config = config;
+
+                var player = playerObject.AddComponent<SisyPlayer>();
+                player.visual = playerObject.AddComponent<SpriteRenderer>();
+                player.session = session;
+                session.player = player;
+
+                station = SisyRestStationFactory.Create(
+                    null, session, player, config, 2, config.secondRestMeters);
+
+                Assert.IsNotNull(station);
+                Assert.AreEqual(2, station.stationIndex);
+                Assert.AreEqual(100f, station.transform.position.y, 0.0001f);
+                Assert.AreEqual(7f, station.retireDistanceWorld, 0.0001f);
+                Assert.AreEqual(15f, station.retireDelaySeconds, 0.0001f);
+                Assert.IsNotNull(station.supportCollider);
+                Assert.IsNotNull(station.supportEffector);
+                Assert.IsNotNull(station.GetComponentInChildren<SisyNpc>(true));
+            }
+            finally
+            {
+                if (station != null) Object.DestroyImmediate(station.gameObject);
+                Object.DestroyImmediate(playerObject);
+                Object.DestroyImmediate(sessionObject);
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [Test] public void OpeningNpcOffersOneUpgradeForEveryAbility()
         {
             var definition = Resources.Load<SisyNpcDefinition>("Npc/OpeningGuide");
