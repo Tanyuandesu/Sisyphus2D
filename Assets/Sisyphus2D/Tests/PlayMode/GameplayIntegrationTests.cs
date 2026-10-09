@@ -152,6 +152,19 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [UnityTest] public IEnumerator HeightTargetedTestLaunchBypassesUpwardRestSnapUntilApex()
+        {
+            player.LaunchUpToHeightMeters(120f);
+            Assert.IsTrue(player.RestSnapBypassActive);
+
+            var body = player.GetComponent<Rigidbody2D>();
+            body.linearVelocity = Vector2.down;
+            Call(player, "FixedUpdate");
+
+            Assert.IsFalse(player.RestSnapBypassActive);
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator GenericLaunchAppliesBounceSpeed()
         {
             player.LaunchUpward(14.5f);
@@ -434,17 +447,34 @@ namespace Sisyphus2D.Tests
             var scene = SceneManager.GetSceneByName("Sisyphus_100m");
             SisyGameSession liveSession = null;
             SisyRestStation station = null;
+            int stationCount = 0;
+            bool found30m = false;
+            bool found100m = false;
             foreach (var root in scene.GetRootGameObjects())
             {
                 foreach (var component in root.GetComponentsInChildren<MonoBehaviour>(true))
                     Assert.IsNotNull(component, "Missing script in committed scene");
                 var foundSession = root.GetComponentInChildren<SisyGameSession>();
                 if (foundSession != null) liveSession = foundSession;
-                var foundStation = root.GetComponentInChildren<SisyRestStation>();
-                if (foundStation != null) station = foundStation;
+                var foundStations = root.GetComponentsInChildren<SisyRestStation>(true);
+                for (int i = 0; i < foundStations.Length; i++)
+                {
+                    var foundStation = foundStations[i];
+                    if (foundStation == null) continue;
+                    stationCount++;
+                    station = foundStation;
+                    found30m |= Mathf.Abs(foundStation.transform.position.y - 30f) < 0.2f;
+                    found100m |= Mathf.Abs(foundStation.transform.position.y - 100f) < 0.2f;
+                }
             }
             Assert.IsNotNull(liveSession);
             Assert.IsNotNull(station);
+            Assert.AreEqual(2, stationCount);
+            Assert.IsTrue(found30m);
+            Assert.IsTrue(found100m);
+            Assert.AreEqual(120f,
+                Object.FindFirstObjectByType<SisyTestLaunchPad>().launchHeightMeters,
+                0.0001f);
             Assert.AreEqual(7f, station.retireDistanceWorld);
             Assert.IsNotNull(station.GetComponentInChildren<SisyNpc>());
             yield return new WaitForSeconds(0.6f);
