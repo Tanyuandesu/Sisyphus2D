@@ -13,6 +13,7 @@ namespace Sisyphus2D
         public bool FastFallHeld { get; private set; }
         public bool SlowDescentHeld { get; private set; }
         public bool UpHeld { get; private set; }
+        public bool TestPiecePassthroughHeld { get; private set; }
         public bool JumpQueued { get; private set; }
         public bool BreakQueued { get; private set; }
         public bool PauseQueued { get; private set; }
@@ -26,12 +27,13 @@ namespace Sisyphus2D
         {
 #if ENABLE_INPUT_SYSTEM
             Keyboard kb = Keyboard.current;
-            if (kb == null) { Horizontal = 0f; FastFallHeld = false; SlowDescentHeld = false; UpHeld = false; return; }
+            if (kb == null) { Horizontal = 0f; FastFallHeld = false; SlowDescentHeld = false; UpHeld = false; TestPiecePassthroughHeld = false; return; }
             Horizontal = (kb.dKey.isPressed || kb.rightArrowKey.isPressed ? 1f : 0f)
                        - (kb.aKey.isPressed || kb.leftArrowKey.isPressed ? 1f : 0f);
             FastFallHeld = kb.sKey.isPressed || kb.downArrowKey.isPressed;
             UpHeld = kb.wKey.isPressed || kb.upArrowKey.isPressed;
             SlowDescentHeld = kb.spaceKey.isPressed || UpHeld;
+            TestPiecePassthroughHeld = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
             JumpQueued |= kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame;
             BreakQueued |= kb.cKey.wasPressedThisFrame;
             PauseQueued |= kb.pKey.wasPressedThisFrame;
@@ -49,6 +51,7 @@ namespace Sisyphus2D
             FastFallHeld = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
             UpHeld = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow);
             SlowDescentHeld = Input.GetKey(KeyCode.Space) || UpHeld;
+            TestPiecePassthroughHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             JumpQueued |= Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow);
             BreakQueued |= Input.GetKeyDown(KeyCode.C);
             PauseQueued |= Input.GetKeyDown(KeyCode.P);
@@ -65,6 +68,7 @@ namespace Sisyphus2D
             FastFallHeld = false;
             SlowDescentHeld = false;
             UpHeld = false;
+            TestPiecePassthroughHeld = false;
 #endif
         }
 
