@@ -79,6 +79,7 @@ namespace Sisyphus2D
                 Quaternion.Euler(0f, 0f, degrees));
             transform.localScale = new Vector3(localScale.x, localScale.y, 1f);
 
+            Hitbox.enabled = true;
             Body.simulated = false;
             Body.bodyType = RigidbodyType2D.Dynamic;
             Body.position = location;
@@ -157,6 +158,14 @@ namespace Sisyphus2D
             Body.position = position;
         }
 
+        public void SetPinnedCollisionEnabled(bool enabled)
+        {
+            if (!IsActive || Hitbox == null)
+                return;
+
+            Hitbox.enabled = enabled;
+        }
+
         public void BeginWarning(float seconds)
         {
             if (IsPinned && WarningRemaining <= 0f)
@@ -220,6 +229,7 @@ namespace Sisyphus2D
             IsActive = false;
             IsPinned = false;
             WarningRemaining = 0f;
+            if (Hitbox != null) Hitbox.enabled = true;
             Body.simulated = false;
             Body.linearVelocity = Vector2.zero;
             Body.angularVelocity = 0f;
