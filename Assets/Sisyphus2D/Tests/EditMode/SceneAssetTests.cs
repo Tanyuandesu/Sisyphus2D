@@ -296,6 +296,8 @@ namespace Sisyphus2D.Tests
             var config = ScriptableObject.CreateInstance<SisyGameConfig>();
             var sessionObject = new GameObject("Second rest test session");
             var playerObject = new GameObject("Second rest test player");
+            sessionObject.SetActive(false);
+            playerObject.SetActive(false);
             SisyRestStation station = null;
             try
             {
