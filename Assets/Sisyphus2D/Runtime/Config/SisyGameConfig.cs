@@ -120,6 +120,15 @@ namespace Sisyphus2D
         [Tooltip("Maximum horizontal distance a Moving Anchor travels from its pinned position before reversing.")]
         [Min(0.1f)] public float movingSpecialTravelDistance = 2.6f;
 
+        [Tooltip("How long a Phase Anchor stays fully solid after each return.")]
+        [Min(0.1f)] public float phaseSpecialSolidSeconds = 3f;
+
+        [Tooltip("Visible warning duration before a Phase Anchor becomes intangible.")]
+        [Min(0.05f)] public float phaseSpecialWarningSeconds = 1f;
+
+        [Tooltip("How long a Phase Anchor has no collision before returning.")]
+        [Min(0.1f)] public float phaseSpecialIntangibleSeconds = 1.5f;
+
         [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
         [Range(0f, 3f)] public float recycleWarningSeconds = 0.72f;
