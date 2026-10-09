@@ -122,7 +122,9 @@ namespace Sisyphus2D.Editor
 
                 for (int mark = 10; mark <= Mathf.FloorToInt(config.generatedWorldHeightMeters); mark += 10)
                 {
-                    if (Mathf.Approximately(mark, config.firstRestMeters)) continue;
+                    if (Mathf.Approximately(mark, config.firstRestMeters) ||
+                        Mathf.Approximately(mark, config.secondRestMeters))
+                        continue;
 
                     CreateSolid(environment.transform, mark + "m / non-colliding guide",
                         new Vector2(0f, mark * config.unitsPerMeter),
@@ -130,7 +132,8 @@ namespace Sisyphus2D.Editor
                         new Color(0.22f, 0.42f, 0.47f), false, false);
                 }
 
-                CreateRestStation(environment.transform, session, player, config);
+                CreateRestStation(environment.transform, session, player, config, 1, config.firstRestMeters);
+                CreateRestStation(environment.transform, session, player, config, 2, config.secondRestMeters);
                 SisyTestLaunchPadFactory.Create(environment.transform, config);
                 spawner.restStation = environment.GetComponentInChildren<SisyRestStation>();
 
@@ -155,7 +158,8 @@ namespace Sisyphus2D.Editor
                     "Sisyphus 2D",
                     "Open test scene is ready.\n\n" +
                     "Rest Station 01: 30m\n" +
-                    "100m is now only a height marker, not an ending.",
+                    "Rest Station 02: 100m\n" +
+                    "Test launch pad apex: 120m.",
                     "OK");
             }
             catch (Exception ex)
@@ -313,55 +317,21 @@ namespace Sisyphus2D.Editor
             }
         }
 
-        private static void CreateRestStation(Transform parent, SisyGameSession session,
-            SisyPlayer player, SisyGameConfig config)
+        private static void CreateRestStation(
+            Transform parent,
+            SisyGameSession session,
+            SisyPlayer player,
+            SisyGameConfig config,
+            int stationIndex,
+            float heightMeters)
         {
-            float stationHeight = config.firstRestMeters * config.unitsPerMeter;
-
-            GameObject station = new GameObject("REST STATION 01  /  " + config.firstRestMeters.ToString("0") + "m");
-            station.transform.SetParent(parent, false);
-            station.transform.position = new Vector3(0f, stationHeight, 0f);
-
-            SisyRestStation rest = station.AddComponent<SisyRestStation>();
-            rest.session = session;
-            rest.player = player;
-            rest.stationHeightWorld = stationHeight;
-            rest.retireDistanceWorld = config.restRetireDistanceMeters * config.unitsPerMeter;
-            rest.retireDelaySeconds = config.restRetireDelaySeconds;
-            rest.blinkSeconds = config.restBlinkSeconds;
-            rest.halfTransparentSeconds = config.restHalfTransparentSeconds;
-            rest.fadeRoot = station.transform;
-
-            GameObject platform = new GameObject("One-way rest platform");
-            platform.transform.SetParent(station.transform, false);
-            platform.transform.localScale = new Vector3(config.worldWidth, 0.65f, 1f);
-
-            SpriteRenderer sr = platform.AddComponent<SpriteRenderer>();
-            sr.color = new Color(0.35f, 0.78f, 0.88f);
-            sr.sortingOrder = 2;
-
-            SisyPaint paint = platform.AddComponent<SisyPaint>();
-            paint.tint = sr.color;
-
-            BoxCollider2D platformCollider = platform.AddComponent<BoxCollider2D>();
-            platformCollider.size = Vector2.one;
-            platformCollider.isTrigger = false;
-            platformCollider.usedByEffector = true;
-
-            PlatformEffector2D effector = platform.AddComponent<PlatformEffector2D>();
-            effector.useOneWay = true;
-            effector.surfaceArc = 160f;
-
-            platform.AddComponent<SisyGround>();
-
-            SisyRestPlatform restPlatform = platform.AddComponent<SisyRestPlatform>();
-            restPlatform.station = rest;
-
-            rest.supportCollider = platformCollider;
-            rest.supportEffector = effector;
-            rest.supportRoot = platform.transform;
-
-            SisyNpcFactory.CreateRestNpc(station.transform, session, player);
+            SisyRestStationFactory.Create(
+                parent,
+                session,
+                player,
+                config,
+                stationIndex,
+                heightMeters);
         }
 
         private static GameObject BuildPlayerPrefab()
