@@ -12,6 +12,9 @@ namespace Sisyphus2D
         public SisyGameSession session;
         public SisyPlayer player;
 
+        [Header("Identity")]
+        [Min(1)] public int stationIndex = 1;
+
         [Header("Geometry")]
         public float stationHeightWorld;
         public float retireDistanceWorld = 7f;
@@ -85,7 +88,7 @@ namespace Sisyphus2D
             float currentCenterY = player.transform.position.y;
 
             if (!restFloorSnapUsed && !HasBeenVisited && !HasConfirmedLanding &&
-                !IsRetired && supportCollider.enabled)
+                !IsRetired && supportCollider.enabled && !player.RestSnapBypassActive)
             {
                 float floorTopY = supportCollider.bounds.max.y;
                 Bounds floorBounds = supportCollider.bounds;
