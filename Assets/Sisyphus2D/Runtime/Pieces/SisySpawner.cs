@@ -54,6 +54,10 @@ namespace Sisyphus2D
 
         private SisyGameSession observedSession;
         private SisyRestStation[] restStations;
+        private Collider2D testPassthroughPlayerCollider;
+        private bool testPiecePassthroughActive;
+
+        public bool TestPiecePassthroughActive { get { return testPiecePassthroughActive; } }
 
         void Start()
         {
@@ -230,6 +234,42 @@ namespace Sisyphus2D
             }
         }
 
+        public void SetTestPiecePassthrough(Collider2D playerCollider, bool activeState)
+        {
+            if (playerCollider == null)
+                return;
+
+            if (testPassthroughPlayerCollider != null &&
+                testPassthroughPlayerCollider != playerCollider)
+            {
+                for (int i = 0; i < active.Count; i++)
+                    ApplyPlayerPieceCollisionIgnore(
+                        testPassthroughPlayerCollider,
+                        active[i],
+                        false);
+            }
+
+            testPassthroughPlayerCollider = playerCollider;
+            testPiecePassthroughActive = activeState;
+
+            for (int i = 0; i < active.Count; i++)
+                ApplyPlayerPieceCollisionIgnore(
+                    playerCollider,
+                    active[i],
+                    activeState);
+        }
+
+        private static void ApplyPlayerPieceCollisionIgnore(
+            Collider2D playerCollider,
+            FallingPiece piece,
+            bool ignored)
+        {
+            if (playerCollider == null || piece == null || piece.Hitbox == null)
+                return;
+
+            Physics2D.IgnoreCollision(playerCollider, piece.Hitbox, ignored);
+        }
+
         public void SpawnBurst(int amount)
         {
             for (int i = 0; i < amount; i++)
@@ -305,6 +345,12 @@ namespace Sisyphus2D
                 new Vector2(Random.Range(-0.7f, 0.7f), Random.Range(-1.5f, 0.1f)),
                 Random.Range(-46f, 46f), difficulty.boxGravity,
                 Random.Range(session.config.fallingLifeMin, session.config.fallingLifeMax));
+
+            if (testPassthroughPlayerCollider != null)
+                ApplyPlayerPieceCollisionIgnore(
+                    testPassthroughPlayerCollider,
+                    piece,
+                    testPiecePassthroughActive);
         }
 
         public void NotifyPinned(FallingPiece piece)
