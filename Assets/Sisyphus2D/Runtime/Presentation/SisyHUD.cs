@@ -24,6 +24,7 @@ namespace Sisyphus2D
         {
             if (session == null || session.config == null || player == null || spawner == null) return;
 
+            ResolveRestStationReference();
             ResolveNpcReference();
             CreateStyles();
 
@@ -97,7 +98,10 @@ namespace Sisyphus2D
                 Rect restRect = new Rect((Screen.width - panelW) * 0.5f, 28f, panelW, 86f);
                 GUI.Box(restRect, GUIContent.none);
                 GUI.Label(new Rect(restRect.x + 12f, restRect.y + 8f, panelW - 24f, 32f),
-                    "REST STATION 01", bigStyle);
+                    restStation != null
+                        ? "REST STATION " + restStation.stationIndex.ToString("00")
+                        : "REST STATION",
+                    bigStyle);
                 GUI.Label(new Rect(restRect.x + 12f, restRect.y + 48f, panelW - 24f, 24f),
                     session.RainEnabled
                         ? "Rain resumed. NPC upgrade remains available until +7m."
@@ -214,6 +218,45 @@ namespace Sisyphus2D
             }
         }
 
+
+        private void ResolveRestStationReference()
+        {
+            SisyRestStation[] stations =
+                FindObjectsByType<SisyRestStation>(FindObjectsSortMode.None);
+
+            SisyRestStation active = null;
+            SisyRestStation retiring = null;
+            SisyRestStation nearest = null;
+            float nearestDistance = float.PositiveInfinity;
+
+            for (int i = 0; i < stations.Length; i++)
+            {
+                SisyRestStation candidate = stations[i];
+                if (candidate == null) continue;
+
+                if (candidate.IsActiveRest)
+                {
+                    active = candidate;
+                    break;
+                }
+
+                if (retiring == null && candidate.RetirementCountdownStarted)
+                    retiring = candidate;
+
+                if (player != null)
+                {
+                    float distance = Mathf.Abs(
+                        candidate.transform.position.y - player.transform.position.y);
+                    if (distance < nearestDistance)
+                    {
+                        nearestDistance = distance;
+                        nearest = candidate;
+                    }
+                }
+            }
+
+            restStation = active ?? retiring ?? nearest ?? restStation;
+        }
 
         private void ResolveNpcReference()
         {
