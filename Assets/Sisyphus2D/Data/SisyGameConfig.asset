@@ -76,6 +76,9 @@ MonoBehaviour:
   movingSpecialMinSpeed: 0.75
   movingSpecialMaxSpeed: 2.8
   movingSpecialTravelDistance: 2.6
+  phaseSpecialSolidSeconds: 3
+  phaseSpecialWarningSeconds: 1
+  phaseSpecialIntangibleSeconds: 1.5
   maxFalling: 12
   recycleWarningSeconds: 0.72
   fallingLifeMin: 8
