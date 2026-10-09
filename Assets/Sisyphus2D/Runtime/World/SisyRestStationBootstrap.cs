@@ -46,10 +46,16 @@ namespace Sisyphus2D
             SisyRestStation[] stations =
                 Object.FindObjectsByType<SisyRestStation>(FindObjectsSortMode.None);
 
+            float firstHeight =
+                session.config.firstRestMeters * session.config.unitsPerMeter;
+
             for (int i = 0; i < stations.Length; i++)
             {
                 SisyRestStation station = stations[i];
                 if (station == null) continue;
+
+                if (Mathf.Abs(station.transform.position.y - firstHeight) < 0.1f)
+                    station.stationIndex = 1;
 
                 if (station.stationIndex == 2 ||
                     Mathf.Abs(station.transform.position.y - targetHeight) < 0.1f)
