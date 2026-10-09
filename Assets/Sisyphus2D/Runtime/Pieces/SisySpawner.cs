@@ -95,12 +95,15 @@ namespace Sisyphus2D
                 SisySpecialPieceFactory.CreateBombAnchorTemplate(transform, config);
             FallingPiece movingAnchor =
                 SisySpecialPieceFactory.CreateMovingAnchorTemplate(transform, config);
+            FallingPiece phaseAnchor =
+                SisySpecialPieceFactory.CreatePhaseAnchorTemplate(transform, config);
 
             specialPieces = new[]
             {
                 new SisyPieceSpawnEntry(rotatingAnchor, 1f),
                 new SisyPieceSpawnEntry(bombAnchor, 1f),
-                new SisyPieceSpawnEntry(movingAnchor, 1f)
+                new SisyPieceSpawnEntry(movingAnchor, 1f),
+                new SisyPieceSpawnEntry(phaseAnchor, 1f)
             };
         }
 
