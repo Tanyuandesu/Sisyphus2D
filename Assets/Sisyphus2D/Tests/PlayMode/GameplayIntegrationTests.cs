@@ -203,6 +203,44 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [UnityTest] public IEnumerator PhaseAnchorCyclesCollisionOffAndBackOn()
+        {
+            var go = NewObject("Phase anchor");
+            var collider = go.AddComponent<BoxCollider2D>();
+            go.AddComponent<SpriteRenderer>();
+
+            var feature = go.AddComponent<SisyPhaseAnchorFeature>();
+            feature.solidSeconds = 3f;
+            feature.warningSeconds = 1f;
+            feature.intangibleSeconds = 1.5f;
+
+            var piece = go.AddComponent<FallingPiece>();
+            var owner = new TestOwner();
+            piece.Rent(owner, piece, 202, Vector2.zero, Vector2.one,
+                0f, Vector2.zero, 0f, 21f, 30f);
+            piece.Pin();
+
+            Assert.AreEqual(SisyPhaseAnchorFeature.PhaseState.Solid, feature.CurrentState);
+            Assert.IsTrue(collider.enabled);
+
+            piece.Tick(3.1f, -100f, 100f);
+            Assert.AreEqual(SisyPhaseAnchorFeature.PhaseState.Warning, feature.CurrentState);
+            Assert.IsTrue(collider.enabled);
+
+            piece.Tick(1.0f, -100f, 100f);
+            Assert.AreEqual(SisyPhaseAnchorFeature.PhaseState.Intangible, feature.CurrentState);
+            Assert.IsFalse(collider.enabled);
+
+            piece.Tick(1.5f, -100f, 100f);
+            Assert.AreEqual(SisyPhaseAnchorFeature.PhaseState.Solid, feature.CurrentState);
+            Assert.IsTrue(collider.enabled);
+
+            piece.ReturnToPool();
+            Assert.IsTrue(collider.enabled);
+
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator BombAnchorStartsOnPinAndDestroysNearbyPinnedPieces()
         {
             var owner = new TestOwner();
