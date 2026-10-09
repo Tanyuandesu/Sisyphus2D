@@ -16,8 +16,11 @@ namespace Sisyphus2D
         [Tooltip("Editor-generated test extent only. This is NOT a win condition.")]
         [Min(60f)] public float generatedWorldHeightMeters = 200f;
 
-        [Tooltip("Scene generation height. Runtime spawning uses the actual platform position.")]
+        [Tooltip("Scene generation height of the first rest station.")]
         [Min(1f)] public float firstRestMeters = 30f;
+
+        [Tooltip("Scene generation height of the second rest station.")]
+        [Min(1f)] public float secondRestMeters = 100f;
 
         [Tooltip("After the station has been visited, climbing this far above it starts the retirement countdown.")]
         [Min(0.5f)] public float restRetireDistanceMeters = 7f;
