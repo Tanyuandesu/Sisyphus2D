@@ -218,6 +218,37 @@ namespace Sisyphus2D.Tests
             }
         }
 
+        [Test] public void PhaseAnchorFactoryCreatesCyclingSpecialPiece()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            FallingPiece piece = null;
+            try
+            {
+                config.phaseSpecialSolidSeconds = 3f;
+                config.phaseSpecialWarningSeconds = 1f;
+                config.phaseSpecialIntangibleSeconds = 1.5f;
+
+                piece = SisySpecialPieceFactory.CreatePhaseAnchorTemplate(null, config);
+
+                Assert.IsNotNull(piece);
+                Assert.IsFalse(piece.gameObject.activeSelf);
+                Assert.AreEqual(SisyPieceRole.Special, piece.Role);
+                Assert.AreEqual(SisyPieceShape.Rectangle, piece.Shape);
+
+                var feature = piece.GetComponent<SisyPhaseAnchorFeature>();
+                Assert.IsNotNull(feature);
+                Assert.AreEqual(3f, feature.solidSeconds, 0.0001f);
+                Assert.AreEqual(1f, feature.warningSeconds, 0.0001f);
+                Assert.AreEqual(1.5f, feature.intangibleSeconds, 0.0001f);
+                Assert.AreEqual(SisyPhaseAnchorFeature.PhaseState.Solid, feature.CurrentState);
+            }
+            finally
+            {
+                if (piece != null) Object.DestroyImmediate(piece.gameObject);
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [Test] public void RotatingAnchorRollsSpeedOnlyWhenPinned()
         {
             var go = new GameObject("Rotating special roll test");
