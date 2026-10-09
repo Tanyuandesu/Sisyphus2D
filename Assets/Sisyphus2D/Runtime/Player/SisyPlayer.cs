@@ -17,6 +17,7 @@ namespace Sisyphus2D
         public float VerticalSpeed { get { return body != null ? body.linearVelocity.y : 0f; } }
         public bool FastFallActive { get; private set; }
         public bool SlowDescentActive { get; private set; }
+        public bool RestSnapBypassActive { get; private set; }
 
         private Rigidbody2D body;
         private BoxCollider2D hitbox;
@@ -90,7 +91,16 @@ namespace Sisyphus2D
             supportContactRemaining = Mathf.Max(0f, supportContactRemaining - dt);
             Grounded = HasJumpableSupport() || supportContactRemaining > 0f;
             if (Grounded)
+            {
                 slowDescentUsedSeconds = 0f;
+                RestSnapBypassActive = false;
+            }
+            else if (RestSnapBypassActive && body.linearVelocity.y <= 0f)
+            {
+                // Test launches bypass upward rest-floor snapping only until the apex.
+                // Descent can then land naturally on the target rest platform.
+                RestSnapBypassActive = false;
+            }
 
             coyoteRemaining = Grounded ? config.coyoteSeconds : Mathf.Max(0f, coyoteRemaining - dt);
             jumpBufferRemaining = Mathf.Max(0f, jumpBufferRemaining - dt);
@@ -216,6 +226,7 @@ namespace Sisyphus2D
 
             supportContactRemaining = 0f;
             slowDescentUsedSeconds = 0f;
+            RestSnapBypassActive = true;
             FastFallActive = false;
             SlowDescentActive = false;
             coyoteRemaining = 0f;
