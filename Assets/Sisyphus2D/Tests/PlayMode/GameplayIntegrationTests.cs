@@ -139,6 +139,70 @@ namespace Sisyphus2D.Tests
             Assert.IsFalse(follow.LookDownActive);
         }
 
+        [UnityTest] public IEnumerator TestPassthroughIgnoresOnlyFallingPieces()
+        {
+            var prefabObject = NewObject("Passthrough piece prefab");
+            prefabObject.AddComponent<BoxCollider2D>();
+            prefabObject.AddComponent<SpriteRenderer>();
+            var prefab = prefabObject.AddComponent<FallingPiece>();
+
+            var groundObject = NewObject("Passthrough ground");
+            var groundCollider = groundObject.AddComponent<BoxCollider2D>();
+            groundObject.AddComponent<SisyGround>();
+
+            var camera = NewObject("Passthrough camera").AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.transform.position = new Vector3(0f, 10f, -10f);
+
+            var spawnerObject = NewObject("Passthrough spawner");
+            spawnerObject.SetActive(false);
+            var spawner = spawnerObject.AddComponent<SisySpawner>();
+            spawner.session = session;
+            spawner.player = player;
+            spawner.gameCamera = camera;
+            spawner.piecePrefab = prefab;
+            session.spawner = spawner;
+            spawnerObject.SetActive(true);
+
+            spawner.SpawnOne();
+            yield return null;
+
+            FallingPiece spawned = null;
+            foreach (var candidate in spawnerObject.GetComponentsInChildren<FallingPiece>())
+            {
+                if (candidate != null && candidate.IsActive)
+                {
+                    spawned = candidate;
+                    break;
+                }
+            }
+
+            Assert.IsNotNull(spawned);
+            Assert.IsNotNull(spawned.Hitbox);
+
+            spawner.SetTestPiecePassthrough(player.Hitbox, true);
+            Assert.IsTrue(Physics2D.GetIgnoreCollision(player.Hitbox, spawned.Hitbox));
+            Assert.IsFalse(Physics2D.GetIgnoreCollision(player.Hitbox, groundCollider));
+
+            spawner.SpawnOne();
+            yield return null;
+
+            foreach (var candidate in spawnerObject.GetComponentsInChildren<FallingPiece>())
+            {
+                if (candidate != null && candidate.IsActive)
+                    Assert.IsTrue(Physics2D.GetIgnoreCollision(player.Hitbox, candidate.Hitbox));
+            }
+
+            spawner.SetTestPiecePassthrough(player.Hitbox, false);
+            foreach (var candidate in spawnerObject.GetComponentsInChildren<FallingPiece>())
+            {
+                if (candidate != null && candidate.IsActive)
+                    Assert.IsFalse(Physics2D.GetIgnoreCollision(player.Hitbox, candidate.Hitbox));
+            }
+
+            Assert.IsFalse(Physics2D.GetIgnoreCollision(player.Hitbox, groundCollider));
+        }
+
         [UnityTest] public IEnumerator HeightTargetedLaunchUsesRiseAcceleration()
         {
             session.config.unitsPerMeter = 1f;
