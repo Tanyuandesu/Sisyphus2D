@@ -53,16 +53,79 @@ namespace Sisyphus2D
         private int nextId;
 
         private SisyGameSession observedSession;
+        private SisyRestStation[] restStations;
 
         void Start()
         {
             SubscribeStats();
             if (worldGround == null) worldGround = SisyWorldGeometry.FindGround();
-            if (restStation == null)
-                restStation = FindFirstObjectByType<SisyRestStation>();
+            RefreshRestStations();
 
             EnsurePrototypeFunctionalSource();
             EnsurePrototypeSpecialSource();
+        }
+
+        private void RefreshRestStations()
+        {
+            restStations = FindObjectsByType<SisyRestStation>(FindObjectsSortMode.None);
+
+            if (restStation == null && restStations != null && restStations.Length > 0)
+            {
+                SisyRestStation first = null;
+                for (int i = 0; i < restStations.Length; i++)
+                {
+                    SisyRestStation candidate = restStations[i];
+                    if (candidate == null) continue;
+                    if (first == null ||
+                        candidate.transform.position.y < first.transform.position.y)
+                        first = candidate;
+                }
+                restStation = first;
+            }
+        }
+
+        private SisyRestStation FindRelevantRestStation()
+        {
+            if (player == null)
+                return restStation;
+
+            if (restStations == null || restStations.Length == 0)
+                RefreshRestStations();
+
+            SisyRestStation best = null;
+            float bestTop = float.PositiveInfinity;
+            float playerY = player.transform.position.y;
+
+            if (restStations != null)
+            {
+                for (int i = 0; i < restStations.Length; i++)
+                {
+                    SisyRestStation candidate = restStations[i];
+                    if (candidate == null || candidate.IsRetired ||
+                        candidate.supportCollider == null ||
+                        !candidate.supportCollider.enabled)
+                        continue;
+
+                    float top = candidate.supportCollider.bounds.max.y;
+                    if (playerY >= top - 0.05f)
+                        continue;
+
+                    if (top < bestTop)
+                    {
+                        best = candidate;
+                        bestTop = top;
+                    }
+                }
+            }
+
+            if (best == null && restStation != null && !restStation.IsRetired &&
+                restStation.supportCollider != null && restStation.supportCollider.enabled &&
+                playerY < restStation.supportCollider.bounds.max.y - 0.05f)
+            {
+                best = restStation;
+            }
+
+            return best;
         }
 
         private void EnsurePrototypeFunctionalSource()
@@ -182,9 +245,7 @@ namespace Sisyphus2D
             float unitsPerMeter = Mathf.Max(0.01f, session.config.unitsPerMeter);
             float playerHeightMeters = Mathf.Max(0f,
                 (player.transform.position.y - groundTop) / unitsPerMeter);
-            float firstRestHeightMeters = restStation != null
-                ? Mathf.Max(0f, (restStation.transform.position.y - groundTop) / unitsPerMeter)
-                : session.config.firstRestMeters;
+            float firstRestHeightMeters = session.config.firstRestMeters;
 
             SisyPieceRole selectedRole = SisySpawnRules.SelectRole(
                 session.config,
@@ -215,11 +276,22 @@ namespace Sisyphus2D
             SisyDifficulty difficulty = session.Difficulty;
             float size = Random.Range(difficulty.boxSizeMin, difficulty.boxSizeMax);
 
-            float platformBottom = restStation != null
-                ? restStation.PlatformBottom : session.FirstRestWorldHeight - 0.325f;
-            Vector2 spawnPosition = SisySpawnRules.Position(session.config, selectedPrefab, size,
-                player.transform.position.x, gameCamera, session.FirstRestReached &&
-                    (restStation == null || !restStation.NeedsRainBelow(player)), platformBottom, worldGround);
+            SisyRestStation relevantRest = FindRelevantRestStation();
+            float platformBottom = relevantRest != null
+                ? relevantRest.PlatformBottom
+                : session.FirstRestWorldHeight - 0.325f;
+            bool canSpawnAboveRest =
+                relevantRest == null || !relevantRest.NeedsRainBelow(player);
+
+            Vector2 spawnPosition = SisySpawnRules.Position(
+                session.config,
+                selectedPrefab,
+                size,
+                player.transform.position.x,
+                gameCamera,
+                canSpawnAboveRest,
+                platformBottom,
+                worldGround);
             float degrees = Random.Range(-16f, 16f);
             FallingPiece piece = pool.Rent(selectedPrefab, spawnPosition, degrees, transform);
 
