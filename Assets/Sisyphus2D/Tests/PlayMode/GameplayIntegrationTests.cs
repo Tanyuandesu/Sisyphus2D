@@ -448,6 +448,69 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [UnityTest] public IEnumerator CorruptAnchorInfectsNearestPinnedPieceAndLeavesNewAngle()
+        {
+            var owner = new TestOwner();
+
+            FallingPiece MakePiece(string name, Vector2 position, bool pinned, bool corrupt)
+            {
+                var go = NewObject(name);
+                go.transform.position = position;
+                go.AddComponent<BoxCollider2D>();
+                go.AddComponent<SpriteRenderer>();
+
+                if (corrupt)
+                {
+                    var feature = go.AddComponent<SisyCorruptAnchorFeature>();
+                    feature.radius = 4.5f;
+                    feature.pulseIntervalSeconds = 1f;
+                    feature.corruptionDurationSeconds = 2f;
+                    feature.corruptionDegreesPerSecond = 90f;
+                }
+
+                var piece = go.AddComponent<FallingPiece>();
+                piece.Rent(owner, piece, Random.Range(1, 100000), position, Vector2.one,
+                    0f, Vector2.zero, 0f, 21f, 30f);
+
+                if (pinned)
+                    piece.Pin();
+
+                return piece;
+            }
+
+            var corrupt = MakePiece("Corrupt anchor", Vector2.zero, true, true);
+            var feature = corrupt.GetComponent<SisyCorruptAnchorFeature>();
+            var nearestPinned = MakePiece("Nearest pinned", new Vector2(1.5f, 0f), true, false);
+            var fartherPinned = MakePiece("Farther pinned", new Vector2(3f, 0f), true, false);
+            var nearbyFalling = MakePiece("Nearby falling", new Vector2(1f, 0f), false, false);
+
+            Physics2D.SyncTransforms();
+
+            corrupt.Tick(1.01f, -100f, 100f);
+
+            Assert.AreEqual(1, feature.LastPulseCorruptedCount);
+            Assert.IsTrue(nearestPinned.IsCorrupted);
+            Assert.IsFalse(fartherPinned.IsCorrupted);
+            Assert.IsFalse(nearbyFalling.IsCorrupted);
+
+            float startRotation = nearestPinned.GetComponent<Rigidbody2D>().rotation;
+            nearestPinned.Tick(1f, -100f, 100f);
+            float duringRotation = nearestPinned.GetComponent<Rigidbody2D>().rotation;
+            Assert.AreNotEqual(startRotation, duringRotation);
+
+            nearestPinned.Tick(1.1f, -100f, 100f);
+            Assert.IsFalse(nearestPinned.IsCorrupted);
+
+            float finalRotation = nearestPinned.GetComponent<Rigidbody2D>().rotation;
+            nearestPinned.Tick(0.5f, -100f, 100f);
+            Assert.AreEqual(
+                finalRotation,
+                nearestPinned.GetComponent<Rigidbody2D>().rotation,
+                0.0001f);
+
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator PhaseAnchorCyclesCollisionOffAndBackOn()
         {
             var go = NewObject("Phase anchor");
