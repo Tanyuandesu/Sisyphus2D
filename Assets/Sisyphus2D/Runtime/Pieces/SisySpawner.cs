@@ -74,9 +74,10 @@ namespace Sisyphus2D
             EnsurePrototypeSpecialSource();
         }
 
-        private void RefreshRestStations()
+        public void RefreshRestStations()
         {
             restStations = FindObjectsByType<SisyRestStation>(FindObjectsSortMode.None);
+            restStation = null;
 
             if (restStation == null && restStations != null && restStations.Length > 0)
             {
@@ -311,12 +312,20 @@ namespace Sisyphus2D
                 (player.transform.position.y - groundTop) / unitsPerMeter);
             float firstRestHeightMeters = session.config.firstRestMeters;
 
-            SisyPieceRole selectedRole = SisySpawnRules.SelectRole(
-                session.config,
-                playerHeightMeters,
-                firstRestHeightMeters,
-                SisySpawnRules.HasSource(functionalPieces, playerHeightMeters),
-                SisySpawnRules.HasSource(specialPieces, playerHeightMeters));
+            bool hasFunctional =
+                SisySpawnRules.HasSource(functionalPieces, playerHeightMeters);
+            bool hasSpecial =
+                SisySpawnRules.HasSource(specialPieces, playerHeightMeters);
+
+            SisyPieceRole selectedRole = session.IsChallenge
+                ? SisyChallengeRules.SelectRole(
+                    session.config, playerHeightMeters, hasFunctional, hasSpecial)
+                : SisySpawnRules.SelectRole(
+                    session.config,
+                    playerHeightMeters,
+                    firstRestHeightMeters,
+                    hasFunctional,
+                    hasSpecial);
 
             FallingPiece selectedPrefab;
             switch (selectedRole)
