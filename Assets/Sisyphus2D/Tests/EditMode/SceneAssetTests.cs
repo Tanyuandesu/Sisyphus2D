@@ -432,6 +432,39 @@ namespace Sisyphus2D.Tests
             }
         }
 
+        [Test] public void CorruptAnchorFactoryCreatesLateGameStructureAttacker()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            FallingPiece piece = null;
+            try
+            {
+                config.corruptSpecialRadius = 4.5f;
+                config.corruptSpecialPulseIntervalSeconds = 2.5f;
+                config.corruptSpecialDurationSeconds = 4f;
+                config.corruptSpecialDegreesPerSecond = 75f;
+
+                piece = SisySpecialPieceFactory.CreateCorruptAnchorTemplate(null, config);
+
+                Assert.IsNotNull(piece);
+                Assert.IsFalse(piece.gameObject.activeSelf);
+                Assert.AreEqual(SisyPieceRole.Special, piece.Role);
+                Assert.AreEqual(SisyPieceShape.Trapezoid, piece.Shape);
+
+                var feature = piece.GetComponent<SisyCorruptAnchorFeature>();
+                Assert.IsNotNull(feature);
+                Assert.AreEqual(4.5f, feature.radius, 0.0001f);
+                Assert.AreEqual(2.5f, feature.pulseIntervalSeconds, 0.0001f);
+                Assert.AreEqual(4f, feature.corruptionDurationSeconds, 0.0001f);
+                Assert.AreEqual(75f, feature.corruptionDegreesPerSecond, 0.0001f);
+                Assert.AreEqual(0f, feature.PulseRemaining, 0.0001f);
+            }
+            finally
+            {
+                if (piece != null) Object.DestroyImmediate(piece.gameObject);
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [Test] public void RotatingAnchorRollsSpeedOnlyWhenPinned()
         {
             var go = new GameObject("Rotating special roll test");
