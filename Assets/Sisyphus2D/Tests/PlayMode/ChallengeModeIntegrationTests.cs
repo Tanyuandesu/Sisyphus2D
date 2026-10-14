@@ -1,0 +1,114 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Sisyphus2D.Tests
+{
+    public sealed class ChallengeModeIntegrationTests
+    {
+        [UnityTest]
+        public IEnumerator StartHardModeReplacesTestRestStopsAndEndsAt300m()
+        {
+            Time.timeScale = 1f;
+            GameObject environment = null;
+            GameObject services = null;
+            GameObject actor = null;
+            SisyGameConfig config = null;
+
+            try
+            {
+                config = ScriptableObject.CreateInstance<SisyGameConfig>();
+                environment = new GameObject("WORLD / challenge integration");
+                services = new GameObject("Hard session");
+                services.SetActive(false);
+
+                var session = services.AddComponent<SisyGameSession>();
+                session.config = config;
+                var input = services.AddComponent<SisyInput>();
+                input.enabled = false;
+                session.input = input;
+
+                actor = new GameObject("Hard test player");
+                actor.SetActive(false);
+                actor.AddComponent<SpriteRenderer>();
+                var player = actor.AddComponent<SisyPlayer>();
+                player.session = session;
+                player.input = input;
+                session.player = player;
+
+                GameObject oldStation = new GameObject("Old 30m station");
+                oldStation.transform.SetParent(environment.transform, false);
+                oldStation.AddComponent<SisyRestStation>();
+
+                foreach (string side in new[] { "Left limit", "Right limit" })
+                {
+                    GameObject wall = new GameObject(side);
+                    wall.transform.SetParent(environment.transform, false);
+                    wall.transform.position =
+                        new Vector3(side == "Left limit" ? -18.4f : 18.4f,
+                            116.75f, 0f);
+                    wall.transform.localScale = new Vector3(0.8f, 236.5f, 1f);
+                    wall.AddComponent<BoxCollider2D>();
+                }
+
+                services.SetActive(true);
+                actor.SetActive(true);
+                player.GetComponent<Rigidbody2D>().simulated = false;
+
+                Assert.AreEqual(SisyRoundState.ChoosingMode, session.State);
+                Assert.IsFalse(session.IsPlaying);
+                Assert.AreEqual(0f, Time.timeScale);
+
+                session.StartMode(SisyGameMode.Challenge);
+
+                Assert.IsTrue(session.IsChallenge);
+                Assert.IsTrue(session.IsHard);
+                Assert.IsTrue(session.IsPlaying);
+                Assert.AreEqual(1f, Time.timeScale);
+                Assert.IsFalse(oldStation.activeSelf);
+
+                SisyRestStation[] stations =
+                    Object.FindObjectsByType<SisyRestStation>(FindObjectsSortMode.None);
+                Assert.AreEqual(5, stations.Length);
+
+                for (int i = 0; i < stations.Length; i++)
+                {
+                    int meters = Mathf.RoundToInt(
+                        stations[i].transform.position.y /
+                        config.unitsPerMeter);
+                    Assert.GreaterOrEqual(meters, 50);
+                    Assert.LessOrEqual(meters, 250);
+                    Assert.AreEqual(0, meters % 50);
+                }
+
+                for (int i = 0; i < environment.transform.childCount; i++)
+                {
+                    Transform child = environment.transform.GetChild(i);
+                    if (child.name != "Left limit" && child.name != "Right limit")
+                        continue;
+                    Assert.Greater(
+                        child.GetComponent<BoxCollider2D>().bounds.max.y,
+                        config.challengeGoalMeters * config.unitsPerMeter);
+                }
+
+                player.transform.position = new Vector3(
+                    0f, config.challengeGoalMeters * config.unitsPerMeter + 1f, 0f);
+                yield return null;
+                yield return null;
+
+                Assert.IsTrue(session.IsCompleted);
+                Assert.AreEqual(SisyRoundState.Completed, session.State);
+                Assert.AreEqual(0f, Time.timeScale);
+            }
+            finally
+            {
+                Time.timeScale = 1f;
+                if (actor != null) Object.Destroy(actor);
+                if (services != null) Object.Destroy(services);
+                if (environment != null) Object.Destroy(environment);
+                if (config != null) Object.Destroy(config);
+            }
+        }
+    }
+}
