@@ -166,6 +166,8 @@ namespace Sisyphus2D
                 SisySpecialPieceFactory.CreatePhaseAnchorTemplate(transform, config);
             FallingPiece magnetAnchor =
                 SisySpecialPieceFactory.CreateMagnetAnchorTemplate(transform, config);
+            FallingPiece repulsorAnchor =
+                SisySpecialPieceFactory.CreateRepulsorAnchorTemplate(transform, config);
 
             specialPieces = new[]
             {
@@ -173,7 +175,8 @@ namespace Sisyphus2D
                 new SisyPieceSpawnEntry(bombAnchor, 1f),
                 new SisyPieceSpawnEntry(movingAnchor, 1f),
                 new SisyPieceSpawnEntry(phaseAnchor, 1f),
-                new SisyPieceSpawnEntry(magnetAnchor, 1f)
+                new SisyPieceSpawnEntry(magnetAnchor, 1f),
+                new SisyPieceSpawnEntry(repulsorAnchor, 1f)
             };
         }
 
