@@ -134,7 +134,7 @@ namespace Sisyphus2D
                 spawner.SpawnBurst(3);
 
             bool breakPiece = input.TakeBreak();
-            if (!IsChallenge && breakPiece && player != null && spawner != null)
+            if (breakPiece && player != null && spawner != null)
                 spawner.BreakNearest(player);
 
             ElapsedSeconds += Time.deltaTime;
