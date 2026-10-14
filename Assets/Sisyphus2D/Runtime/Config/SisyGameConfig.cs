@@ -147,6 +147,15 @@ namespace Sisyphus2D
         [Tooltip("Acceleration applied toward a pinned Magnet Anchor to nearby falling pieces.")]
         [Min(0.1f)] public float magnetSpecialAcceleration = 7f;
 
+        [Tooltip("World-space pulse radius of a pinned Repulsor Anchor.")]
+        [Min(0.1f)] public float repulsorSpecialRadius = 5f;
+
+        [Tooltip("Seconds between Repulsor Anchor pulses.")]
+        [Min(0.1f)] public float repulsorSpecialPulseIntervalSeconds = 1.2f;
+
+        [Tooltip("Velocity impulse applied away from a Repulsor Anchor to nearby falling pieces.")]
+        [Min(0.1f)] public float repulsorSpecialImpulse = 4.5f;
+
         [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
         [Range(0f, 3f)] public float recycleWarningSeconds = 0.72f;
