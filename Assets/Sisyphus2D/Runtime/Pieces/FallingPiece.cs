@@ -13,6 +13,8 @@ namespace Sisyphus2D
         public float Lifetime { get; private set; }
         public float TimeAlive { get; private set; }
         public float WarningRemaining { get; private set; }
+        public bool IsCorrupted { get { return CorruptionRemaining > 0f; } }
+        public float CorruptionRemaining { get; private set; }
         public Collider2D Hitbox { get; private set; }
         public SisyPieceShape Shape { get { return shape; } }
         public SisyPieceRole Role { get { return role; } }
@@ -30,6 +32,8 @@ namespace Sisyphus2D
 
         private ISisyPieceOwner owner;
         private SisyPieceFeature[] features;
+        private float corruptionDegreesPerSecond;
+        private float corruptionDirection = 1f;
 
         protected virtual void Awake()
         {
@@ -71,6 +75,9 @@ namespace Sisyphus2D
             IsPinned = false;
             TimeAlive = 0f;
             WarningRemaining = 0f;
+            CorruptionRemaining = 0f;
+            corruptionDegreesPerSecond = 0f;
+            corruptionDirection = 1f;
             Lifetime = lifetime;
 
             // Prepare the whole pose while inactive so pooled pieces never flash at the prefab origin.
@@ -175,6 +182,21 @@ namespace Sisyphus2D
             Hitbox.enabled = enabled;
         }
 
+        public bool ApplyTemporaryCorruption(
+            float durationSeconds,
+            float degreesPerSecond)
+        {
+            if (!IsActive || !IsPinned || IsCorrupted)
+                return false;
+
+            CorruptionRemaining = Mathf.Max(0.1f, durationSeconds);
+            corruptionDegreesPerSecond = Mathf.Max(1f, degreesPerSecond);
+
+            int parity = SpawnId + Mathf.FloorToInt(TimeAlive * 10f);
+            corruptionDirection = (parity & 1) == 0 ? -1f : 1f;
+            return true;
+        }
+
         public void BeginWarning(float seconds)
         {
             if (IsPinned && WarningRemaining <= 0f)
@@ -195,6 +217,25 @@ namespace Sisyphus2D
 
             if (IsPinned)
             {
+                if (CorruptionRemaining > 0f && dt > 0f)
+                {
+                    float step = Mathf.Min(dt, CorruptionRemaining);
+                    RotatePinned(
+                        corruptionDirection *
+                        corruptionDegreesPerSecond *
+                        step);
+
+                    CorruptionRemaining = Mathf.Max(
+                        0f,
+                        CorruptionRemaining - dt);
+
+                    if (CorruptionRemaining <= 0f)
+                    {
+                        corruptionDegreesPerSecond = 0f;
+                        corruptionDirection = 1f;
+                    }
+                }
+
                 if (WarningRemaining > 0f)
                 {
                     WarningRemaining -= dt;
@@ -238,6 +279,9 @@ namespace Sisyphus2D
             IsActive = false;
             IsPinned = false;
             WarningRemaining = 0f;
+            CorruptionRemaining = 0f;
+            corruptionDegreesPerSecond = 0f;
+            corruptionDirection = 1f;
             if (Hitbox != null) Hitbox.enabled = true;
             Body.simulated = false;
             Body.linearVelocity = Vector2.zero;
