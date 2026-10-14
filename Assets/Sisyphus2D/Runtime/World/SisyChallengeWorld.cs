@@ -26,18 +26,15 @@ namespace Sisyphus2D
                 testStations[i].gameObject.SetActive(false);
             }
 
-            // The 120m launch pad and opening free upgrade exist for testing,
-            // but would let players skip most of the finite challenge.
+            // The 120m test launch pad bypasses the challenge.
+            // The one-shot opening ability NPC is legitimate progression and
+            // must remain available in both Test and Challenge modes.
             SisyTestLaunchPad[] pads =
                 Object.FindObjectsByType<SisyTestLaunchPad>(FindObjectsSortMode.None);
             for (int i = 0; i < pads.Length; i++)
                 pads[i].gameObject.SetActive(false);
 
-            SisyNpc[] npcs =
-                Object.FindObjectsByType<SisyNpc>(FindObjectsSortMode.None);
-            for (int i = 0; i < npcs.Length; i++)
-                if (npcs[i].gameObject.name.StartsWith("NPC 00"))
-                    npcs[i].gameObject.SetActive(false);
+            EnsureOpeningNpc(session);
 
             for (int i = 1; i <= SisyChallengeRules.RestStationCount(config); i++)
             {
@@ -52,6 +49,29 @@ namespace Sisyphus2D
 
             if (session.spawner != null)
                 session.spawner.RefreshRestStations();
+        }
+
+        private static void EnsureOpeningNpc(SisyGameSession session)
+        {
+            // Existing authored scene NPC takes priority. This fallback also
+            // supports old scenes that were saved before the opening NPC existed.
+            SisyNpc[] existing =
+                Object.FindObjectsByType<SisyNpc>(
+                    FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < existing.Length; i++)
+            {
+                SisyNpc npc = existing[i];
+                if (npc == null || npc.session != session ||
+                    npc.NpcId != "start_guide")
+                    continue;
+
+                npc.player = session.player;
+                npc.gameObject.SetActive(true);
+                return;
+            }
+
+            SisyNpcFactory.CreateOpeningNpc(
+                session.transform.parent, session, session.player);
         }
 
         private static Transform FindWorldRoot()
