@@ -156,6 +156,24 @@ namespace Sisyphus2D
         [Tooltip("Velocity impulse applied away from a Repulsor Anchor to nearby falling pieces.")]
         [Min(0.1f)] public float repulsorSpecialImpulse = 4.5f;
 
+        [Tooltip("Minimum player height at which autonomous Jester Bombs may enter the Special pool.")]
+        [Min(1f)] public float jesterSpecialMinHeightMeters = 400f;
+
+        [Tooltip("Shortest autonomous Jester Bomb fuse rolled when it spawns.")]
+        [Min(0.1f)] public float jesterSpecialMinFuseSeconds = 5f;
+
+        [Tooltip("Longest autonomous Jester Bomb fuse rolled when it spawns.")]
+        [Min(0.1f)] public float jesterSpecialMaxFuseSeconds = 12f;
+
+        [Tooltip("Final flashing warning window before a Jester Bomb detonates.")]
+        [Min(0.05f)] public float jesterSpecialWarningSeconds = 0.8f;
+
+        [Tooltip("World-space blast radius of a Jester Bomb.")]
+        [Min(0.1f)] public float jesterSpecialExplosionRadius = 3.2f;
+
+        [Tooltip("Velocity kick applied to the player when caught in a Jester Bomb blast.")]
+        [Min(0f)] public float jesterSpecialPlayerKnockbackSpeed = 12f;
+
         [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
         [Range(0f, 3f)] public float recycleWarningSeconds = 0.72f;
