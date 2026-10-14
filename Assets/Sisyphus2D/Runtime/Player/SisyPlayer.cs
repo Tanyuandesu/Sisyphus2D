@@ -19,6 +19,7 @@ namespace Sisyphus2D
         public bool SlowDescentActive { get; private set; }
         public bool RestSnapBypassActive { get; private set; }
         public bool TestPiecePassthroughActive { get; private set; }
+        public float ExternalHorizontalControlLockRemaining { get; private set; }
 
         private Rigidbody2D body;
         private BoxCollider2D hitbox;
@@ -90,6 +91,9 @@ namespace Sisyphus2D
             float dt = Time.fixedDeltaTime;
 
             UpdateTestPiecePassthrough(input.TestPiecePassthroughHeld);
+            ExternalHorizontalControlLockRemaining = Mathf.Max(
+                0f,
+                ExternalHorizontalControlLockRemaining - dt);
 
             supportContactRemaining = Mathf.Max(0f, supportContactRemaining - dt);
             Grounded = HasJumpableSupport() || supportContactRemaining > 0f;
@@ -110,30 +114,33 @@ namespace Sisyphus2D
 
             Vector2 v = body.linearVelocity;
 
-            if (Grounded)
+            if (ExternalHorizontalControlLockRemaining <= 0f)
             {
-                // Ground movement is deliberately symmetric and immediate.
-                // A and D always produce the same absolute run speed, including direction reversals.
-                if (Mathf.Abs(input.Horizontal) > 0.01f)
+                if (Grounded)
                 {
-                    v.x = input.Horizontal * stats.RunSpeed;
+                    // Ground movement is deliberately symmetric and immediate.
+                    // A and D always produce the same absolute run speed, including direction reversals.
+                    if (Mathf.Abs(input.Horizontal) > 0.01f)
+                    {
+                        v.x = input.Horizontal * stats.RunSpeed;
+                    }
+                    else
+                    {
+                        v.x = Mathf.MoveTowards(v.x, 0f, dt * 95f);
+                    }
                 }
                 else
                 {
-                    v.x = Mathf.MoveTowards(v.x, 0f, dt * 95f);
-                }
-            }
-            else
-            {
-                // Air movement keeps the softer acceleration model so Air Control remains meaningful.
-                float airAcceleration =
-                    (Mathf.Abs(input.Horizontal) > 0f ? 75f : 95f) *
-                    stats.AirControlMultiplier;
+                    // Air movement keeps the softer acceleration model so Air Control remains meaningful.
+                    float airAcceleration =
+                        (Mathf.Abs(input.Horizontal) > 0f ? 75f : 95f) *
+                        stats.AirControlMultiplier;
 
-                v.x = Mathf.MoveTowards(
-                    v.x,
-                    input.Horizontal * stats.RunSpeed,
-                    dt * airAcceleration);
+                    v.x = Mathf.MoveTowards(
+                        v.x,
+                        input.Horizontal * stats.RunSpeed,
+                        dt * airAcceleration);
+                }
             }
 
             if (jumpBufferRemaining > 0f && coyoteRemaining > 0f)
@@ -251,6 +258,40 @@ namespace Sisyphus2D
             coyoteRemaining = 0f;
             jumpBufferRemaining = 0f;
             Grounded = false;
+        }
+
+        public void PunchTowardWorldX(
+            float targetX,
+            float travelSeconds,
+            float upwardSpeed)
+        {
+            if (body == null)
+                return;
+
+            float deltaX = targetX - body.position.x;
+            if (Mathf.Abs(deltaX) < 0.01f)
+                return;
+
+            float travel = Mathf.Max(0.1f, travelSeconds);
+            float horizontalSpeed = Mathf.Clamp(
+                Mathf.Abs(deltaX) / travel,
+                12f,
+                32f);
+
+            Vector2 velocity = body.linearVelocity;
+            velocity.x = Mathf.Sign(deltaX) * horizontalSpeed;
+            velocity.y = Mathf.Max(velocity.y, Mathf.Max(0f, upwardSpeed));
+            body.linearVelocity = velocity;
+
+            ExternalHorizontalControlLockRemaining = travel;
+            supportContactRemaining = 0f;
+            slowDescentUsedSeconds = 0f;
+            FastFallActive = false;
+            SlowDescentActive = false;
+            coyoteRemaining = 0f;
+            jumpBufferRemaining = 0f;
+            Grounded = false;
+            ClearLandingJumpGate();
         }
 
         public void LaunchUpward(float speed)
