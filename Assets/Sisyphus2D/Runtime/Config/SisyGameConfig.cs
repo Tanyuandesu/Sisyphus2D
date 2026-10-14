@@ -34,6 +34,19 @@ namespace Sisyphus2D
         [Tooltip("How long the station stays steadily half-transparent before support disappears.")]
         [Min(0.1f)] public float restHalfTransparentSeconds = 1f;
 
+        [Header("Anti-cheese: side wall camping")]
+        [Tooltip("Distance inward from either side wall that counts as the wall-camping strip.")]
+        [Min(0.1f)] public float wallCheeseNearWallDistance = 2f;
+
+        [Tooltip("Continuous seconds inside one wall strip before the fist appears.")]
+        [Min(1f)] public float wallCheesePunishSeconds = 30f;
+
+        [Tooltip("Approximate uncontrolled travel time used to launch the player toward world center.")]
+        [Min(0.1f)] public float wallCheesePunchTravelSeconds = 0.65f;
+
+        [Tooltip("Minimum upward velocity added to the anti-cheese punch.")]
+        [Min(0f)] public float wallCheesePunchUpwardSpeed = 4.5f;
+
         [Header("Player base stats")]
         [Min(0.5f)] public float runSpeed = 5.2f;
         [Min(1f)] public float baseJumpSpeed = 10.6f;
