@@ -48,6 +48,55 @@ namespace Sisyphus2D
             return piece;
         }
 
+        public static FallingPiece CreateCorruptAnchorTemplate(
+            Transform parent,
+            SisyGameConfig config = null)
+        {
+            GameObject root = new GameObject("RUNTIME TEMPLATE / Special_CorruptAnchor");
+            root.SetActive(false);
+            if (parent != null)
+                root.transform.SetParent(parent, false);
+
+            SpriteRenderer renderer = root.AddComponent<SpriteRenderer>();
+            renderer.sortingOrder = 7;
+
+            PolygonCollider2D collider = root.AddComponent<PolygonCollider2D>();
+            collider.points = new[]
+            {
+                new Vector2(-0.76f, -0.44f),
+                new Vector2(0.76f, -0.44f),
+                new Vector2(0.50f, 0.44f),
+                new Vector2(-0.50f, 0.44f)
+            };
+
+            Rigidbody2D body = root.AddComponent<Rigidbody2D>();
+            body.gravityScale = 2.14f;
+            body.mass = 0.82f;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+
+            SisyCorruptAnchorFeature feature = root.AddComponent<SisyCorruptAnchorFeature>();
+            feature.radius = config != null
+                ? config.corruptSpecialRadius
+                : 4.5f;
+            feature.pulseIntervalSeconds = config != null
+                ? config.corruptSpecialPulseIntervalSeconds
+                : 2.5f;
+            feature.corruptionDurationSeconds = config != null
+                ? config.corruptSpecialDurationSeconds
+                : 4f;
+            feature.corruptionDegreesPerSecond = config != null
+                ? config.corruptSpecialDegreesPerSecond
+                : 75f;
+
+            FallingPiece piece = root.AddComponent<FallingPiece>();
+            piece.shape = SisyPieceShape.Trapezoid;
+            piece.role = SisyPieceRole.Special;
+            piece.visual = renderer;
+
+            return piece;
+        }
+
         public static FallingPiece CreateJesterBombTemplate(
             Transform parent,
             SisyGameConfig config = null)
