@@ -175,10 +175,15 @@ namespace Sisyphus2D
                 SisySpecialPieceFactory.CreateRepulsorAnchorTemplate(transform, config);
             FallingPiece jesterBomb =
                 SisySpecialPieceFactory.CreateJesterBombTemplate(transform, config);
+            FallingPiece corruptAnchor =
+                SisySpecialPieceFactory.CreateCorruptAnchorTemplate(transform, config);
 
             float jesterMinHeight = config != null
                 ? config.jesterSpecialMinHeightMeters
                 : 400f;
+            float corruptMinHeight = config != null
+                ? config.corruptSpecialMinHeightMeters
+                : 500f;
 
             specialPieces = new[]
             {
@@ -188,7 +193,8 @@ namespace Sisyphus2D
                 new SisyPieceSpawnEntry(phaseAnchor, 1f),
                 new SisyPieceSpawnEntry(magnetAnchor, 1f),
                 new SisyPieceSpawnEntry(repulsorAnchor, 1f),
-                new SisyPieceSpawnEntry(jesterBomb, 1f, jesterMinHeight)
+                new SisyPieceSpawnEntry(jesterBomb, 1f, jesterMinHeight),
+                new SisyPieceSpawnEntry(corruptAnchor, 1f, corruptMinHeight)
             };
         }
 
