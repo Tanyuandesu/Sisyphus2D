@@ -43,7 +43,7 @@ namespace Sisyphus2D.Tests
             }
         }
 
-        [Test] public void NonNormalPieceChanceStartsAfterFirstRestAndRampsWithHeight()
+        [Test] public void NonNormalPieceChanceUsesLongSpecialRampAndHellCap()
         {
             var config = ScriptableObject.CreateInstance<SisyGameConfig>();
             try
@@ -51,21 +51,84 @@ namespace Sisyphus2D.Tests
                 config.nonNormalRampMeters = 90f;
                 config.maxFunctionalPieceChance = 0.15f;
                 config.maxSpecialPieceChance = 0.06f;
+                config.specialMainRampStartMeters = 70f;
+                config.specialHellStartMeters = 600f;
+                config.specialHellChance = 0.90f;
 
                 float functional;
                 float special;
 
-                SisySpawnRules.GetNonNormalChances(config, 29.9f, 30f, out functional, out special);
+                SisySpawnRules.GetNonNormalChances(
+                    config, 29.9f, 30f, out functional, out special);
                 Assert.AreEqual(0f, functional, 0.0001f);
                 Assert.AreEqual(0f, special, 0.0001f);
 
-                SisySpawnRules.GetNonNormalChances(config, 60f, 30f, out functional, out special);
+                // Early ramp: 30m -> 70m reaches 6%.
+                SisySpawnRules.GetNonNormalChances(
+                    config, 60f, 30f, out functional, out special);
                 Assert.AreEqual(0.05f, functional, 0.0001f);
-                Assert.AreEqual(0.02f, special, 0.0002f);
+                Assert.AreEqual(0.045f, special, 0.0001f);
 
-                SisySpawnRules.GetNonNormalChances(config, 120f, 30f, out functional, out special);
-                Assert.AreEqual(0.15f, functional, 0.0001f);
+                SisySpawnRules.GetNonNormalChances(
+                    config, 70f, 30f, out functional, out special);
+                Assert.AreEqual(0.0666667f, functional, 0.0002f);
                 Assert.AreEqual(0.06f, special, 0.0001f);
+
+                // Long linear ramp: 70m -> 600m reaches 90%.
+                SisySpawnRules.GetNonNormalChances(
+                    config, 120f, 30f, out functional, out special);
+                Assert.AreEqual(0.15f, functional, 0.0001f);
+                Assert.AreEqual(0.1392453f, special, 0.0002f);
+
+                SisySpawnRules.GetNonNormalChances(
+                    config, 600f, 30f, out functional, out special);
+                Assert.AreEqual(0.05f, functional, 0.0001f);
+                Assert.AreEqual(0.90f, special, 0.0001f);
+
+                // Hell mode remains capped through 600-700m and beyond.
+                SisySpawnRules.GetNonNormalChances(
+                    config, 700f, 30f, out functional, out special);
+                Assert.AreEqual(0.05f, functional, 0.0001f);
+                Assert.AreEqual(0.90f, special, 0.0001f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test] public void SpecialChanceRisesByEqualAmountEveryFiftyMeters()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            try
+            {
+                config.maxFunctionalPieceChance = 0.15f;
+                config.maxSpecialPieceChance = 0.06f;
+                config.specialMainRampStartMeters = 70f;
+                config.specialHellStartMeters = 600f;
+                config.specialHellChance = 0.90f;
+
+                float ignored;
+                float previous;
+                SisySpawnRules.GetNonNormalChances(
+                    config, 70f, 30f, out ignored, out previous);
+
+                float expectedStep = (0.90f - 0.06f) * (50f / (600f - 70f));
+
+                for (float height = 120f; height <= 570f; height += 50f)
+                {
+                    float current;
+                    SisySpawnRules.GetNonNormalChances(
+                        config, height, 30f, out ignored, out current);
+
+                    Assert.AreEqual(
+                        expectedStep,
+                        current - previous,
+                        0.0002f,
+                        "Special share should rise by the same amount every 50m.");
+
+                    previous = current;
+                }
             }
             finally
             {
