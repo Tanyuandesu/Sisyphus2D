@@ -94,6 +94,11 @@ MonoBehaviour:
   jesterSpecialWarningSeconds: 0.8
   jesterSpecialExplosionRadius: 3.2
   jesterSpecialPlayerKnockbackSpeed: 12
+  corruptSpecialMinHeightMeters: 500
+  corruptSpecialRadius: 4.5
+  corruptSpecialPulseIntervalSeconds: 2.5
+  corruptSpecialDurationSeconds: 4
+  corruptSpecialDegreesPerSecond: 75
   maxFalling: 12
   recycleWarningSeconds: 0.72
   fallingLifeMin: 8
