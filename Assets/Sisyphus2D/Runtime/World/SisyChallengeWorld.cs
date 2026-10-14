@@ -70,8 +70,10 @@ namespace Sisyphus2D
                 return;
             }
 
+            Transform parent = session.transform.parent != null
+                ? session.transform.parent : session.transform;
             SisyNpcFactory.CreateOpeningNpc(
-                session.transform.parent, session, session.player);
+                parent, session, session.player);
         }
 
         private static Transform FindWorldRoot()
