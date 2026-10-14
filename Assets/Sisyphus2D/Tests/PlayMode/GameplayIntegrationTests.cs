@@ -384,6 +384,70 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [UnityTest] public IEnumerator JesterBombFuseStartsOnSpawnAndDoesNotResetWhenPinned()
+        {
+            var owner = new TestOwner();
+
+            FallingPiece MakePiece(string name, Vector2 position, bool pinned, bool jester)
+            {
+                var go = NewObject(name);
+                go.transform.position = position;
+                go.AddComponent<CircleCollider2D>();
+                go.AddComponent<SpriteRenderer>();
+
+                if (jester)
+                {
+                    var feature = go.AddComponent<SisyJesterBombFeature>();
+                    feature.minFuseSeconds = 3f;
+                    feature.maxFuseSeconds = 3f;
+                    feature.warningSeconds = 0.8f;
+                    feature.explosionRadius = 3.2f;
+                    feature.playerKnockbackSpeed = 0f;
+                }
+
+                var piece = go.AddComponent<FallingPiece>();
+                piece.shape = SisyPieceShape.Circle;
+                piece.Rent(owner, piece, Random.Range(1, 100000), position, Vector2.one,
+                    0f, Vector2.zero, 0f, 21f, 30f);
+
+                if (pinned)
+                    piece.Pin();
+
+                return piece;
+            }
+
+            var jester = MakePiece("Jester bomb", Vector2.zero, false, true);
+            var feature = jester.GetComponent<SisyJesterBombFeature>();
+            var nearbyFalling = MakePiece("Nearby falling", new Vector2(1.2f, 0f), false, false);
+            var nearbyPinned = MakePiece("Nearby pinned", new Vector2(-1.2f, 0f), true, false);
+            var farFalling = MakePiece("Far falling", new Vector2(6f, 0f), false, false);
+
+            Physics2D.SyncTransforms();
+
+            Assert.AreEqual(3f, feature.RolledFuseSeconds, 0.0001f);
+            Assert.AreEqual(3f, feature.FuseRemaining, 0.0001f);
+
+            jester.Tick(1.2f, -100f, 100f);
+            float beforePin = feature.FuseRemaining;
+            Assert.That(beforePin, Is.EqualTo(1.8f).Within(0.0001f));
+
+            jester.Pin();
+            Assert.AreEqual(beforePin, feature.FuseRemaining, 0.0001f);
+
+            jester.Tick(0.8f, -100f, 100f);
+            Assert.That(feature.FuseRemaining, Is.EqualTo(1f).Within(0.0001f));
+            Assert.IsTrue(jester.IsActive);
+
+            jester.Tick(1.01f, -100f, 100f);
+
+            Assert.IsFalse(jester.IsActive);
+            Assert.IsFalse(nearbyFalling.IsActive);
+            Assert.IsFalse(nearbyPinned.IsActive);
+            Assert.IsTrue(farFalling.IsActive);
+
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator PhaseAnchorCyclesCollisionOffAndBackOn()
         {
             var go = NewObject("Phase anchor");
