@@ -85,6 +85,9 @@ MonoBehaviour:
   phaseSpecialIntangibleSeconds: 1.5
   magnetSpecialRadius: 5
   magnetSpecialAcceleration: 7
+  repulsorSpecialRadius: 5
+  repulsorSpecialPulseIntervalSeconds: 1.2
+  repulsorSpecialImpulse: 4.5
   maxFalling: 12
   recycleWarningSeconds: 0.72
   fallingLifeMin: 8
