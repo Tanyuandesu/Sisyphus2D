@@ -26,6 +26,7 @@ MonoBehaviour:
   challengeRestEveryMeters: 50
   challengeStartingEffectChance: 0.3
   challengeFinalEffectChance: 0.95
+  challengeSpecialUnlockMultiplier: 2
   wallCheeseNearWallDistance: 2
   wallCheesePunishSeconds: 30
   wallCheesePunchTravelSeconds: 0.65
