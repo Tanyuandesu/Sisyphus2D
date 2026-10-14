@@ -4,7 +4,8 @@ using UnityEngine.SceneManagement;
 
 namespace Sisyphus2D
 {
-    public enum SisyRoundState { Playing, Paused }
+    public enum SisyRoundState { ChoosingMode, Playing, Paused, Completed }
+    public enum SisyGameMode { Test, Challenge }
 
     // Coordinates run state and owns the current player ability progression.
     public sealed class SisyGameSession : MonoBehaviour
@@ -14,7 +15,11 @@ namespace Sisyphus2D
         public SisyPlayer player;
         public SisySpawner spawner;
 
-        public SisyRoundState State { get; private set; } = SisyRoundState.Playing;
+        public SisyRoundState State { get; private set; } = SisyRoundState.ChoosingMode;
+        public SisyGameMode Mode { get; private set; } = SisyGameMode.Test;
+        public bool IsChallenge { get { return Mode == SisyGameMode.Challenge; } }
+        public bool IsCompleted { get { return State == SisyRoundState.Completed; } }
+        public float GoalMeters { get { return IsChallenge && config != null ? config.challengeGoalMeters : 0f; } }
         public bool IsPlaying { get { return State == SisyRoundState.Playing; } }
         public bool IsHard { get; private set; }
         public bool IsResting { get; private set; }
@@ -42,7 +47,7 @@ namespace Sisyphus2D
         public SisyDifficulty Difficulty { get { return IsHard ? config.hard : config.easy; } }
         public float FirstRestWorldHeight
         {
-            get { return config != null ? config.firstRestMeters * config.unitsPerMeter : 0f; }
+            get { return config != null ? (IsChallenge ? config.challengeRestEveryMeters : config.firstRestMeters) * config.unitsPerMeter : 0f; }
         }
 
         // Compatibility/readability shortcuts for systems that only need one resolved runtime value.
@@ -53,7 +58,7 @@ namespace Sisyphus2D
 
         void Awake()
         {
-            Time.timeScale = 1f;
+            Time.timeScale = 0f;
 
             if (config == null)
             {
@@ -65,11 +70,39 @@ namespace Sisyphus2D
             progression.Initialize(config);
         }
 
+        public void StartMode(SisyGameMode mode)
+        {
+            if (State != SisyRoundState.ChoosingMode ||
+                (mode != SisyGameMode.Test && mode != SisyGameMode.Challenge))
+                return;
+
+            Mode = mode;
+            IsHard = IsChallenge;
+            if (IsChallenge)
+                SisyChallengeWorld.Configure(this);
+
+            State = SisyRoundState.Playing;
+            Time.timeScale = 1f;
+            if (input != null)
+                input.ClearActionEdges();
+        }
+
+        private void CompleteChallenge()
+        {
+            if (!IsChallenge || State != SisyRoundState.Playing)
+                return;
+
+            State = SisyRoundState.Completed;
+            Time.timeScale = 0f;
+            if (input != null)
+                input.ClearActionEdges();
+        }
+
         void Update()
         {
             if (input == null || config == null) return;
 
-            if (input.TakeReset())
+            if (input.TakeReset() && State != SisyRoundState.ChoosingMode)
             {
                 Restart();
                 return;
@@ -84,24 +117,32 @@ namespace Sisyphus2D
                 return;
             }
 
-            int mode = input.TakeDifficulty();
-            if (mode > 0)
-                IsHard = mode == 2;
+            int difficultyInput = input.TakeDifficulty();
+            if (!IsChallenge && difficultyInput > 0)
+                IsHard = difficultyInput == 2;
 
             int abilityPreset = input.TakeAbilityPreset();
-            if (abilityPreset > 0)
+            if (!IsChallenge && abilityPreset > 0)
                 SetAllAbilitiesDebugTier(abilityPreset - 1);
 
-            if (input.TakeRain() && !IsResting)
+            bool toggleRain = input.TakeRain();
+            if (!IsChallenge && toggleRain && !IsResting)
                 RainEnabled = !RainEnabled;
 
-            if (input.TakeBurst() && spawner != null && !IsResting)
+            bool burst = input.TakeBurst();
+            if (!IsChallenge && burst && spawner != null && !IsResting)
                 spawner.SpawnBurst(3);
 
-            if (input.TakeBreak() && player != null && spawner != null)
+            bool breakPiece = input.TakeBreak();
+            if (!IsChallenge && breakPiece && player != null && spawner != null)
                 spawner.BreakNearest(player);
 
             ElapsedSeconds += Time.deltaTime;
+
+            if (IsChallenge && player != null &&
+                player.BestHeight / Mathf.Max(0.01f, config.unitsPerMeter) >=
+                    config.challengeGoalMeters)
+                CompleteChallenge();
         }
 
         public void BeginRest()
@@ -154,7 +195,12 @@ namespace Sisyphus2D
 
         public void TogglePause()
         {
-            State = State == SisyRoundState.Paused ? SisyRoundState.Playing : SisyRoundState.Paused;
+            if (State == SisyRoundState.Playing)
+                State = SisyRoundState.Paused;
+            else if (State == SisyRoundState.Paused)
+                State = SisyRoundState.Playing;
+            else
+                return;
             Time.timeScale = State == SisyRoundState.Paused ? 0f : 1f;
         }
 
