@@ -36,6 +36,7 @@ namespace Sisyphus2D.Tests
             session.player = player;
             services.SetActive(true);
             actor.SetActive(true);
+            session.StartMode(SisyGameMode.Test);
             player.GetComponent<Rigidbody2D>().simulated = false;
             yield return null;
         }
