@@ -174,6 +174,21 @@ namespace Sisyphus2D
         [Tooltip("Velocity kick applied to the player when caught in a Jester Bomb blast.")]
         [Min(0f)] public float jesterSpecialPlayerKnockbackSpeed = 12f;
 
+        [Tooltip("Minimum player height at which Corrupt Anchors may enter the Special pool.")]
+        [Min(1f)] public float corruptSpecialMinHeightMeters = 500f;
+
+        [Tooltip("World-space infection radius of a pinned Corrupt Anchor.")]
+        [Min(0.1f)] public float corruptSpecialRadius = 4.5f;
+
+        [Tooltip("Seconds between Corrupt Anchor infection pulses.")]
+        [Min(0.1f)] public float corruptSpecialPulseIntervalSeconds = 2.5f;
+
+        [Tooltip("How long an infected pinned piece rotates before freezing at its new angle.")]
+        [Min(0.1f)] public float corruptSpecialDurationSeconds = 4f;
+
+        [Tooltip("Rotation speed applied to an infected pinned piece.")]
+        [Min(1f)] public float corruptSpecialDegreesPerSecond = 75f;
+
         [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
         [Range(0f, 3f)] public float recycleWarningSeconds = 0.72f;
