@@ -340,6 +340,37 @@ namespace Sisyphus2D.Tests
             }
         }
 
+        [Test] public void RepulsorAnchorFactoryCreatesPulseSpecialPiece()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            FallingPiece piece = null;
+            try
+            {
+                config.repulsorSpecialRadius = 5f;
+                config.repulsorSpecialPulseIntervalSeconds = 1.2f;
+                config.repulsorSpecialImpulse = 4.5f;
+
+                piece = SisySpecialPieceFactory.CreateRepulsorAnchorTemplate(null, config);
+
+                Assert.IsNotNull(piece);
+                Assert.IsFalse(piece.gameObject.activeSelf);
+                Assert.AreEqual(SisyPieceRole.Special, piece.Role);
+                Assert.AreEqual(SisyPieceShape.Square, piece.Shape);
+
+                var feature = piece.GetComponent<SisyRepulsorAnchorFeature>();
+                Assert.IsNotNull(feature);
+                Assert.AreEqual(5f, feature.radius, 0.0001f);
+                Assert.AreEqual(1.2f, feature.pulseIntervalSeconds, 0.0001f);
+                Assert.AreEqual(4.5f, feature.impulse, 0.0001f);
+                Assert.AreEqual(0f, feature.PulseRemaining, 0.0001f);
+            }
+            finally
+            {
+                if (piece != null) Object.DestroyImmediate(piece.gameObject);
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [Test] public void RotatingAnchorRollsSpeedOnlyWhenPinned()
         {
             var go = new GameObject("Rotating special roll test");
