@@ -90,7 +90,7 @@ namespace Sisyphus2D
             SisyPlayerRuntimeStats stats = session.PlayerStats;
             float dt = Time.fixedDeltaTime;
 
-            UpdateTestPiecePassthrough(input.TestPiecePassthroughHeld);
+            UpdateTestPiecePassthrough(!session.IsChallenge && input.TestPiecePassthroughHeld);
             ExternalHorizontalControlLockRemaining = Mathf.Max(
                 0f,
                 ExternalHorizontalControlLockRemaining - dt);
