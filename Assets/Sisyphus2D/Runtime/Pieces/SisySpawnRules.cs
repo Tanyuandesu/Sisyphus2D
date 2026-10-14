@@ -61,18 +61,58 @@ namespace Sisyphus2D
             if (config == null || playerHeightMeters <= firstRestHeightMeters)
                 return;
 
-            float ramp = Mathf.Max(1f, config.nonNormalRampMeters);
-            float progress = Mathf.Clamp01((playerHeightMeters - firstRestHeightMeters) / ramp);
-            functionalChance = Mathf.Clamp01(config.maxFunctionalPieceChance) * progress;
-            specialChance = Mathf.Clamp01(config.maxSpecialPieceChance) * progress;
+            // Functional pieces keep their original short ramp after the first rest.
+            float functionalRamp = Mathf.Max(1f, config.nonNormalRampMeters);
+            float functionalProgress = Mathf.Clamp01(
+                (playerHeightMeters - firstRestHeightMeters) / functionalRamp);
+            functionalChance =
+                Mathf.Clamp01(config.maxFunctionalPieceChance) * functionalProgress;
 
-            float total = functionalChance + specialChance;
-            if (total > 0.95f)
+            // Special pieces use a much longer difficulty curve:
+            // 30m -> 70m: 0% -> configured early share (currently 6%).
+            // 70m -> 600m: linear growth from early share -> hell-mode share.
+            // 600m+: fixed at the hell-mode share (currently 90%).
+            float mainRampStart = Mathf.Max(
+                firstRestHeightMeters + 0.01f,
+                config.specialMainRampStartMeters);
+            float hellStart = Mathf.Max(
+                mainRampStart + 0.01f,
+                config.specialHellStartMeters);
+
+            float earlySpecial = Mathf.Clamp01(config.maxSpecialPieceChance);
+            float hellSpecial = Mathf.Clamp(
+                config.specialHellChance,
+                earlySpecial,
+                0.95f);
+
+            if (playerHeightMeters <= mainRampStart)
             {
-                float scale = 0.95f / total;
-                functionalChance *= scale;
-                specialChance *= scale;
+                float earlyProgress = Mathf.InverseLerp(
+                    firstRestHeightMeters,
+                    mainRampStart,
+                    playerHeightMeters);
+                specialChance = Mathf.Lerp(0f, earlySpecial, earlyProgress);
             }
+            else
+            {
+                float highProgress = Mathf.InverseLerp(
+                    mainRampStart,
+                    hellStart,
+                    playerHeightMeters);
+                specialChance = Mathf.Lerp(
+                    earlySpecial,
+                    hellSpecial,
+                    highProgress);
+            }
+
+            // Preserve the requested Special share exactly. As hell mode approaches,
+            // Functional pieces are squeezed first, while a minimum 5% Normal share
+            // remains so the rain never becomes completely single-note.
+            const float maxCombinedNonNormal = 0.95f;
+            specialChance = Mathf.Min(specialChance, maxCombinedNonNormal);
+            functionalChance = Mathf.Min(
+                functionalChance,
+                Mathf.Max(0f, maxCombinedNonNormal - specialChance));
         }
 
         public static SisyPieceRole SelectRole(SisyGameConfig config, float playerHeightMeters,
