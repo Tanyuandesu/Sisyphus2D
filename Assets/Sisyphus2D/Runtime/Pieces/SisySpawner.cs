@@ -9,11 +9,16 @@ namespace Sisyphus2D
     {
         public FallingPiece prefab;
         [Min(0f)] public float weight = 1f;
+        [Min(0f)] public float minPlayerHeightMeters = 0f;
 
-        public SisyPieceSpawnEntry(FallingPiece piecePrefab, float spawnWeight)
+        public SisyPieceSpawnEntry(
+            FallingPiece piecePrefab,
+            float spawnWeight,
+            float minimumPlayerHeightMeters = 0f)
         {
             prefab = piecePrefab;
             weight = spawnWeight;
+            minPlayerHeightMeters = Mathf.Max(0f, minimumPlayerHeightMeters);
         }
     }
 
@@ -168,6 +173,12 @@ namespace Sisyphus2D
                 SisySpecialPieceFactory.CreateMagnetAnchorTemplate(transform, config);
             FallingPiece repulsorAnchor =
                 SisySpecialPieceFactory.CreateRepulsorAnchorTemplate(transform, config);
+            FallingPiece jesterBomb =
+                SisySpecialPieceFactory.CreateJesterBombTemplate(transform, config);
+
+            float jesterMinHeight = config != null
+                ? config.jesterSpecialMinHeightMeters
+                : 400f;
 
             specialPieces = new[]
             {
@@ -176,7 +187,8 @@ namespace Sisyphus2D
                 new SisyPieceSpawnEntry(movingAnchor, 1f),
                 new SisyPieceSpawnEntry(phaseAnchor, 1f),
                 new SisyPieceSpawnEntry(magnetAnchor, 1f),
-                new SisyPieceSpawnEntry(repulsorAnchor, 1f)
+                new SisyPieceSpawnEntry(repulsorAnchor, 1f),
+                new SisyPieceSpawnEntry(jesterBomb, 1f, jesterMinHeight)
             };
         }
 
@@ -297,17 +309,17 @@ namespace Sisyphus2D
                 session.config,
                 playerHeightMeters,
                 firstRestHeightMeters,
-                SisySpawnRules.HasSource(functionalPieces),
-                SisySpawnRules.HasSource(specialPieces));
+                SisySpawnRules.HasSource(functionalPieces, playerHeightMeters),
+                SisySpawnRules.HasSource(specialPieces, playerHeightMeters));
 
             FallingPiece selectedPrefab;
             switch (selectedRole)
             {
                 case SisyPieceRole.Functional:
-                    selectedPrefab = SisySpawnRules.Select(functionalPieces);
+                    selectedPrefab = SisySpawnRules.Select(functionalPieces, playerHeightMeters);
                     break;
                 case SisyPieceRole.Special:
-                    selectedPrefab = SisySpawnRules.Select(specialPieces);
+                    selectedPrefab = SisySpawnRules.Select(specialPieces, playerHeightMeters);
                     break;
                 case SisyPieceRole.Normal:
                 default:
