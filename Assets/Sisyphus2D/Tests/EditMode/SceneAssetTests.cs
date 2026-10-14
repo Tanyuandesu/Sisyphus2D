@@ -50,7 +50,7 @@ namespace Sisyphus2D.Tests
             {
                 config.nonNormalRampMeters = 90f;
                 config.maxFunctionalPieceChance = 0.15f;
-                config.maxSpecialPieceChance = 0.05f;
+                config.maxSpecialPieceChance = 0.06f;
 
                 float functional;
                 float special;
@@ -61,11 +61,11 @@ namespace Sisyphus2D.Tests
 
                 SisySpawnRules.GetNonNormalChances(config, 60f, 30f, out functional, out special);
                 Assert.AreEqual(0.05f, functional, 0.0001f);
-                Assert.AreEqual(0.0166667f, special, 0.0002f);
+                Assert.AreEqual(0.02f, special, 0.0002f);
 
                 SisySpawnRules.GetNonNormalChances(config, 120f, 30f, out functional, out special);
                 Assert.AreEqual(0.15f, functional, 0.0001f);
-                Assert.AreEqual(0.05f, special, 0.0001f);
+                Assert.AreEqual(0.06f, special, 0.0001f);
             }
             finally
             {
@@ -241,6 +241,34 @@ namespace Sisyphus2D.Tests
                 Assert.AreEqual(1f, feature.warningSeconds, 0.0001f);
                 Assert.AreEqual(1.5f, feature.intangibleSeconds, 0.0001f);
                 Assert.AreEqual(SisyPhaseAnchorFeature.PhaseState.Solid, feature.CurrentState);
+            }
+            finally
+            {
+                if (piece != null) Object.DestroyImmediate(piece.gameObject);
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test] public void MagnetAnchorFactoryCreatesAttractionSpecialPiece()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            FallingPiece piece = null;
+            try
+            {
+                config.magnetSpecialRadius = 5f;
+                config.magnetSpecialAcceleration = 7f;
+
+                piece = SisySpecialPieceFactory.CreateMagnetAnchorTemplate(null, config);
+
+                Assert.IsNotNull(piece);
+                Assert.IsFalse(piece.gameObject.activeSelf);
+                Assert.AreEqual(SisyPieceRole.Special, piece.Role);
+                Assert.AreEqual(SisyPieceShape.Circle, piece.Shape);
+
+                var feature = piece.GetComponent<SisyMagnetAnchorFeature>();
+                Assert.IsNotNull(feature);
+                Assert.AreEqual(5f, feature.radius, 0.0001f);
+                Assert.AreEqual(7f, feature.acceleration, 0.0001f);
             }
             finally
             {
