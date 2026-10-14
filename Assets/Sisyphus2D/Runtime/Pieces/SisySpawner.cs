@@ -312,10 +312,17 @@ namespace Sisyphus2D
                 (player.transform.position.y - groundTop) / unitsPerMeter);
             float firstRestHeightMeters = session.config.firstRestMeters;
 
+            // Keep late Special templates available within the finite 300m route.
+            // The endless test mode continues to use its original 400m/500m gates.
+            float specialEligibilityHeight = session.IsChallenge
+                ? playerHeightMeters * Mathf.Max(
+                    1f, session.config.challengeSpecialUnlockMultiplier)
+                : playerHeightMeters;
+
             bool hasFunctional =
                 SisySpawnRules.HasSource(functionalPieces, playerHeightMeters);
             bool hasSpecial =
-                SisySpawnRules.HasSource(specialPieces, playerHeightMeters);
+                SisySpawnRules.HasSource(specialPieces, specialEligibilityHeight);
 
             SisyPieceRole selectedRole = session.IsChallenge
                 ? SisyChallengeRules.SelectRole(
