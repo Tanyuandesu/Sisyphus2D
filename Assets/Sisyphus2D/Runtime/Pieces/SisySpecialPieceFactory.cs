@@ -165,6 +165,46 @@ namespace Sisyphus2D
             return piece;
         }
 
+        public static FallingPiece CreateRepulsorAnchorTemplate(
+            Transform parent,
+            SisyGameConfig config = null)
+        {
+            GameObject root = new GameObject("RUNTIME TEMPLATE / Special_RepulsorAnchor");
+            root.SetActive(false);
+            if (parent != null)
+                root.transform.SetParent(parent, false);
+
+            SpriteRenderer renderer = root.AddComponent<SpriteRenderer>();
+            renderer.sortingOrder = 7;
+
+            BoxCollider2D collider = root.AddComponent<BoxCollider2D>();
+            collider.size = new Vector2(1.18f, 1.18f);
+
+            Rigidbody2D body = root.AddComponent<Rigidbody2D>();
+            body.gravityScale = 2.14f;
+            body.mass = 0.9f;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+
+            SisyRepulsorAnchorFeature feature = root.AddComponent<SisyRepulsorAnchorFeature>();
+            feature.radius = config != null
+                ? config.repulsorSpecialRadius
+                : 5f;
+            feature.pulseIntervalSeconds = config != null
+                ? config.repulsorSpecialPulseIntervalSeconds
+                : 1.2f;
+            feature.impulse = config != null
+                ? config.repulsorSpecialImpulse
+                : 4.5f;
+
+            FallingPiece piece = root.AddComponent<FallingPiece>();
+            piece.shape = SisyPieceShape.Square;
+            piece.role = SisyPieceRole.Special;
+            piece.visual = renderer;
+
+            return piece;
+        }
+
         public static FallingPiece CreateRotatingAnchorTemplate(
             Transform parent,
             SisyGameConfig config = null)
