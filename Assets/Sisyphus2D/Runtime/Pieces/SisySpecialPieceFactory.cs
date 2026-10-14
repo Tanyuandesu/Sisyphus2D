@@ -48,6 +48,52 @@ namespace Sisyphus2D
             return piece;
         }
 
+        public static FallingPiece CreateJesterBombTemplate(
+            Transform parent,
+            SisyGameConfig config = null)
+        {
+            GameObject root = new GameObject("RUNTIME TEMPLATE / Special_JesterBomb");
+            root.SetActive(false);
+            if (parent != null)
+                root.transform.SetParent(parent, false);
+
+            SpriteRenderer renderer = root.AddComponent<SpriteRenderer>();
+            renderer.sortingOrder = 7;
+
+            CircleCollider2D collider = root.AddComponent<CircleCollider2D>();
+            collider.radius = 0.60f;
+
+            Rigidbody2D body = root.AddComponent<Rigidbody2D>();
+            body.gravityScale = 2.14f;
+            body.mass = 0.9f;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+
+            SisyJesterBombFeature feature = root.AddComponent<SisyJesterBombFeature>();
+            feature.minFuseSeconds = config != null
+                ? config.jesterSpecialMinFuseSeconds
+                : 5f;
+            feature.maxFuseSeconds = config != null
+                ? config.jesterSpecialMaxFuseSeconds
+                : 12f;
+            feature.warningSeconds = config != null
+                ? config.jesterSpecialWarningSeconds
+                : 0.8f;
+            feature.explosionRadius = config != null
+                ? config.jesterSpecialExplosionRadius
+                : 3.2f;
+            feature.playerKnockbackSpeed = config != null
+                ? config.jesterSpecialPlayerKnockbackSpeed
+                : 12f;
+
+            FallingPiece piece = root.AddComponent<FallingPiece>();
+            piece.shape = SisyPieceShape.Circle;
+            piece.role = SisyPieceRole.Special;
+            piece.visual = renderer;
+
+            return piece;
+        }
+
         public static FallingPiece CreateMagnetAnchorTemplate(
             Transform parent,
             SisyGameConfig config = null)
