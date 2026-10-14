@@ -84,8 +84,17 @@ namespace Sisyphus2D
         [Tooltip("Maximum Functional-piece share once the height ramp is complete. Zero before the first rest station.")]
         [Range(0f, 0.8f)] public float maxFunctionalPieceChance = 0.15f;
 
-        [Tooltip("Maximum Special-piece share once the height ramp is complete. Zero before the first rest station.")]
+        [Tooltip("Special-piece share reached at the start of the long high-altitude ramp.")]
         [Range(0f, 0.5f)] public float maxSpecialPieceChance = 0.06f;
+
+        [Tooltip("Height where the long Special-piece difficulty ramp begins.")]
+        [Min(1f)] public float specialMainRampStartMeters = 70f;
+
+        [Tooltip("Height where Special-piece share reaches its final cap.")]
+        [Min(1f)] public float specialHellStartMeters = 600f;
+
+        [Tooltip("Special-piece share from the hell-mode threshold onward.")]
+        [Range(0f, 0.95f)] public float specialHellChance = 0.90f;
 
         [Tooltip("How long the temporary anchor remains usable after the player pins it.")]
         [Min(0.5f)] public float temporaryAnchorLifetimeSeconds = 5f;
