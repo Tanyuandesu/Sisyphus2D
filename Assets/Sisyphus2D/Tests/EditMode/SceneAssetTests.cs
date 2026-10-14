@@ -371,6 +371,67 @@ namespace Sisyphus2D.Tests
             }
         }
 
+        [Test] public void JesterBombFactoryCreatesAutonomousLateGameSpecialPiece()
+        {
+            var config = ScriptableObject.CreateInstance<SisyGameConfig>();
+            FallingPiece piece = null;
+            try
+            {
+                config.jesterSpecialMinFuseSeconds = 5f;
+                config.jesterSpecialMaxFuseSeconds = 12f;
+                config.jesterSpecialWarningSeconds = 0.8f;
+                config.jesterSpecialExplosionRadius = 3.2f;
+                config.jesterSpecialPlayerKnockbackSpeed = 12f;
+
+                piece = SisySpecialPieceFactory.CreateJesterBombTemplate(null, config);
+
+                Assert.IsNotNull(piece);
+                Assert.IsFalse(piece.gameObject.activeSelf);
+                Assert.AreEqual(SisyPieceRole.Special, piece.Role);
+                Assert.AreEqual(SisyPieceShape.Circle, piece.Shape);
+
+                var feature = piece.GetComponent<SisyJesterBombFeature>();
+                Assert.IsNotNull(feature);
+                Assert.AreEqual(5f, feature.minFuseSeconds, 0.0001f);
+                Assert.AreEqual(12f, feature.maxFuseSeconds, 0.0001f);
+                Assert.AreEqual(0.8f, feature.warningSeconds, 0.0001f);
+                Assert.AreEqual(3.2f, feature.explosionRadius, 0.0001f);
+                Assert.AreEqual(12f, feature.playerKnockbackSpeed, 0.0001f);
+                Assert.AreEqual(0f, feature.FuseRemaining, 0.0001f);
+            }
+            finally
+            {
+                if (piece != null) Object.DestroyImmediate(piece.gameObject);
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test] public void HeightGatedSpawnEntryUnlocksAtConfiguredHeight()
+        {
+            var go = new GameObject("Height gated special");
+            try
+            {
+                go.AddComponent<CircleCollider2D>();
+                go.AddComponent<SpriteRenderer>();
+                FallingPiece piece = go.AddComponent<FallingPiece>();
+
+                var entries = new[]
+                {
+                    new SisyPieceSpawnEntry(piece, 1f, 400f)
+                };
+
+                Assert.IsFalse(SisySpawnRules.HasSource(entries, 399.9f));
+                Assert.IsNull(SisySpawnRules.Select(entries, 399.9f));
+
+                Assert.IsTrue(SisySpawnRules.HasSource(entries, 400f));
+                Assert.AreSame(piece, SisySpawnRules.Select(entries, 400f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
         [Test] public void RotatingAnchorRollsSpeedOnlyWhenPinned()
         {
             var go = new GameObject("Rotating special roll test");
