@@ -88,6 +88,12 @@ MonoBehaviour:
   repulsorSpecialRadius: 5
   repulsorSpecialPulseIntervalSeconds: 1.2
   repulsorSpecialImpulse: 4.5
+  jesterSpecialMinHeightMeters: 400
+  jesterSpecialMinFuseSeconds: 5
+  jesterSpecialMaxFuseSeconds: 12
+  jesterSpecialWarningSeconds: 0.8
+  jesterSpecialExplosionRadius: 3.2
+  jesterSpecialPlayerKnockbackSpeed: 12
   maxFalling: 12
   recycleWarningSeconds: 0.72
   fallingLifeMin: 8
