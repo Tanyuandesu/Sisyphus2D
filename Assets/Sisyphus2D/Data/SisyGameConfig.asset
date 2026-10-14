@@ -22,6 +22,10 @@ MonoBehaviour:
   unitsPerMeter: 1
   worldWidth: 36
   spawnWindowWidth: 18
+  challengeGoalMeters: 300
+  challengeRestEveryMeters: 50
+  challengeStartingEffectChance: 0.3
+  challengeFinalEffectChance: 0.95
   wallCheeseNearWallDistance: 2
   wallCheesePunishSeconds: 30
   wallCheesePunchTravelSeconds: 0.65
