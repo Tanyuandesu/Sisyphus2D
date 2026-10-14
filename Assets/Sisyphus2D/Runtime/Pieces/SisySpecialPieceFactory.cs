@@ -48,6 +48,43 @@ namespace Sisyphus2D
             return piece;
         }
 
+        public static FallingPiece CreateMagnetAnchorTemplate(
+            Transform parent,
+            SisyGameConfig config = null)
+        {
+            GameObject root = new GameObject("RUNTIME TEMPLATE / Special_MagnetAnchor");
+            root.SetActive(false);
+            if (parent != null)
+                root.transform.SetParent(parent, false);
+
+            SpriteRenderer renderer = root.AddComponent<SpriteRenderer>();
+            renderer.sortingOrder = 7;
+
+            CircleCollider2D collider = root.AddComponent<CircleCollider2D>();
+            collider.radius = 0.58f;
+
+            Rigidbody2D body = root.AddComponent<Rigidbody2D>();
+            body.gravityScale = 2.14f;
+            body.mass = 0.85f;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+
+            SisyMagnetAnchorFeature feature = root.AddComponent<SisyMagnetAnchorFeature>();
+            feature.radius = config != null
+                ? config.magnetSpecialRadius
+                : 5f;
+            feature.acceleration = config != null
+                ? config.magnetSpecialAcceleration
+                : 7f;
+
+            FallingPiece piece = root.AddComponent<FallingPiece>();
+            piece.shape = SisyPieceShape.Circle;
+            piece.role = SisyPieceRole.Special;
+            piece.visual = renderer;
+
+            return piece;
+        }
+
         public static FallingPiece CreateMovingAnchorTemplate(
             Transform parent,
             SisyGameConfig config = null)
