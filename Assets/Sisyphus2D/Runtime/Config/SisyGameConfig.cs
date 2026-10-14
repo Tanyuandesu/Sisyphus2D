@@ -85,7 +85,7 @@ namespace Sisyphus2D
         [Range(0f, 0.8f)] public float maxFunctionalPieceChance = 0.15f;
 
         [Tooltip("Maximum Special-piece share once the height ramp is complete. Zero before the first rest station.")]
-        [Range(0f, 0.5f)] public float maxSpecialPieceChance = 0.05f;
+        [Range(0f, 0.5f)] public float maxSpecialPieceChance = 0.06f;
 
         [Tooltip("How long the temporary anchor remains usable after the player pins it.")]
         [Min(0.5f)] public float temporaryAnchorLifetimeSeconds = 5f;
@@ -131,6 +131,12 @@ namespace Sisyphus2D
 
         [Tooltip("How long a Phase Anchor has no collision before returning.")]
         [Min(0.1f)] public float phaseSpecialIntangibleSeconds = 1.5f;
+
+        [Tooltip("World-space attraction radius of a pinned Magnet Anchor.")]
+        [Min(0.1f)] public float magnetSpecialRadius = 5f;
+
+        [Tooltip("Acceleration applied toward a pinned Magnet Anchor to nearby falling pieces.")]
+        [Min(0.1f)] public float magnetSpecialAcceleration = 7f;
 
         [Header("Piece management")]
         [Range(1, 40)] public int maxFalling = 12;
