@@ -158,6 +158,15 @@ namespace Sisyphus2D
             Body.position = position;
         }
 
+        public void ApplyFallingVelocityDelta(Vector2 delta)
+        {
+            if (!IsActive || IsPinned || Body == null ||
+                Body.bodyType != RigidbodyType2D.Dynamic)
+                return;
+
+            Body.linearVelocity += delta;
+        }
+
         public void SetPinnedCollisionEnabled(bool enabled)
         {
             if (!IsActive || Hitbox == null)
