@@ -52,6 +52,13 @@ namespace Sisyphus2D.Tests
                     wall.AddComponent<BoxCollider2D>();
                 }
 
+                // An authored initial guide must survive challenge setup.
+                // Keep it inactive first to cover restoration of older scenes.
+                SisyNpc openingGuide = SisyNpcFactory.CreateOpeningNpc(
+                    services.transform, session, player);
+                Assert.IsNotNull(openingGuide);
+                openingGuide.gameObject.SetActive(false);
+
                 services.SetActive(true);
                 actor.SetActive(true);
                 player.GetComponent<Rigidbody2D>().simulated = false;
@@ -67,6 +74,34 @@ namespace Sisyphus2D.Tests
                 Assert.IsTrue(session.IsPlaying);
                 Assert.AreEqual(1f, Time.timeScale);
                 Assert.IsFalse(oldStation.activeSelf);
+
+                Assert.IsTrue(openingGuide.isActiveAndEnabled,
+                    "Hard mode must restore the initial ability NPC.");
+                Assert.AreSame(openingGuide,
+                    SisyNpcInteraction.FindById(
+                        session, player, "start_guide"));
+                int openingCount = 0;
+                foreach (SisyNpc current in
+                    Object.FindObjectsByType<SisyNpc>(
+                        FindObjectsSortMode.None))
+                    if (current != null && current.session == session &&
+                        current.NpcId == "start_guide")
+                        openingCount++;
+                Assert.AreEqual(1, openingCount,
+                    "Challenge setup must not duplicate the initial NPC.");
+
+                Assert.IsTrue(openingGuide.CanInteract);
+                Assert.AreEqual(6, openingGuide.Offers.Length);
+                SisyGameplayEffectResult initialResult;
+                SisyNpcOfferFailure initialFailure;
+                Assert.IsTrue(openingGuide.TryApplyOffer(
+                    0, out initialResult, out initialFailure));
+                Assert.AreEqual(1, session.AbilityLevels.slopeGrip);
+                Assert.IsTrue(openingGuide.IsConsumed);
+                Assert.IsFalse(openingGuide.TryApplyOffer(
+                    0, out initialResult, out initialFailure));
+                Assert.AreEqual(
+                    SisyNpcOfferFailure.Consumed, initialFailure);
 
                 SisyRestStation[] stations =
                     Object.FindObjectsByType<SisyRestStation>(FindObjectsSortMode.None);
