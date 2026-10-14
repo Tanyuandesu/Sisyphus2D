@@ -329,6 +329,61 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [UnityTest] public IEnumerator RepulsorAnchorPulsesOnlyNearbyFallingPieces()
+        {
+            var owner = new TestOwner();
+
+            FallingPiece MakePiece(string name, Vector2 position, bool pinned, bool repulsor)
+            {
+                var go = NewObject(name);
+                go.transform.position = position;
+                go.AddComponent<CircleCollider2D>();
+                go.AddComponent<SpriteRenderer>();
+
+                if (repulsor)
+                {
+                    var feature = go.AddComponent<SisyRepulsorAnchorFeature>();
+                    feature.radius = 5f;
+                    feature.pulseIntervalSeconds = 1.2f;
+                    feature.impulse = 4.5f;
+                }
+
+                var piece = go.AddComponent<FallingPiece>();
+                piece.shape = SisyPieceShape.Circle;
+                piece.Rent(owner, piece, Random.Range(1, 100000), position, Vector2.one,
+                    0f, Vector2.zero, 0f, 21f, 30f);
+
+                if (pinned)
+                    piece.Pin();
+
+                return piece;
+            }
+
+            var repulsor = MakePiece("Repulsor", Vector2.zero, true, true);
+            var feature = repulsor.GetComponent<SisyRepulsorAnchorFeature>();
+            var nearbyFalling = MakePiece("Nearby falling", new Vector2(2f, 0f), false, false);
+            var nearbyPinned = MakePiece("Nearby pinned", new Vector2(-2f, 0f), true, false);
+            var farFalling = MakePiece("Far falling", new Vector2(8f, 0f), false, false);
+
+            Physics2D.SyncTransforms();
+
+            repulsor.Tick(0.6f, -100f, 100f);
+            Assert.AreEqual(0f, nearbyFalling.GetComponent<Rigidbody2D>().linearVelocity.x, 0.0001f);
+
+            repulsor.Tick(0.61f, -100f, 100f);
+
+            var nearbyBody = nearbyFalling.GetComponent<Rigidbody2D>();
+            var pinnedBody = nearbyPinned.GetComponent<Rigidbody2D>();
+            var farBody = farFalling.GetComponent<Rigidbody2D>();
+
+            Assert.Greater(nearbyBody.linearVelocity.x, 0f);
+            Assert.AreEqual(Vector2.zero, pinnedBody.linearVelocity);
+            Assert.AreEqual(0f, farBody.linearVelocity.x, 0.0001f);
+            Assert.That(feature.PulseRemaining, Is.GreaterThan(0f));
+
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator PhaseAnchorCyclesCollisionOffAndBackOn()
         {
             var go = NewObject("Phase anchor");
