@@ -24,15 +24,25 @@ namespace Sisyphus2D
         {
             if (session == null || session.config == null || player == null || spawner == null) return;
 
-            ResolveRestStationReference();
-            ResolveNpcReference();
             CreateStyles();
 
+            if (session.State == SisyRoundState.ChoosingMode)
+            {
+                DrawModeSelection();
+                return;
+            }
+
+            ResolveRestStationReference();
+            ResolveNpcReference();
+
             float width = Mathf.Min(Screen.width - 24f, 430f);
-            GUI.Box(new Rect(12f, 12f, width, 315f), GUIContent.none);
+            GUI.Box(new Rect(12f, 12f, width,
+                session.IsChallenge ? 350f : 315f), GUIContent.none);
 
             GUI.Label(new Rect(24f, 20f, width - 24f, 28f),
-                "SISYPHUS 2D    /    ABILITY TEST", titleStyle);
+                session.IsChallenge
+                    ? "SISYPHUS 2D    /    HARD 300m"
+                    : "SISYPHUS 2D    /    ABILITY TEST", titleStyle);
 
             GUI.Label(new Rect(24f, 50f, width - 24f, 25f),
                 string.Format("HEIGHT  {0:0.0} m      BEST  {1:0.0} m",
@@ -83,14 +93,54 @@ namespace Sisyphus2D
                     stats.SlowDescentGravityMultiplier,
                     stats.SlowDescentTerminalMultiplier), labelStyle);
 
-            GUI.Label(new Rect(24f, 281f, width - 24f, 22f),
-                "DEBUG PRESETS:  F1 INITIAL   F2 UPGRADED   F3 FINAL", smallStyle);
+            if (session.IsChallenge)
+            {
+                float progress = Mathf.Clamp01(
+                    player.BestHeight / Mathf.Max(
+                        0.01f, session.config.challengeGoalMeters *
+                        session.config.unitsPerMeter));
+                float barWidth = Mathf.Max(0f, width - 32f);
+                GUI.Box(new Rect(24f, 281f, barWidth, 17f), GUIContent.none);
+                if (progress > 0f)
+                {
+                    Color previous = GUI.color;
+                    GUI.color = new Color(0.36f, 0.84f, 0.67f);
+                    GUI.DrawTexture(
+                        new Rect(26f, 283f, (barWidth - 4f) * progress, 13f),
+                        Texture2D.whiteTexture);
+                    GUI.color = previous;
+                }
+                GUI.Label(new Rect(24f, 304f, width - 24f, 25f),
+                    string.Format(
+                        "BEST {0:0.0} / {1:0}m    EFFECT PIECES {2:0}%",
+                        player.BestHeight / session.config.unitsPerMeter,
+                        session.GoalMeters,
+                        SisyChallengeRules.EffectChance(
+                            session.config,
+                            player.transform.position.y /
+                                session.config.unitsPerMeter) * 100f),
+                    smallStyle);
+            }
+            else
+            {
+                GUI.Label(new Rect(24f, 281f, width - 24f, 22f),
+                    "DEBUG PRESETS:  F1 INITIAL   F2 UPGRADED   F3 FINAL",
+                    smallStyle);
+            }
 
             float stripW = Mathf.Min(Screen.width - 24f, 900f);
             GUI.Box(new Rect(12f, Screen.height - 47f, stripW, 35f), GUIContent.none);
             GUI.Label(new Rect(22f, Screen.height - 42f, stripW - 22f, 26f),
-                "A/D MOVE   SPACE/W/UP JUMP + HOLD SLOW DESCENT   S/DOWN FAST FALL   SHIFT PASS PIECES   C BREAK   F1/F2/F3 ABILITY TEST   P PAUSE   R RESTART",
+                session.IsChallenge
+                    ? "A/D MOVE   SPACE/W/UP JUMP + SLOW DESCENT   S/DOWN FAST FALL   P PAUSE   R RESTART"
+                    : "A/D MOVE   SPACE/W/UP JUMP + HOLD SLOW DESCENT   S/DOWN FAST FALL   SHIFT PASS PIECES   C BREAK   F1/F2/F3 ABILITY TEST   P PAUSE   R RESTART",
                 smallStyle);
+
+            if (session.IsCompleted)
+            {
+                DrawChallengeVictory();
+                return;
+            }
 
             if (session.IsResting)
             {
@@ -202,7 +252,7 @@ namespace Sisyphus2D
             {
                 float panelW = Mathf.Min(Screen.width - 30f, 440f);
                 Rect rect = new Rect((Screen.width - panelW) * 0.5f,
-                    (Screen.height - 210f) * 0.5f, panelW, 210f);
+                    (Screen.height - 258f) * 0.5f, panelW, 258f);
 
                 GUI.Box(rect, GUIContent.none);
                 GUI.Label(new Rect(rect.x + 15f, rect.y + 20f, panelW - 30f, 60f),
@@ -215,9 +265,69 @@ namespace Sisyphus2D
 
                 if (GUI.Button(new Rect(rect.x + panelW * 0.55f, rect.y + 151f, panelW * 0.39f, 36f), "RESTART"))
                     session.Restart();
+
+                if (GUI.Button(new Rect(rect.x + 24f, rect.y + 201f, panelW - 48f, 35f),
+                    "MODE SELECT"))
+                    session.Restart();
             }
         }
 
+        private void DrawModeSelection()
+        {
+            GUI.Box(new Rect(0f, 0f, Screen.width, Screen.height), GUIContent.none);
+
+            float width = Mathf.Min(Screen.width - 28f, 540f);
+            float height = 336f;
+            Rect panel = new Rect(
+                (Screen.width - width) * 0.5f,
+                (Screen.height - height) * 0.5f,
+                width, height);
+
+            GUI.Box(panel, GUIContent.none);
+            GUI.Label(new Rect(panel.x + 16f, panel.y + 18f, width - 32f, 50f),
+                "SISYPHUS 2D", bigStyle);
+            GUI.Label(new Rect(panel.x + 16f, panel.y + 72f, width - 32f, 28f),
+                "CHOOSE YOUR CLIMB", centerStyle);
+
+            if (GUI.Button(new Rect(panel.x + 30f, panel.y + 116f, width - 60f, 44f),
+                "TEST MODE  /  ENDLESS"))
+                session.StartMode(SisyGameMode.Test);
+
+            GUI.Label(new Rect(panel.x + 25f, panel.y + 163f, width - 50f, 28f),
+                "Original world, NPCs, probability curves and debug controls.",
+                centerStyle);
+
+            if (GUI.Button(new Rect(panel.x + 30f, panel.y + 216f, width - 60f, 44f),
+                "HARD MODE  /  REACH 300m"))
+                session.StartMode(SisyGameMode.Challenge);
+
+            GUI.Label(new Rect(panel.x + 20f, panel.y + 263f, width - 40f, 51f),
+                "30% to 95% effect-bearing pieces; 50m rest + upgrade intervals.\nNo testing shortcuts. Reach 300m to clear.",
+                centerStyle);
+        }
+
+        private void DrawChallengeVictory()
+        {
+            float width = Mathf.Min(Screen.width - 30f, 500f);
+            float height = 242f;
+            Rect panel = new Rect(
+                (Screen.width - width) * 0.5f,
+                (Screen.height - height) * 0.5f,
+                width, height);
+
+            GUI.Box(panel, GUIContent.none);
+            GUI.Label(new Rect(panel.x + 12f, panel.y + 24f, width - 24f, 54f),
+                "300m  /  SUMMIT REACHED", bigStyle);
+            GUI.Label(new Rect(panel.x + 12f, panel.y + 91f, width - 24f, 36f),
+                string.Format("CLEAR TIME   {0:0.0}s", session.ElapsedSeconds),
+                centerStyle);
+            GUI.Label(new Rect(panel.x + 12f, panel.y + 131f, width - 24f, 28f),
+                "HARD CHALLENGE COMPLETE", centerStyle);
+
+            if (GUI.Button(new Rect(panel.x + 22f, panel.y + 180f, width - 44f, 39f),
+                "RETURN TO MODE SELECT"))
+                session.Restart();
+        }
 
         private void ResolveRestStationReference()
         {
