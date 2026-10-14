@@ -203,6 +203,60 @@ namespace Sisyphus2D.Tests
             Assert.IsFalse(Physics2D.GetIgnoreCollision(player.Hitbox, groundCollider));
         }
 
+        [UnityTest] public IEnumerator WallCheeseTimerResetsAwayFromWallAndFistPunchesTowardCenter()
+        {
+            session.config.wallCheeseNearWallDistance = 2f;
+            session.config.wallCheesePunishSeconds = 0.30f;
+            session.config.wallCheesePunchTravelSeconds = 0.65f;
+            session.config.wallCheesePunchUpwardSpeed = 4.5f;
+
+            var groundObject = NewObject("Wall punishment ground");
+            groundObject.transform.position = new Vector3(0f, -0.5f, 0f);
+            var ground = groundObject.AddComponent<BoxCollider2D>();
+            ground.size = new Vector2(36f, 1f);
+            groundObject.AddComponent<SisyGround>();
+
+            var punisherObject = NewObject("Wall punishment");
+            punisherObject.SetActive(false);
+            var punisher = punisherObject.AddComponent<SisyWallCheesePunisher>();
+            punisher.session = session;
+            punisher.player = player;
+            punisher.worldGround = ground;
+
+            player.transform.position = new Vector3(-17f, 5f, 0f);
+            Physics2D.SyncTransforms();
+
+            punisher.Tick(0.20f);
+            Assert.AreEqual(-1, punisher.CurrentWallSide);
+            Assert.AreEqual(0.20f, punisher.WallSeconds, 0.0001f);
+            Assert.IsFalse(punisher.PunchActive);
+
+            player.transform.position = new Vector3(0f, 5f, 0f);
+            Physics2D.SyncTransforms();
+            punisher.Tick(0.10f);
+            Assert.AreEqual(0, punisher.CurrentWallSide);
+            Assert.AreEqual(0f, punisher.WallSeconds, 0.0001f);
+
+            player.transform.position = new Vector3(-17f, 5f, 0f);
+            Physics2D.SyncTransforms();
+            punisher.Tick(0.31f);
+
+            Assert.IsTrue(punisher.PunchActive);
+            Assert.AreEqual(-1, punisher.LastPunchSide);
+
+            punisher.Tick(0.21f);
+
+            var body = player.GetComponent<Rigidbody2D>();
+            Assert.Greater(body.linearVelocity.x, 0f);
+            Assert.GreaterOrEqual(body.linearVelocity.y, 4.5f);
+            Assert.Greater(player.ExternalHorizontalControlLockRemaining, 0f);
+
+            punisher.Tick(1f);
+            Assert.IsFalse(punisher.PunchActive);
+
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator HeightTargetedLaunchUsesRiseAcceleration()
         {
             session.config.unitsPerMeter = 1f;
