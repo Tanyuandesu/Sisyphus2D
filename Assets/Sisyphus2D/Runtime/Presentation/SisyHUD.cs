@@ -35,6 +35,10 @@ namespace Sisyphus2D
             ResolveRestStationReference();
             ResolveNpcReference();
 
+            if (session.IsChallenge)
+                DrawChallengeHUD();
+            else
+            {
             float width = Mathf.Min(Screen.width - 24f, 430f);
             GUI.Box(new Rect(12f, 12f, width,
                 session.IsChallenge ? 350f : 315f), GUIContent.none);
@@ -126,6 +130,8 @@ namespace Sisyphus2D
                 GUI.Label(new Rect(24f, 281f, width - 24f, 22f),
                     "DEBUG PRESETS:  F1 INITIAL   F2 UPGRADED   F3 FINAL",
                     smallStyle);
+            }
+
             }
 
             float stripW = Mathf.Min(Screen.width - 24f, 900f);
@@ -269,6 +275,71 @@ namespace Sisyphus2D
                 if (GUI.Button(new Rect(rect.x + 24f, rect.y + 201f, panelW - 48f, 35f),
                     "MODE SELECT"))
                     session.Restart();
+            }
+        }
+
+        private void DrawChallengeHUD()
+        {
+            float width = Mathf.Min(Screen.width - 24f, 415f);
+            float units = Mathf.Max(0.01f, session.config.unitsPerMeter);
+            float current = Mathf.Max(0f, player.transform.position.y / units);
+            float best = player.BestHeight / units;
+            float goal = session.GoalMeters;
+            float step = Mathf.Max(1f, session.config.challengeRestEveryMeters);
+            float next = Mathf.Min(goal, (Mathf.Floor(best / step) + 1f) * step);
+            float chance = SisyChallengeRules.EffectChance(session.config, current);
+            float progress = Mathf.Clamp01(best / Mathf.Max(1f, goal));
+
+            GUI.Box(new Rect(12f, 12f, width, 214f), GUIContent.none);
+            GUI.Label(new Rect(24f, 21f, width - 24f, 28f),
+                "HARD CHALLENGE  /  300m", titleStyle);
+            GUI.Label(new Rect(24f, 56f, width - 24f, 27f),
+                string.Format("HEIGHT  {0:0.0}m   /   BEST  {1:0.0}m",
+                    current, best), labelStyle);
+            GUI.Label(new Rect(24f, 87f, width - 24f, 25f),
+                string.Format("TIME  {0:0.0}s    EFFECT PIECES  {1:0}%",
+                    session.ElapsedSeconds, chance * 100f), labelStyle);
+            GUI.Label(new Rect(24f, 116f, width - 24f, 25f),
+                next >= goal
+                    ? "NEXT TARGET  /  300m FINISH"
+                    : string.Format("NEXT REST  /  {0:0}m  +1 ABILITY", next),
+                labelStyle);
+
+            float barWidth = Mathf.Max(0f, width - 28f);
+            GUI.Box(new Rect(24f, 154f, barWidth, 22f), GUIContent.none);
+            if (progress > 0f)
+            {
+                Color previous = GUI.color;
+                GUI.color = new Color(0.36f, 0.84f, 0.67f);
+                GUI.DrawTexture(new Rect(27f, 157f,
+                    (barWidth - 6f) * progress, 16f), Texture2D.whiteTexture);
+                GUI.color = previous;
+            }
+
+            GUI.Label(new Rect(24f, 183f, width - 24f, 25f),
+                string.Format("SUMMIT PROGRESS   {0:0}%", progress * 100f),
+                smallStyle);
+
+            // Ability levels matter during the climb, but prototype physics
+            // debug readouts do not belong in the hard-mode game HUD.
+            if (Screen.width > 840f)
+            {
+                ISisyAbilityLevels lv = session.AbilityLevels;
+                float x = Screen.width - 272f;
+                GUI.Box(new Rect(x, 12f, 260f, 134f), GUIContent.none);
+                GUI.Label(new Rect(x + 12f, 20f, 236f, 26f),
+                    "ABILITY LEVELS", titleStyle);
+                GUI.Label(new Rect(x + 12f, 51f, 240f, 22f),
+                    string.Format("GRIP L{0}   JUMP L{1}   AIR L{2}",
+                        lv.slopeGrip + 1, lv.jumpPower + 1,
+                        lv.airControl + 1), labelStyle);
+                GUI.Label(new Rect(x + 12f, 81f, 240f, 22f),
+                    string.Format("KEPT L{0}   FALL L{1}   GLIDE L{2}",
+                        lv.anchorCapacity + 1, lv.fastFall + 1,
+                        lv.slowDescent + 1), labelStyle);
+                GUI.Label(new Rect(x + 12f, 107f, 240f, 20f),
+                    string.Format("ANCHORED {0}/{1}",
+                        spawner.PinnedCount, session.MaxPinned), smallStyle);
             }
         }
 
