@@ -146,6 +146,22 @@ namespace Sisyphus2D
             return false;
         }
 
+        public static bool HasSource(
+            SisyPieceSpawnEntry[] pieces,
+            float playerHeightMeters)
+        {
+            if (pieces == null) return false;
+
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                SisyPieceSpawnEntry entry = pieces[i];
+                if (IsEligible(entry, playerHeightMeters))
+                    return true;
+            }
+
+            return false;
+        }
+
         public static bool HasSource(SisyPieceSpawnEntry[] normalPieces, FallingPiece piecePrefab)
         {
             if (normalPieces != null)
@@ -164,6 +180,45 @@ namespace Sisyphus2D
         public static FallingPiece Select(SisyPieceSpawnEntry[] pieces)
         {
             return Select(pieces, null);
+        }
+
+        public static FallingPiece Select(
+            SisyPieceSpawnEntry[] pieces,
+            float playerHeightMeters)
+        {
+            float totalWeight = 0f;
+
+            if (pieces != null)
+            {
+                for (int i = 0; i < pieces.Length; i++)
+                {
+                    SisyPieceSpawnEntry entry = pieces[i];
+                    if (!IsEligible(entry, playerHeightMeters))
+                        continue;
+
+                    totalWeight += entry.weight;
+                }
+            }
+
+            if (totalWeight <= 0f)
+                return null;
+
+            float roll = Random.value * totalWeight;
+            FallingPiece fallback = null;
+
+            for (int i = 0; i < pieces.Length; i++)
+            {
+                SisyPieceSpawnEntry entry = pieces[i];
+                if (!IsEligible(entry, playerHeightMeters))
+                    continue;
+
+                fallback = entry.prefab;
+                roll -= entry.weight;
+                if (roll <= 0f)
+                    return entry.prefab;
+            }
+
+            return fallback;
         }
 
         public static FallingPiece Select(SisyPieceSpawnEntry[] normalPieces, FallingPiece piecePrefab)
@@ -195,6 +250,17 @@ namespace Sisyphus2D
             }
 
             return piecePrefab;
+        }
+
+        private static bool IsEligible(
+            SisyPieceSpawnEntry entry,
+            float playerHeightMeters)
+        {
+            return entry != null &&
+                entry.prefab != null &&
+                entry.weight > 0f &&
+                playerHeightMeters + 0.0001f >=
+                    Mathf.Max(0f, entry.minPlayerHeightMeters);
         }
 
         private static float GetLocalHalfHeight(FallingPiece prefab)
