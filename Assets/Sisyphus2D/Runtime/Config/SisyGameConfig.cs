@@ -34,6 +34,19 @@ namespace Sisyphus2D
         [Tooltip("How long the station stays steadily half-transparent before support disappears.")]
         [Min(0.1f)] public float restHalfTransparentSeconds = 1f;
 
+        [Header("300m challenge mode")]
+        [Tooltip("Height at which hard challenge ends in victory.")]
+        [Min(100f)] public float challengeGoalMeters = 300f;
+
+        [Tooltip("Hard challenge creates an NPC rest station every this many meters, except at the finish.")]
+        [Min(10f)] public float challengeRestEveryMeters = 50f;
+
+        [Tooltip("Effect-bearing piece chance in the first challenge band (Functional + Special).")]
+        [Range(0f, 0.95f)] public float challengeStartingEffectChance = 0.30f;
+
+        [Tooltip("Effect-bearing piece chance in the final challenge band.")]
+        [Range(0f, 0.95f)] public float challengeFinalEffectChance = 0.95f;
+
         [Header("Anti-cheese: side wall camping")]
         [Tooltip("Distance inward from either side wall that counts as the wall-camping strip.")]
         [Min(0.1f)] public float wallCheeseNearWallDistance = 2f;
