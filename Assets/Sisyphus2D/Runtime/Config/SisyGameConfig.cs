@@ -47,6 +47,9 @@ namespace Sisyphus2D
         [Tooltip("Effect-bearing piece chance in the final challenge band.")]
         [Range(0f, 0.95f)] public float challengeFinalEffectChance = 0.95f;
 
+        [Tooltip("Hard-mode special template unlocks are compressed to fit 300m. 2x maps 400/500m to 200/250m.")]
+        [Min(1f)] public float challengeSpecialUnlockMultiplier = 2f;
+
         [Header("Anti-cheese: side wall camping")]
         [Tooltip("Distance inward from either side wall that counts as the wall-camping strip.")]
         [Min(0.1f)] public float wallCheeseNearWallDistance = 2f;
