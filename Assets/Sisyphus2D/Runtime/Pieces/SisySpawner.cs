@@ -341,7 +341,7 @@ namespace Sisyphus2D
                     selectedPrefab = SisySpawnRules.Select(functionalPieces, playerHeightMeters);
                     break;
                 case SisyPieceRole.Special:
-                    selectedPrefab = SisySpawnRules.Select(specialPieces, playerHeightMeters);
+                    selectedPrefab = SisySpawnRules.Select(specialPieces, specialEligibilityHeight);
                     break;
                 case SisyPieceRole.Normal:
                 default:
