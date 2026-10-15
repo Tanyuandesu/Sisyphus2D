@@ -70,53 +70,71 @@ namespace Sisyphus2D.Tests
             return npc;
         }
 
-        [UnityTest] public IEnumerator SecretPhraseGrantsRepeatableChoicesInTestMode()
+        [UnityTest] public IEnumerator SecretPhraseWorksOnlyInSystemPauseAndDoesNotAutoResume()
         {
             Assert.IsTrue(session.IsPlaying);
-            Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.AreEqual(SisyRoundState.Playing, session.State);
+            Assert.IsFalse(input.CheatInputEnabled);
 
-            // The first Y arms capture, including normal gameplay letter keys.
+            // The phrase, including Y, has NO effect during active gameplay.
+            foreach (char key in SisyCheatPhraseMatcher.Phrase)
+                input.ReceiveCheatCharacter(key);
+            yield return null;
+            Assert.IsFalse(input.CheatTyping);
+            Assert.AreEqual(0, input.TakeCheatCompletions());
+            Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsTrue(session.IsPlaying);
+
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.IsTrue(input.CheatInputEnabled);
+            Assert.IsFalse(session.IsPlaying);
+
             input.ReceiveCheatCharacter('y');
             Assert.IsTrue(input.CheatTyping);
-            Assert.IsFalse(session.IsPlaying);
-            yield return null;
-            Assert.AreEqual(0f, Time.timeScale,
-                "Typing the secret should pause physics before other gameplay letters.");
+            // Y does not change the state: it was already paused by P.
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
             foreach (char key in SisyCheatPhraseMatcher.Phrase.Substring(1))
                 input.ReceiveCheatCharacter(key);
-
             yield return null;
 
             Assert.IsFalse(input.CheatTyping);
             Assert.AreEqual(1, session.PendingCheatUpgrades);
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
             Assert.AreEqual(0f, Time.timeScale);
             Assert.IsTrue(input.CheatModalOpen);
+
+            // While choosing, a P toggle cannot accidentally resume physics.
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
 
             SisyGameplayEffectResult result;
             Assert.IsFalse(session.TrySpendCheatUpgrade(
                 SisyAbilityType.BreakCooldown, out result),
-                "Hard-only C cooldown is not a Test-mode cheat option.");
+                "Hard-only cooldown is never offered in Test mode.");
             Assert.AreEqual(1, session.PendingCheatUpgrades);
 
             Assert.IsTrue(session.TrySpendCheatUpgrade(
                 SisyAbilityType.JumpPower, out result));
             Assert.AreEqual(1, session.AbilityLevels.jumpPower);
             Assert.AreEqual(0, session.PendingCheatUpgrades);
-            Assert.AreEqual(1f, Time.timeScale);
-            Assert.IsTrue(session.IsPlaying);
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            Assert.AreEqual(0f, Time.timeScale,
+                "Spending the secret credit must not auto-resume.");
 
+            // A second phrase works inside the SAME pause session.
             foreach (char key in SisyCheatPhraseMatcher.Phrase)
                 input.ReceiveCheatCharacter(key);
             yield return null;
-
             Assert.AreEqual(1, session.PendingCheatUpgrades);
             Assert.IsTrue(session.TrySpendCheatUpgrade(
                 SisyAbilityType.JumpPower, out result));
             Assert.AreEqual(2, session.AbilityLevels.jumpPower);
             Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.AreEqual(0f, Time.timeScale);
 
-            // A max-tier choice cannot consume a credit. Discard always
-            // lets the player return to play after all abilities are maxed.
             foreach (char key in SisyCheatPhraseMatcher.Phrase)
                 input.ReceiveCheatCharacter(key);
             yield return null;
@@ -126,6 +144,14 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(1, session.PendingCheatUpgrades);
             session.DiscardCheatUpgrade();
             Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            Assert.AreEqual(0f, Time.timeScale);
+
+            // Only an explicit resume returns the user to play.
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Playing, session.State);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsFalse(input.CheatInputEnabled);
             Assert.IsTrue(session.IsPlaying);
         }
 
