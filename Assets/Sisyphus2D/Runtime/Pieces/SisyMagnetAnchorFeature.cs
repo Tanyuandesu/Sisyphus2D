@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace Sisyphus2D
 {
-    // Continuous attraction toward a pinned green anchor. In both game modes
-    // it draws falling pieces into clusters and also tugs on the player.
+    // A pinned green anchor pulls falling blocks and the player inward in
+    // discrete 1.3-second pulses rather than applying force every frame.
     // Existing pinned architecture, rest floors and terrain stay anchored.
     public sealed class SisyMagnetAnchorFeature : SisyPieceFeature
     {
@@ -13,7 +13,14 @@ namespace Sisyphus2D
         [Min(0.1f)] public float maxRadius = 8f;
         [Min(0.1f)] public float radius = 8f;
         [Min(0.1f)] public float acceleration = 22f;
+        [Min(0.1f)] public float pulseIntervalSeconds = 1.3f;
         [Range(0f, 2f)] public float playerForceMultiplier = 0.75f;
+
+        // Converts the existing acceleration tuning to a velocity change
+        // during a brief attraction pulse. This is intentionally not the
+        // full 1.3 seconds of accumulated acceleration.
+        private const float PulseDurationSeconds = 0.2f;
+        public float PulseRemaining { get; private set; }
 
         private readonly Collider2D[] hits = new Collider2D[128];
         private SisyPlayer player;
@@ -21,6 +28,7 @@ namespace Sisyphus2D
 
         public override void OnRented(FallingPiece piece)
         {
+            PulseRemaining = 0f;
             player = null;
             radius = 0f;
             visuals = piece != null
@@ -40,6 +48,7 @@ namespace Sisyphus2D
             float low = Mathf.Max(0.1f, Mathf.Min(minRadius, maxRadius));
             float high = Mathf.Max(low, Mathf.Max(minRadius, maxRadius));
             radius = Random.Range(low, high);
+            PulseRemaining = Mathf.Max(0.1f, pulseIntervalSeconds);
 
             SisySpawner spawner = piece.GetComponentInParent<SisySpawner>();
             player = spawner != null
@@ -67,8 +76,23 @@ namespace Sisyphus2D
 
             if (visuals != null) visuals.Tick(piece, dt);
 
+            PulseRemaining -= dt;
+            if (PulseRemaining > 0f)
+                return;
+
+            float interval = Mathf.Max(0.1f, pulseIntervalSeconds);
+            while (PulseRemaining <= 0f)
+                PulseRemaining += interval;
+
+            if (visuals != null)
+            {
+                visuals.MagnetPulse();
+                visuals.Tick(piece, 0f);
+            }
+
             float fieldRadius = Mathf.Max(0.1f, radius);
-            float fieldAcceleration = Mathf.Max(0.1f, acceleration);
+            float pulseStrength = Mathf.Max(0.1f, acceleration) *
+                PulseDurationSeconds;
             Vector2 center = piece.Hitbox != null
                 ? (Vector2)piece.Hitbox.bounds.center
                 : (Vector2)piece.transform.position;
@@ -98,10 +122,10 @@ namespace Sisyphus2D
                 if (distance <= 0.001f || distance > fieldRadius)
                     continue;
 
-                float strength = fieldAcceleration *
+                float strength = pulseStrength *
                     Attenuation(distance, fieldRadius);
                 target.ApplyFallingVelocityDelta(
-                    toward / distance * strength * dt);
+                    toward / distance * strength);
             }
 
             if (player != null && player.isActiveAndEnabled &&
@@ -112,17 +136,18 @@ namespace Sisyphus2D
                 float distance = toward.magnitude;
                 if (distance > 0.001f && distance <= fieldRadius)
                 {
-                    float strength = fieldAcceleration *
+                    float strength = pulseStrength *
                         Mathf.Max(0f, playerForceMultiplier) *
                         Attenuation(distance, fieldRadius);
                     player.ApplyMagneticFieldVelocity(
-                        toward / distance * strength * dt);
+                        toward / distance * strength);
                 }
             }
         }
 
         public override void OnReturnedToPool(FallingPiece piece)
         {
+            PulseRemaining = 0f;
             if (visuals != null) visuals.Hide();
             player = null;
         }
