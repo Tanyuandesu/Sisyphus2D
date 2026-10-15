@@ -572,6 +572,9 @@ namespace Sisyphus2D.Tests
 
             Physics2D.SyncTransforms();
             magnet.Tick(0.1f, -100f, 100f);
+            Assert.Less(magnetSweep.GetComponent<LineRenderer>()
+                .GetPosition(0).x, visuals.DisplayRadius,
+                "The extra green sweep ring should move inward.");
             Assert.Less(loose.GetComponent<Rigidbody2D>().linearVelocity.x,
                 -0.1f, "The stronger field should pull nearby loose blocks.");
 
@@ -733,7 +736,7 @@ namespace Sisyphus2D.Tests
             FallingPiece left = MakePiece(
                 "Pinned block left", new Vector2(-3f, 0f), false);
             FallingPiece far = MakePiece(
-                "Pinned block outside field", new Vector2(12f, 0f), false);
+                "Pinned block outside field", new Vector2(6.2f, 0f), false);
             right.Pin();
             left.Pin();
             far.Pin();
@@ -766,8 +769,8 @@ namespace Sisyphus2D.Tests
                 "Each tick should push the right piece farther outward.");
             Assert.Less(leftBody.position.x, firstLeftX,
                 "Each tick should push the left piece farther outward.");
-            Assert.AreEqual(12f, farBody.position.x, 0.0001f,
-                "Outside the field radius remains unchanged.");
+            Assert.AreEqual(6.2f, farBody.position.x, 0.0001f,
+                "A fixed piece just outside the new 5.95m range stays still.");
             Assert.AreEqual(Vector2.zero, rightBody.linearVelocity);
             Assert.AreEqual(Vector2.zero, leftBody.linearVelocity);
             Assert.IsTrue(right.IsPinned);
