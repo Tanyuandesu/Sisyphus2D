@@ -98,11 +98,13 @@ MonoBehaviour:
   phaseSpecialSolidSeconds: 3
   phaseSpecialWarningSeconds: 1
   phaseSpecialIntangibleSeconds: 1.5
-  magnetSpecialRadius: 8.5
+  magnetSpecialMinRadius: 3
+  magnetSpecialRadius: 8
   magnetSpecialAcceleration: 22
   magnetSpecialPlayerForceMultiplier: 0.75
-  repulsorSpecialRadius: 5.95
-  repulsorSpecialPulseIntervalSeconds: 0.63
+  repulsorSpecialMinRadius: 3
+  repulsorSpecialRadius: 8
+  repulsorSpecialPulseIntervalSeconds: 1.2
   repulsorSpecialImpulse: 12.5
   repulsorSpecialPlayerImpulseMultiplier: 0.8
   repulsorSpecialPinnedPushSpeed: 1.8
