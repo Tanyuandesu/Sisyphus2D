@@ -163,9 +163,10 @@ namespace Sisyphus2D
         // renderable face. In particular Unity may return a Font object whose
         // face fails to load, causing the entire IMGUI to display an internal
         // "Unable to load font face" message. Validate glyphs before use.
-        private static Font cachedCjkFont;
-        private static SisyLanguage cachedFontLanguage = SisyLanguage.English;
-        private static bool triedCjkFont;
+        // Cache both success and failure independently per language. A failed
+        // OS font must not be retried (and log again) on every language change.
+        private static readonly Dictionary<SisyLanguage, Font> verifiedFonts =
+            new Dictionary<SisyLanguage, Font>();
         private static Font cachedPickerFont;
         private static bool triedPickerFont;
 
@@ -174,18 +175,13 @@ namespace Sisyphus2D
             get
             {
                 if (currentLanguage == SisyLanguage.English) return null;
-                if (cachedFontLanguage != currentLanguage)
+                Font font;
+                if (!verifiedFonts.TryGetValue(currentLanguage, out font))
                 {
-                    cachedFontLanguage = currentLanguage;
-                    triedCjkFont = false;
-                    cachedCjkFont = null;
+                    font = LoadCjkFont(currentLanguage);
+                    verifiedFonts[currentLanguage] = font;
                 }
-                if (!triedCjkFont)
-                {
-                    triedCjkFont = true;
-                    cachedCjkFont = LoadCjkFont(currentLanguage);
-                }
-                return cachedCjkFont;
+                return font;
             }
         }
 
@@ -198,8 +194,14 @@ namespace Sisyphus2D
                 if (!triedPickerFont)
                 {
                     triedPickerFont = true;
-                    cachedPickerFont = LoadCjkFont(
-                        SisyLanguage.TraditionalChinese, true);
+                    Font tcFont;
+                    if (verifiedFonts.TryGetValue(
+                            SisyLanguage.TraditionalChinese, out tcFont) &&
+                        SupportsText(tcFont, SisyLanguage.TraditionalChinese, true))
+                        cachedPickerFont = tcFont;
+                    if (cachedPickerFont == null)
+                        cachedPickerFont = LoadCjkFont(
+                            SisyLanguage.TraditionalChinese, true);
                 }
                 return cachedPickerFont;
             }
