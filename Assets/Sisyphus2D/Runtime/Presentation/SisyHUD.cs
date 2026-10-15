@@ -20,6 +20,16 @@ namespace Sisyphus2D
         private GUIStyle smallStyle;
         private GUIStyle centerStyle;
 
+        // The tiny player-following C cooldown bar is render-only. Sampling
+        // raw physics collider coordinates on every IMGUI pass causes 1px
+        // vibration when the player's FixedUpdate and camera frame rates
+        // differ. Cache a smooth screen-space anchor once per rendered frame.
+        private bool overheadCooldownHasPosition;
+        private Vector2 overheadCooldownPosition;
+        private int overheadCooldownSampleFrame = -1;
+        private Camera overheadCooldownCamera;
+        private Vector2 overheadCooldownScreenSize;
+
         void OnGUI()
         {
             if (session == null || session.config == null || player == null || spawner == null) return;
@@ -379,16 +389,49 @@ namespace Sisyphus2D
                 Screen.height - screen.y - 4f, 54f, 8f);
         }
 
+        // Decouple cosmetic motion from physics ticks. Subpixel changes are
+        // ignored and exponential smoothing is frame-rate independent.
+        // Large camera cuts / teleports snap immediately to the new location.
+        public static Vector2 StabilizeOverheadCooldownPosition(
+            Vector2 previous, Vector2 target, float unscaledDt)
+        {
+            Vector2 difference = target - previous;
+            if (difference.sqrMagnitude >= 72f * 72f)
+                return target;
+
+            float blend = 1f - Mathf.Exp(
+                -26f * Mathf.Max(0f, unscaledDt));
+            Vector2 result = Vector2.Lerp(previous, target, blend);
+            if (Mathf.Abs(difference.x) < 0.75f)
+                result.x = previous.x;
+            if (Mathf.Abs(difference.y) < 0.75f)
+                result.y = previous.y;
+            return result;
+        }
+
+        private void ResetOverheadCooldownTracking()
+        {
+            overheadCooldownHasPosition = false;
+            overheadCooldownSampleFrame = -1;
+            overheadCooldownCamera = null;
+        }
+
         private void DrawOverheadBreakCooldown()
         {
             if (spawner == null || player == null || player.Hitbox == null ||
                 spawner.BreakCooldownRemaining <= 0f)
+            {
+                ResetOverheadCooldownTracking();
                 return;
+            }
 
             Camera camera = spawner.gameCamera != null
                 ? spawner.gameCamera : Camera.main;
             if (camera == null)
+            {
+                ResetOverheadCooldownTracking();
                 return;
+            }
 
             Vector3 anchor = new Vector3(
                 player.Hitbox.bounds.center.x,
@@ -398,17 +441,54 @@ namespace Sisyphus2D
             if (viewport.z <= 0f ||
                 viewport.x < 0f || viewport.x > 1f ||
                 viewport.y < 0f || viewport.y > 1f)
+            {
+                ResetOverheadCooldownTracking();
                 return;
+            }
 
-            Rect bar = GetOverheadCooldownBarRect(
+            Rect targetBar = GetOverheadCooldownBarRect(
                 camera, player.Hitbox.bounds);
+            Vector2 targetPosition = new Vector2(
+                targetBar.x, targetBar.y);
+            Vector2 screenSize = new Vector2(
+                Screen.width, Screen.height);
+
+            if (!overheadCooldownHasPosition ||
+                overheadCooldownCamera != camera ||
+                overheadCooldownScreenSize != screenSize)
+            {
+                // A new cooldown, camera or screen resolution must never
+                // animate in from the previous unrelated HUD position.
+                overheadCooldownPosition = targetPosition;
+                overheadCooldownHasPosition = true;
+                overheadCooldownCamera = camera;
+                overheadCooldownScreenSize = screenSize;
+                overheadCooldownSampleFrame = Time.frameCount;
+            }
+            else if (overheadCooldownSampleFrame != Time.frameCount)
+            {
+                // OnGUI may run Layout + Repaint several times each frame.
+                // Evolve the filter once; use the identical pixel geometry
+                // for all GUI passes to eliminate intra-frame shimmer.
+                overheadCooldownPosition =
+                    StabilizeOverheadCooldownPosition(
+                        overheadCooldownPosition, targetPosition,
+                        Time.unscaledDeltaTime);
+                overheadCooldownSampleFrame = Time.frameCount;
+            }
+
+            Rect bar = new Rect(
+                Mathf.Round(overheadCooldownPosition.x),
+                Mathf.Round(overheadCooldownPosition.y),
+                targetBar.width, targetBar.height);
 
             Color previous = GUI.color;
             GUI.color = new Color(0.05f, 0.12f, 0.17f, 0.85f);
             GUI.DrawTexture(bar, Texture2D.whiteTexture);
 
             Rect filled = new Rect(bar.x + 1f, bar.y + 1f,
-                (bar.width - 2f) * spawner.BreakCooldownProgress,
+                Mathf.Round((bar.width - 2f) *
+                    spawner.BreakCooldownProgress),
                 bar.height - 2f);
             if (filled.width > 0f)
             {
