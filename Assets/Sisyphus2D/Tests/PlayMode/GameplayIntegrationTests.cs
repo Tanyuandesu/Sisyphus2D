@@ -17,6 +17,7 @@ namespace Sisyphus2D.Tests
 
         [UnitySetUp] public IEnumerator SetUp()
         {
+            SisySettingsMenu.Close();
             Time.timeScale = 1f;
             var config = ScriptableObject.CreateInstance<SisyGameConfig>();
             owned.Add(config);
@@ -43,6 +44,7 @@ namespace Sisyphus2D.Tests
 
         [UnityTearDown] public IEnumerator TearDown()
         {
+            SisySettingsMenu.Close();
             foreach (var item in owned) if (item != null) Object.Destroy(item);
             owned.Clear();
             Time.timeScale = 1f;
@@ -68,6 +70,39 @@ namespace Sisyphus2D.Tests
             npc.transform.position = new Vector3(x, 0, 0);
             npc.offers = new[] { new SisyGameplayEffect { ability = SisyAbilityType.JumpPower } };
             return npc;
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsAreAccessibleDuringPauseWithoutConsumingCheatInput()
+        {
+            Assert.IsTrue(session.IsPlaying);
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            Assert.AreEqual(0f, Time.timeScale);
+
+            SisySettingsMenu.Open();
+            Assert.IsTrue(SisySettingsMenu.IsOpen);
+            foreach (char key in SisyCheatPhraseMatcher.Phrase)
+                input.ReceiveCheatCharacter(key);
+            yield return null;
+            Assert.IsFalse(input.CheatTyping);
+            Assert.AreEqual(0, input.TakeCheatCompletions());
+            Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.AreEqual(0f, Time.timeScale,
+                "Settings never remove the system pause.");
+
+            SisySettingsMenu.Close();
+            Assert.IsFalse(SisySettingsMenu.IsOpen);
+            foreach (char key in SisyCheatPhraseMatcher.Phrase)
+                input.ReceiveCheatCharacter(key);
+            yield return null;
+            Assert.AreEqual(1, session.PendingCheatUpgrades,
+                "Cheat remains usable after returning to paused system menu.");
+
+            session.DiscardCheatUpgrade();
+            session.TogglePause();
+            Assert.IsTrue(session.IsPlaying);
+            Assert.AreEqual(1f, Time.timeScale);
         }
 
         [UnityTest] public IEnumerator SecretPhraseWorksOnlyInSystemPauseAndDoesNotAutoResume()
