@@ -447,7 +447,7 @@ namespace Sisyphus2D
                     continue;
 
                 ColliderDistance2D distance = playerTarget.Hitbox.Distance(piece.Hitbox);
-                if (!distance.isValid || distance.distance > 0.30f)
+                if (distance.distance > 0.30f)
                     continue;
 
                 float sqr =
