@@ -13,7 +13,7 @@ namespace Sisyphus2D
 
         [Tooltip("Compact target mark, roughly smaller than the prototype character's head.")]
         [Range(0.05f, 0.25f)]
-        public float letterSize = 0.12f;
+        public float letterSize = 0.07f;
 
         public FallingPiece CurrentTarget { get; private set; }
 
