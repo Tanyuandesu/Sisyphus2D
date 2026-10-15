@@ -124,6 +124,47 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(0.34f, progression.Stats.SlowDescentTerminalMultiplier, 0.0001f);
         }
 
+        [Test] public void ChallengeCDeleteAbilityReducesBothCooldownsByRequiredTiers()
+        {
+            Assert.AreEqual(0.5f, config.challengeNormalBreakCooldownSeconds, 0.0001f);
+            Assert.AreEqual(3f, config.challengeEffectBreakCooldownSeconds, 0.0001f);
+
+            Assert.AreEqual(1f, progression.Stats.BreakCooldownMultiplier, 0.0001f);
+            Assert.AreEqual(0, progression.Levels.breakCooldown);
+
+            var upgrade = new SisyGameplayEffect {
+                ability = SisyAbilityType.BreakCooldown, value = 1
+            };
+            Assert.IsTrue(progression.Apply(upgrade).Changed);
+            Assert.AreEqual(1, progression.Levels.breakCooldown);
+            Assert.AreEqual(0.7f, progression.Stats.BreakCooldownMultiplier, 0.0001f);
+            Assert.AreEqual(0.35f,
+                config.challengeNormalBreakCooldownSeconds *
+                progression.Stats.BreakCooldownMultiplier, 0.0001f);
+            Assert.AreEqual(2.1f,
+                config.challengeEffectBreakCooldownSeconds *
+                progression.Stats.BreakCooldownMultiplier, 0.0001f);
+
+            Assert.IsTrue(progression.Apply(upgrade).Changed);
+            Assert.AreEqual(2, progression.Levels.breakCooldown);
+            Assert.AreEqual(0.3f, progression.Stats.BreakCooldownMultiplier, 0.0001f);
+            Assert.AreEqual(0.15f,
+                config.challengeNormalBreakCooldownSeconds *
+                progression.Stats.BreakCooldownMultiplier, 0.0001f);
+            Assert.AreEqual(0.9f,
+                config.challengeEffectBreakCooldownSeconds *
+                progression.Stats.BreakCooldownMultiplier, 0.0001f);
+            Assert.IsFalse(progression.Apply(upgrade).Changed);
+        }
+
+        [Test] public void OldDebugPresetLeavesChallengeOnlyAbilityUntouched()
+        {
+            progression.SetLevel(SisyAbilityType.BreakCooldown, 1);
+            progression.SetDebugTier(2);
+            Assert.AreEqual(1, progression.Levels.breakCooldown);
+            Assert.AreEqual(0.7f, progression.Stats.BreakCooldownMultiplier, 0.0001f);
+        }
+
         [Test] public void OfferLabelsReflectOperationAndAmount()
         {
             Assert.AreEqual("JUMP POWER  +2", SisyOfferPresentation.Label(new SisyGameplayEffect {
