@@ -91,12 +91,16 @@ namespace Sisyphus2D.Tests
                     "Challenge setup must not duplicate the initial NPC.");
 
                 Assert.IsTrue(openingGuide.CanInteract);
-                Assert.AreEqual(6, openingGuide.Offers.Length);
+                Assert.AreEqual(7, openingGuide.Offers.Length);
+                Assert.AreEqual(SisyAbilityType.BreakCooldown,
+                    openingGuide.Offers[6].ability);
                 SisyGameplayEffectResult initialResult;
                 SisyNpcOfferFailure initialFailure;
                 Assert.IsTrue(openingGuide.TryApplyOffer(
-                    0, out initialResult, out initialFailure));
-                Assert.AreEqual(1, session.AbilityLevels.slopeGrip);
+                    6, out initialResult, out initialFailure));
+                Assert.AreEqual(1, session.AbilityLevels.breakCooldown);
+                Assert.AreEqual(0.7f, session.PlayerStats.BreakCooldownMultiplier,
+                    0.0001f);
                 Assert.IsTrue(openingGuide.IsConsumed);
                 Assert.IsFalse(openingGuide.TryApplyOffer(
                     0, out initialResult, out initialFailure));
@@ -109,6 +113,10 @@ namespace Sisyphus2D.Tests
 
                 for (int i = 0; i < stations.Length; i++)
                 {
+                    SisyNpc restNpc = stations[i].GetComponentInChildren<SisyNpc>();
+                    Assert.IsNotNull(restNpc);
+                    Assert.AreEqual(7, restNpc.Offers.Length,
+                        "All hard challenge rest NPCs should offer C cooldown.");
                     int meters = Mathf.RoundToInt(
                         stations[i].transform.position.y /
                         config.unitsPerMeter);
@@ -126,6 +134,61 @@ namespace Sisyphus2D.Tests
                         child.GetComponent<BoxCollider2D>().bounds.max.y,
                         config.challengeGoalMeters * config.unitsPerMeter);
                 }
+
+                // The C cooldown is enforced by the spawner itself, so
+                // two C attempts in the same frame cannot delete two blocks.
+                var spawnerObject = new GameObject("Challenge C cooldown spawner");
+                spawnerObject.transform.SetParent(environment.transform, false);
+                var spawner = spawnerObject.AddComponent<SisySpawner>();
+                spawner.session = session;
+                spawner.player = player;
+                session.spawner = spawner;
+
+                FallingPiece MakePinned(string name, SisyPieceRole role, float x, int id)
+                {
+                    var go = new GameObject(name);
+                    go.transform.SetParent(environment.transform, false);
+                    go.AddComponent<BoxCollider2D>();
+                    go.AddComponent<SpriteRenderer>();
+                    var piece = go.AddComponent<FallingPiece>();
+                    piece.role = role;
+                    piece.Rent(spawner, piece, id, new Vector2(x, 0f),
+                        Vector2.one, 0f, Vector2.zero, 0f, 21f, 60f);
+                    piece.Pin();
+                    return piece;
+                }
+
+                FallingPiece ordinary =
+                    MakePinned("C cooldown ordinary", SisyPieceRole.Normal, 0f, 801);
+                FallingPiece effect =
+                    MakePinned("C cooldown special", SisyPieceRole.Special, 0.1f, 802);
+                Physics2D.SyncTransforms();
+
+                var markerObject = new GameObject("C cooldown test marker");
+                markerObject.transform.SetParent(environment.transform, false);
+                var marker = markerObject.AddComponent<SisyBreakTargetIndicator>();
+                marker.session = session;
+                marker.spawner = spawner;
+                marker.player = player;
+                marker.Refresh();
+                Assert.AreSame(ordinary, marker.CurrentTarget);
+
+                Assert.IsTrue(spawner.BreakNearest(player));
+                Assert.IsFalse(ordinary.IsActive);
+                Assert.IsTrue(effect.IsActive);
+                Assert.AreEqual(0.35f, spawner.BreakCooldownRemaining, 0.03f);
+                Assert.IsFalse(spawner.BreakNearest(player));
+                marker.Refresh();
+                Assert.IsNull(marker.CurrentTarget,
+                    "C preview should disappear during cooldown.");
+
+                yield return new WaitForSeconds(0.42f);
+                Assert.IsTrue(spawner.BreakReady);
+                marker.Refresh();
+                Assert.AreSame(effect, marker.CurrentTarget);
+                Assert.IsTrue(spawner.BreakNearest(player));
+                Assert.IsFalse(effect.IsActive);
+                Assert.AreEqual(2.1f, spawner.BreakCooldownRemaining, 0.03f);
 
                 player.transform.position = new Vector3(
                     0f, config.challengeGoalMeters * config.unitsPerMeter + 1f, 0f);
