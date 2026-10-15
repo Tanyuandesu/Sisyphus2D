@@ -10,6 +10,7 @@ namespace Sisyphus2D
         private const int RingSegments = 64;
         private const int MoteCount = 12;
         private const float ShockwaveSeconds = 0.48f;
+        private const float MagnetSweepSeconds = 1.4f;
 
         private static Material sharedLineMaterial;
 
@@ -19,10 +20,13 @@ namespace Sisyphus2D
 
         private float radius;
         private float shockwaveElapsed = ShockwaveSeconds;
+        private float magnetSweepElapsed;
         private bool isMagnet;
         private bool activeField;
 
         public bool IsVisible { get { return activeField; } }
+        public float DisplayRadius { get { return radius; } }
+        public bool IsMagnet { get { return isMagnet; } }
 
         public void Show(FallingPiece piece, float worldRadius, bool magnet)
         {
@@ -31,15 +35,19 @@ namespace Sisyphus2D
             radius = Mathf.Max(0.1f, worldRadius);
             isMagnet = magnet;
             shockwaveElapsed = ShockwaveSeconds;
+            magnetSweepElapsed = 0f;
             EnsureVisuals();
 
             activeField = true;
             radiusRing.enabled = true;
-            shockwaveRing.enabled = false;
+            // Both types share the SAME constant-radius indicator and the
+            // same animated ring renderer. Magnet sweeps inward continuously;
+            // Repulsor expands outward only on a pulse.
+            shockwaveRing.enabled = isMagnet;
 
             Color tint = isMagnet
-                ? new Color(0.48f, 1f, 0.55f, 0.40f)
-                : new Color(1f, 0.92f, 0.30f, 0.45f);
+                ? new Color(0.48f, 1f, 0.55f, 0.58f)
+                : new Color(1f, 0.92f, 0.30f, 0.58f);
             radiusRing.startColor = tint;
             radiusRing.endColor = tint;
 
@@ -72,6 +80,19 @@ namespace Sisyphus2D
 
             if (isMagnet)
             {
+                // Repeat a visible inward sweep inside the exact gameplay
+                // radius, using the same animated circle as Repulsor's wave.
+                magnetSweepElapsed = Mathf.Repeat(
+                    magnetSweepElapsed + Mathf.Max(0f, dt),
+                    MagnetSweepSeconds);
+                float sweep = magnetSweepElapsed / MagnetSweepSeconds;
+                DrawRing(shockwaveRing, center,
+                    Mathf.Lerp(radius, 0.22f, sweep));
+                Color sweepColor = new Color(0.52f, 1f, 0.62f,
+                    0.75f * (1f - sweep));
+                shockwaveRing.startColor = sweepColor;
+                shockwaveRing.endColor = sweepColor;
+
                 // Reusable sprites travel inward to visibly show field direction.
                 for (int i = 0; i < MoteCount; i++)
                 {
@@ -116,6 +137,7 @@ namespace Sisyphus2D
         {
             activeField = false;
             shockwaveElapsed = ShockwaveSeconds;
+            magnetSweepElapsed = 0f;
             if (radiusRing != null) radiusRing.enabled = false;
             if (shockwaveRing != null) shockwaveRing.enabled = false;
             for (int i = 0; i < MoteCount; i++)
