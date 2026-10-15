@@ -185,8 +185,11 @@ namespace Sisyphus2D
         [Tooltip("Maximum possible Magnet field radius (independent of game mode).")]
         [Min(0.1f)] public float magnetSpecialRadius = 8f;
 
-        [Tooltip("Acceleration applied toward a pinned Magnet Anchor to nearby falling pieces.")]
+        [Tooltip("Strength of each Magnet pull, expressed as acceleration for a 0.2-second pulse.")]
         [Min(0.1f)] public float magnetSpecialAcceleration = 22f;
+
+        [Tooltip("Seconds between Magnet attraction pulses, shared by Test and Challenge modes.")]
+        [Min(0.1f)] public float magnetSpecialPulseIntervalSeconds = 1.3f;
 
         [Tooltip("Player attraction as a fraction of the magnet acceleration (same in all modes).")]
         [Range(0f, 2f)] public float magnetSpecialPlayerForceMultiplier = 0.75f;
