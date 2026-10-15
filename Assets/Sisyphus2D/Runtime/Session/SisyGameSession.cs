@@ -20,20 +20,12 @@ namespace Sisyphus2D
         public bool IsChallenge { get { return Mode == SisyGameMode.Challenge; } }
         public bool IsCompleted { get { return State == SisyRoundState.Completed; } }
         public float GoalMeters { get { return IsChallenge && config != null ? config.challengeGoalMeters : 0f; } }
-        public bool IsPlaying
-        {
-            get
-            {
-                return State == SisyRoundState.Playing &&
-                    PendingCheatUpgrades == 0 &&
-                    (input == null || !input.CheatTyping);
-            }
-        }
+        public bool IsPlaying { get { return State == SisyRoundState.Playing; } }
         public int PendingCheatUpgrades { get; private set; }
         public bool IsEnteringCheat
         {
             get { return input != null && input.CheatTyping &&
-                State == SisyRoundState.Playing; }
+                State == SisyRoundState.Paused; }
         }
         public bool IsHard { get; private set; }
         public bool IsResting { get; private set; }
@@ -99,7 +91,7 @@ namespace Sisyphus2D
             Time.timeScale = 1f;
             if (input != null)
             {
-                input.CheatInputEnabled = true;
+                input.CheatInputEnabled = false;
                 input.CheatModalOpen = false;
                 input.ResetCheatEntry();
                 input.ClearActionEdges();
@@ -113,9 +105,8 @@ namespace Sisyphus2D
             SisyAbilityType ability, out SisyGameplayEffectResult result)
         {
             result = new SisyGameplayEffectResult();
-            if (State != SisyRoundState.Playing ||
+            if (State != SisyRoundState.Paused ||
                 PendingCheatUpgrades <= 0 ||
-                input != null && input.CheatTyping ||
                 !Enum.IsDefined(typeof(SisyAbilityType), ability) ||
                 !IsChallenge && ability == SisyAbilityType.BreakCooldown)
                 return false;
@@ -130,26 +121,25 @@ namespace Sisyphus2D
             if (!result.Changed) return false;
 
             PendingCheatUpgrades--;
-            UpdateCheatPause();
+            SyncPauseInput();
             return true;
         }
 
         public void DiscardCheatUpgrade()
         {
-            if (State != SisyRoundState.Playing || PendingCheatUpgrades <= 0)
+            if (State != SisyRoundState.Paused || PendingCheatUpgrades <= 0)
                 return;
             PendingCheatUpgrades--;
-            UpdateCheatPause();
+            SyncPauseInput();
         }
 
-        private void UpdateCheatPause()
+        // The system's paused state is the sole owner of Time.timeScale.
+        // The password never creates a pause and spending never resumes play.
+        private void SyncPauseInput()
         {
-            if (input != null)
-                input.CheatModalOpen = PendingCheatUpgrades > 0;
-
-            if (State == SisyRoundState.Playing)
-                Time.timeScale = PendingCheatUpgrades > 0 ||
-                    input != null && input.CheatTyping ? 0f : 1f;
+            if (input == null) return;
+            input.CheatInputEnabled = State == SisyRoundState.Paused;
+            input.CheatModalOpen = PendingCheatUpgrades > 0;
         }
 
         private void CompleteChallenge()
@@ -171,19 +161,20 @@ namespace Sisyphus2D
         {
             if (input == null || config == null) return;
 
-            if (State == SisyRoundState.Playing)
+            // Cheat code is accepted only inside the explicit system pause.
+            // No physical gameplay key has any secret-phrase side effect.
+            if (State == SisyRoundState.Paused)
             {
                 int earned = input.TakeCheatCompletions();
                 if (earned > 0)
                     PendingCheatUpgrades = (int)Math.Min(int.MaxValue,
                         (long)PendingCheatUpgrades + earned);
-
-                UpdateCheatPause();
-                if (PendingCheatUpgrades > 0 || input.CheatTyping)
-                {
-                    input.ClearActionEdges();
-                    return;
-                }
+                SyncPauseInput();
+            }
+            else
+            {
+                // Drop any stale text completions after state transitions.
+                input.TakeCheatCompletions();
             }
 
             if (input.TakeReset() && State != SisyRoundState.ChoosingMode)
@@ -279,8 +270,11 @@ namespace Sisyphus2D
 
         public void TogglePause()
         {
-            // Cheat entry and its upgrade choice own the current modal pause.
-            if (IsEnteringCheat || PendingCheatUpgrades > 0) return;
+            // A reward must be spent or discarded before resuming.
+            // While entering a phrase, P is part of the text, not resume.
+            if (State == SisyRoundState.Paused &&
+                (IsEnteringCheat || PendingCheatUpgrades > 0))
+                return;
 
             if (State == SisyRoundState.Playing)
                 State = SisyRoundState.Paused;
@@ -291,8 +285,9 @@ namespace Sisyphus2D
             Time.timeScale = State == SisyRoundState.Paused ? 0f : 1f;
             if (input != null)
             {
-                input.CheatInputEnabled = State == SisyRoundState.Playing;
-                if (!input.CheatInputEnabled) input.ResetCheatEntry();
+                input.ResetCheatEntry();
+                input.ClearActionEdges();
+                SyncPauseInput();
             }
         }
 
