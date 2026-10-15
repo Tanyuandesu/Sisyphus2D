@@ -190,10 +190,10 @@ namespace Sisyphus2D
         [Range(0f, 2f)] public float magnetSpecialPlayerForceMultiplier = 0.75f;
 
         [Tooltip("World-space pulse radius of a pinned Repulsor Anchor.")]
-        [Min(0.1f)] public float repulsorSpecialRadius = 8.5f;
+        [Min(0.1f)] public float repulsorSpecialRadius = 5.95f;
 
         [Tooltip("Seconds between Repulsor Anchor pulses.")]
-        [Min(0.1f)] public float repulsorSpecialPulseIntervalSeconds = 0.9f;
+        [Min(0.1f)] public float repulsorSpecialPulseIntervalSeconds = 0.63f;
 
         [Tooltip("Velocity impulse applied away from a Repulsor Anchor to nearby falling pieces.")]
         [Min(0.1f)] public float repulsorSpecialImpulse = 12.5f;
