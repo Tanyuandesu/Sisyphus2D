@@ -239,7 +239,7 @@ namespace Sisyphus2D
                     "PingFang TC", "Heiti TC", "Noto Sans Mono CJK TC",
                     "Noto Sans CJK TC", "Source Han Sans TC",
                     "Yu Gothic", "Meiryo", "Hiragino Sans",
-                    "Noto Sans TC", "Arial Unicode MS"
+                    "Arial Unicode MS"
                 };
 
             for (int i = 0; i < candidates.Length; i++)
