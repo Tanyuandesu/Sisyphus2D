@@ -10,7 +10,8 @@ namespace Sisyphus2D
         AirControl = 2,
         AnchorCapacity = 3,
         FastFall = 4,
-        SlowDescent = 5
+        SlowDescent = 5,
+        BreakCooldown = 6
     }
 
     [Serializable]
@@ -72,6 +73,7 @@ namespace Sisyphus2D
         int anchorCapacity { get; }
         int fastFall { get; }
         int slowDescent { get; }
+        int breakCooldown { get; }
         int Get(SisyAbilityType ability);
     }
 
@@ -84,6 +86,7 @@ namespace Sisyphus2D
         public int anchorCapacity { get; private set; }
         public int fastFall { get; private set; }
         public int slowDescent { get; private set; }
+        public int breakCooldown { get; private set; }
 
         public int Get(SisyAbilityType ability)
         {
@@ -95,6 +98,7 @@ namespace Sisyphus2D
                 case SisyAbilityType.AnchorCapacity: return anchorCapacity;
                 case SisyAbilityType.FastFall: return fastFall;
                 case SisyAbilityType.SlowDescent: return slowDescent;
+                case SisyAbilityType.BreakCooldown: return breakCooldown;
                 default: return 0;
             }
         }
@@ -110,13 +114,14 @@ namespace Sisyphus2D
                 case SisyAbilityType.AnchorCapacity: anchorCapacity = value; break;
                 case SisyAbilityType.FastFall: fastFall = value; break;
                 case SisyAbilityType.SlowDescent: slowDescent = value; break;
+                case SisyAbilityType.BreakCooldown: breakCooldown = value; break;
             }
         }
 
         internal void SetAll(int level)
         {
             int value = Mathf.Clamp(level, 0, 2);
-            slopeGrip = jumpPower = airControl = anchorCapacity = fastFall = slowDescent = value;
+            slopeGrip = jumpPower = airControl = anchorCapacity = fastFall = slowDescent = breakCooldown = value;
         }
     }
 
@@ -133,6 +138,7 @@ namespace Sisyphus2D
         public float FastFallTerminalMultiplier { get; private set; }
         public float SlowDescentGravityMultiplier { get; private set; }
         public float SlowDescentTerminalMultiplier { get; private set; }
+        public float BreakCooldownMultiplier { get; private set; }
 
         internal void Rebuild(SisyGameConfig config, ISisyAbilityLevels levels)
         {
@@ -153,6 +159,8 @@ namespace Sisyphus2D
                 config.slowDescentGravityMultipliers.Get(levels.slowDescent), 0.05f, 1f);
             SlowDescentTerminalMultiplier = Mathf.Clamp(
                 config.slowDescentTerminalMultipliers.Get(levels.slowDescent), 0.05f, 1f);
+            BreakCooldownMultiplier = Mathf.Clamp(
+                config.breakCooldownMultipliers.Get(levels.breakCooldown), 0.05f, 1f);
         }
     }
 }

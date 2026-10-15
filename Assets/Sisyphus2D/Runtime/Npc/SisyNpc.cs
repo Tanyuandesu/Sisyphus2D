@@ -26,7 +26,52 @@ namespace Sisyphus2D
         // Legacy serialized fields above remain valid for hand-authored NPCs.
         public string NpcId { get { return definition != null ? definition.npcId : npcId; } }
         public string DisplayName { get { return definition != null ? definition.displayName : displayName; } }
-        public SisyGameplayEffect[] Offers { get { return definition != null ? definition.offers : offers; } }
+        private SisyGameplayEffect[] cachedBaseOffers;
+        private SisyGameplayEffect[] cachedChallengeOffers;
+
+        public SisyGameplayEffect[] Offers
+        {
+            get
+            {
+                SisyGameplayEffect[] baseOffers =
+                    definition != null ? definition.offers : offers;
+
+                if (session == null || !session.IsChallenge ||
+                    baseOffers == null || baseOffers.Length == 0)
+                    return baseOffers;
+
+                if (cachedChallengeOffers == null ||
+                    !ReferenceEquals(cachedBaseOffers, baseOffers))
+                {
+                    cachedBaseOffers = baseOffers;
+                    bool alreadyPresent = false;
+                    for (int i = 0; i < baseOffers.Length; i++)
+                        if (baseOffers[i] != null &&
+                            baseOffers[i].ability == SisyAbilityType.BreakCooldown)
+                            alreadyPresent = true;
+
+                    if (alreadyPresent)
+                    {
+                        cachedChallengeOffers = baseOffers;
+                    }
+                    else
+                    {
+                        cachedChallengeOffers =
+                            new SisyGameplayEffect[baseOffers.Length + 1];
+                        System.Array.Copy(baseOffers, cachedChallengeOffers, baseOffers.Length);
+                        cachedChallengeOffers[baseOffers.Length] = new SisyGameplayEffect
+                        {
+                            id = "challenge_c_cooldown",
+                            ability = SisyAbilityType.BreakCooldown,
+                            operation = SisyGameplayEffectOperation.UpgradeAbility,
+                            value = 1
+                        };
+                    }
+                }
+
+                return cachedChallengeOffers;
+            }
+        }
         private bool OneShot { get { return definition != null ? definition.oneShot : oneShot; } }
         private bool RequireResting { get { return definition != null ? definition.requireResting : requireResting; } }
         private float Radius { get { return definition != null ? definition.interactionRadius : interactionRadius; } }

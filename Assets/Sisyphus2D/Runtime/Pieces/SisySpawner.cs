@@ -56,6 +56,34 @@ namespace Sisyphus2D
 
         private float nextSpawn = 0.4f;
         private int nextId;
+        private float nextBreakAllowedAt;
+        private float lastBreakCooldownSeconds;
+
+        // Only the finite hard challenge has a C cooldown. Scaled game time
+        // automatically freezes cooldown while the game is paused.
+        public float BreakCooldownRemaining
+        {
+            get
+            {
+                return session != null && session.IsChallenge
+                    ? Mathf.Max(0f, nextBreakAllowedAt - Time.time)
+                    : 0f;
+            }
+        }
+        public bool BreakReady { get { return BreakCooldownRemaining <= 0f; } }
+
+        // 0 = just deleted, 1 = ready again. Uses the very same scaled clock
+        // and duration that enforce the C key's hard-mode cooldown.
+        public float BreakCooldownProgress
+        {
+            get
+            {
+                if (BreakCooldownRemaining <= 0f || lastBreakCooldownSeconds <= 0f)
+                    return 1f;
+                return Mathf.Clamp01(1f -
+                    BreakCooldownRemaining / lastBreakCooldownSeconds);
+            }
+        }
 
         private SisyGameSession observedSession;
         private SisyRestStation[] restStations;
@@ -74,9 +102,10 @@ namespace Sisyphus2D
             EnsurePrototypeSpecialSource();
         }
 
-        private void RefreshRestStations()
+        public void RefreshRestStations()
         {
             restStations = FindObjectsByType<SisyRestStation>(FindObjectsSortMode.None);
+            restStation = null;
 
             if (restStation == null && restStations != null && restStations.Length > 0)
             {
@@ -311,12 +340,27 @@ namespace Sisyphus2D
                 (player.transform.position.y - groundTop) / unitsPerMeter);
             float firstRestHeightMeters = session.config.firstRestMeters;
 
-            SisyPieceRole selectedRole = SisySpawnRules.SelectRole(
-                session.config,
-                playerHeightMeters,
-                firstRestHeightMeters,
-                SisySpawnRules.HasSource(functionalPieces, playerHeightMeters),
-                SisySpawnRules.HasSource(specialPieces, playerHeightMeters));
+            // Keep late Special templates available within the finite 300m route.
+            // The endless test mode continues to use its original 400m/500m gates.
+            float specialEligibilityHeight = session.IsChallenge
+                ? playerHeightMeters * Mathf.Max(
+                    1f, session.config.challengeSpecialUnlockMultiplier)
+                : playerHeightMeters;
+
+            bool hasFunctional =
+                SisySpawnRules.HasSource(functionalPieces, playerHeightMeters);
+            bool hasSpecial =
+                SisySpawnRules.HasSource(specialPieces, specialEligibilityHeight);
+
+            SisyPieceRole selectedRole = session.IsChallenge
+                ? SisyChallengeRules.SelectRole(
+                    session.config, playerHeightMeters, hasFunctional, hasSpecial)
+                : SisySpawnRules.SelectRole(
+                    session.config,
+                    playerHeightMeters,
+                    firstRestHeightMeters,
+                    hasFunctional,
+                    hasSpecial);
 
             FallingPiece selectedPrefab;
             switch (selectedRole)
@@ -325,7 +369,7 @@ namespace Sisyphus2D
                     selectedPrefab = SisySpawnRules.Select(functionalPieces, playerHeightMeters);
                     break;
                 case SisyPieceRole.Special:
-                    selectedPrefab = SisySpawnRules.Select(specialPieces, playerHeightMeters);
+                    selectedPrefab = SisySpawnRules.Select(specialPieces, specialEligibilityHeight);
                     break;
                 case SisyPieceRole.Normal:
                 default:
@@ -411,21 +455,31 @@ namespace Sisyphus2D
             }
         }
 
-        public bool BreakNearest(SisyPlayer playerTarget)
+        // One shared targeting rule for the white dot and the C-key removal.
+        // The closest piece by center wins among pinned colliders within 0.30m
+        // of the player collider, preserving the original deletion behavior.
+        public FallingPiece FindNearestBreakable(SisyPlayer playerTarget)
         {
-            if (playerTarget == null || playerTarget.Hitbox == null) return false;
+            if (playerTarget == null || playerTarget.Hitbox == null ||
+                !playerTarget.Hitbox.enabled)
+                return null;
 
             FallingPiece choice = null;
             float best = float.PositiveInfinity;
 
             foreach (FallingPiece piece in pinned)
             {
-                if (piece == null || !piece.IsActive || piece.Hitbox == null) continue;
+                if (piece == null || !piece.IsActive || !piece.IsPinned ||
+                    piece.Hitbox == null || !piece.Hitbox.enabled ||
+                    !piece.gameObject.activeInHierarchy)
+                    continue;
 
                 ColliderDistance2D distance = playerTarget.Hitbox.Distance(piece.Hitbox);
-                if (distance.distance > 0.30f) continue;
+                if (distance.distance > 0.30f)
+                    continue;
 
-                float sqr = (playerTarget.transform.position - piece.transform.position).sqrMagnitude;
+                float sqr =
+                    (playerTarget.transform.position - piece.transform.position).sqrMagnitude;
                 if (sqr < best)
                 {
                     best = sqr;
@@ -433,8 +487,46 @@ namespace Sisyphus2D
                 }
             }
 
-            if (choice == null) return false;
+            return choice;
+        }
+
+        // Shared cooldown formula: Normal 0.5s; Functional/Special 3s,
+        // then the hard-only ability multiplies the result by 1/0.7/0.3.
+        public static float CalculateBreakCooldownSeconds(
+            SisyGameConfig config, SisyPieceRole role, float multiplier)
+        {
+            if (config == null) return 0f;
+            float baseSeconds = role == SisyPieceRole.Normal
+                ? config.challengeNormalBreakCooldownSeconds
+                : config.challengeEffectBreakCooldownSeconds;
+            return Mathf.Max(0f, baseSeconds) *
+                Mathf.Clamp(multiplier, 0f, 1f);
+        }
+
+        public bool BreakNearest(SisyPlayer playerTarget)
+        {
+            if (!BreakReady)
+                return false;
+
+            FallingPiece choice = FindNearestBreakable(playerTarget);
+            if (choice == null)
+                return false;
+
+            // Cache the role before pooling resets the piece.
+            SisyPieceRole removedRole = choice.Role;
             Recycle(choice);
+
+            if (session != null && session.IsChallenge &&
+                session.config != null)
+            {
+                float multiplier = session.PlayerStats != null
+                    ? session.PlayerStats.BreakCooldownMultiplier
+                    : 1f;
+                lastBreakCooldownSeconds = CalculateBreakCooldownSeconds(
+                    session.config, removedRole, multiplier);
+                nextBreakAllowedAt = Time.time + lastBreakCooldownSeconds;
+            }
+
             return true;
         }
 

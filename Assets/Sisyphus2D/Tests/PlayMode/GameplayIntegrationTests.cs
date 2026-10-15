@@ -17,6 +17,7 @@ namespace Sisyphus2D.Tests
 
         [UnitySetUp] public IEnumerator SetUp()
         {
+            SisySettingsMenu.Close();
             Time.timeScale = 1f;
             var config = ScriptableObject.CreateInstance<SisyGameConfig>();
             owned.Add(config);
@@ -36,12 +37,14 @@ namespace Sisyphus2D.Tests
             session.player = player;
             services.SetActive(true);
             actor.SetActive(true);
+            session.StartMode(SisyGameMode.Test);
             player.GetComponent<Rigidbody2D>().simulated = false;
             yield return null;
         }
 
         [UnityTearDown] public IEnumerator TearDown()
         {
+            SisySettingsMenu.Close();
             foreach (var item in owned) if (item != null) Object.Destroy(item);
             owned.Clear();
             Time.timeScale = 1f;
@@ -67,6 +70,157 @@ namespace Sisyphus2D.Tests
             npc.transform.position = new Vector3(x, 0, 0);
             npc.offers = new[] { new SisyGameplayEffect { ability = SisyAbilityType.JumpPower } };
             return npc;
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsAreAccessibleDuringPauseWithoutConsumingCheatInput()
+        {
+            Assert.IsTrue(session.IsPlaying);
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            Assert.AreEqual(0f, Time.timeScale);
+
+            SisySettingsMenu.Open();
+            Assert.IsTrue(SisySettingsMenu.IsOpen);
+            foreach (char key in SisyCheatPhraseMatcher.Phrase)
+                input.ReceiveCheatCharacter(key);
+            yield return null;
+            Assert.IsFalse(input.CheatTyping);
+            Assert.AreEqual(0, input.TakeCheatCompletions());
+            Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.AreEqual(0f, Time.timeScale,
+                "Settings never remove the system pause.");
+
+            SisySettingsMenu.Close();
+            Assert.IsFalse(SisySettingsMenu.IsOpen);
+            foreach (char key in SisyCheatPhraseMatcher.Phrase)
+                input.ReceiveCheatCharacter(key);
+            yield return null;
+            Assert.AreEqual(1, session.PendingCheatUpgrades,
+                "Cheat remains usable after returning to paused system menu.");
+
+            session.DiscardCheatUpgrade();
+            session.TogglePause();
+            Assert.IsTrue(session.IsPlaying);
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        [UnityTest] public IEnumerator SecretPhraseWorksOnlyInSystemPauseAndDoesNotAutoResume()
+        {
+            Assert.IsTrue(session.IsPlaying);
+            Assert.AreEqual(SisyRoundState.Playing, session.State);
+            Assert.IsFalse(input.CheatInputEnabled);
+
+            // The phrase, including Y, has NO effect during active gameplay.
+            foreach (char key in SisyCheatPhraseMatcher.Phrase)
+                input.ReceiveCheatCharacter(key);
+            yield return null;
+            Assert.IsFalse(input.CheatTyping);
+            Assert.AreEqual(0, input.TakeCheatCompletions());
+            Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsTrue(session.IsPlaying);
+
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.IsTrue(input.CheatInputEnabled);
+            Assert.IsFalse(session.IsPlaying);
+
+            input.ReceiveCheatCharacter('y');
+            Assert.IsTrue(input.CheatTyping);
+            // Y does not change the state: it was already paused by Esc.
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            foreach (char key in SisyCheatPhraseMatcher.Phrase.Substring(1))
+                input.ReceiveCheatCharacter(key);
+            yield return null;
+
+            Assert.IsFalse(input.CheatTyping);
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.IsTrue(input.CheatModalOpen);
+
+            // Esc or Space is allowed to close the real system pause even
+            // with unspent rewards; the credit remains available next time.
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Playing, session.State);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.IsTrue(input.CheatModalOpen);
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
+
+            SisyGameplayEffectResult result;
+            Assert.IsFalse(session.TrySpendCheatUpgrade(
+                SisyAbilityType.BreakCooldown, out result),
+                "Hard-only cooldown is never offered in Test mode.");
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
+
+            Assert.IsTrue(session.TrySpendCheatUpgrade(
+                SisyAbilityType.JumpPower, out result));
+            Assert.AreEqual(1, session.AbilityLevels.jumpPower);
+            Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            Assert.AreEqual(0f, Time.timeScale,
+                "Spending the secret credit must not auto-resume.");
+
+            // A second phrase works inside the SAME pause session.
+            foreach (char key in SisyCheatPhraseMatcher.Phrase)
+                input.ReceiveCheatCharacter(key);
+            yield return null;
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
+            Assert.IsTrue(session.TrySpendCheatUpgrade(
+                SisyAbilityType.JumpPower, out result));
+            Assert.AreEqual(2, session.AbilityLevels.jumpPower);
+            Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.AreEqual(0f, Time.timeScale);
+
+            foreach (char key in SisyCheatPhraseMatcher.Phrase)
+                input.ReceiveCheatCharacter(key);
+            yield return null;
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
+            Assert.IsFalse(session.TrySpendCheatUpgrade(
+                SisyAbilityType.JumpPower, out result));
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
+            session.DiscardCheatUpgrade();
+            Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            Assert.AreEqual(0f, Time.timeScale);
+
+            // Only an explicit resume returns the user to play.
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Playing, session.State);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsFalse(input.CheatInputEnabled);
+            Assert.IsTrue(session.IsPlaying);
+        }
+
+        [UnityTest]
+        public IEnumerator EscResumeCancelsPartialPhraseWithoutGrantingUpgrade()
+        {
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            input.ReceiveCheatCharacter('y');
+            input.ReceiveCheatCharacter('o');
+            Assert.IsTrue(session.IsEnteringCheat);
+
+            // Escape is also valid when the secret was only partly entered.
+            Assert.IsTrue(SisyInput.ShouldTogglePause(true, true, false, true));
+            session.TogglePause();
+            Assert.IsTrue(session.IsPlaying);
+            Assert.IsFalse(input.CheatTyping);
+            Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.AreEqual(1f, Time.timeScale);
+
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            Assert.IsTrue(input.CheatInputEnabled);
+            Assert.IsFalse(input.CheatTyping);
+            session.TogglePause();
+            yield return null;
         }
 
         [UnityTest] public IEnumerator OneShotRejectsCapAndCannotBeConsumedReentrantly()
@@ -203,6 +357,79 @@ namespace Sisyphus2D.Tests
             Assert.IsFalse(Physics2D.GetIgnoreCollision(player.Hitbox, groundCollider));
         }
 
+        [UnityTest] public IEnumerator BreakPreviewMatchesCKeyAndRetargetsAfterDeletion()
+        {
+            var spawnerObject = NewObject("Break preview test spawner");
+            var spawner = spawnerObject.AddComponent<SisySpawner>();
+            spawner.session = session;
+            spawner.player = player;
+            session.spawner = spawner;
+
+            FallingPiece SpawnPinned(string name, float x, int id)
+            {
+                GameObject go = NewObject(name);
+                go.AddComponent<BoxCollider2D>();
+                go.AddComponent<SpriteRenderer>();
+                FallingPiece piece = go.AddComponent<FallingPiece>();
+                piece.Rent(spawner, piece, id, new Vector2(x, 0f),
+                    Vector2.one, 0f, Vector2.zero, 0f, 21f, 60f);
+                piece.Pin();
+                return piece;
+            }
+
+            FallingPiece farther = SpawnPinned("Farther pinned block", -0.25f, 801);
+            FallingPiece closer = SpawnPinned("Closer pinned block", 0.10f, 802);
+            Physics2D.SyncTransforms();
+
+            var indicator = NewObject("Break preview marker")
+                .AddComponent<SisyBreakTargetIndicator>();
+            indicator.session = session;
+            indicator.spawner = spawner;
+            indicator.player = player;
+            indicator.Refresh();
+
+            TextMesh letter = indicator.GetComponent<TextMesh>();
+            MeshRenderer letterRenderer = indicator.GetComponent<MeshRenderer>();
+            Assert.IsNotNull(letter);
+            Assert.IsNotNull(letterRenderer);
+            Assert.IsTrue(letterRenderer.enabled,
+                "An eligible pinned piece should show a white C.");
+            Assert.AreEqual("C", letter.text);
+            Assert.AreEqual(TextAnchor.MiddleCenter, letter.anchor);
+            Assert.AreEqual(TextAlignment.Center, letter.alignment);
+            Assert.AreEqual(Color.white, letter.color);
+            Assert.AreEqual(0.07f, letter.characterSize, 0.0001f,
+                "C marker should stay smaller than the prototype player head.");
+            Assert.AreSame(closer, spawner.FindNearestBreakable(player));
+            Assert.AreSame(closer, indicator.CurrentTarget,
+                "Preview must select the exact piece C will delete.");
+            Assert.Less(
+                Vector2.Distance(indicator.transform.position,
+                    closer.Hitbox.bounds.center), 0.001f);
+            // A pause/modal screen must not keep showing an actionable target.
+            session.TogglePause();
+            indicator.Refresh();
+            Assert.IsNull(indicator.CurrentTarget);
+            Assert.IsFalse(letterRenderer.enabled);
+            session.TogglePause();
+            indicator.Refresh();
+            Assert.AreSame(closer, indicator.CurrentTarget);
+
+            Assert.IsTrue(spawner.BreakNearest(player));
+            Assert.IsFalse(closer.IsActive);
+            indicator.Refresh();
+            Assert.IsTrue(letterRenderer.enabled);
+            Assert.AreSame(farther, indicator.CurrentTarget);
+            Assert.AreSame(farther, spawner.FindNearestBreakable(player));
+
+            Assert.IsTrue(spawner.BreakNearest(player));
+            indicator.Refresh();
+            Assert.IsNull(indicator.CurrentTarget);
+            Assert.IsFalse(letterRenderer.enabled);
+            Assert.IsFalse(spawner.BreakNearest(player));
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator WallCheeseTimerResetsAwayFromWallAndFistPunchesTowardCenter()
         {
             session.config.wallCheeseNearWallDistance = 2f;
@@ -334,6 +561,386 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator MagnetAndRepulsorFieldIsCompletelyHiddenUntilPinned()
+        {
+            var owner = new TestOwner();
+
+            for (int type = 0; type < 2; type++)
+            {
+                bool magnet = type == 0;
+                var go = NewObject(magnet
+                    ? "Blind-box magnet" : "Blind-box repulsor");
+                go.AddComponent<CircleCollider2D>();
+                go.AddComponent<SpriteRenderer>();
+
+                SisyMagnetAnchorFeature gravityFeature = magnet
+                    ? go.AddComponent<SisyMagnetAnchorFeature>() : null;
+                SisyRepulsorAnchorFeature blastFeature = !magnet
+                    ? go.AddComponent<SisyRepulsorAnchorFeature>() : null;
+
+                var piece = go.AddComponent<FallingPiece>();
+                piece.shape = SisyPieceShape.Circle;
+                piece.Rent(owner, piece, 2100 + type, Vector2.zero,
+                    Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+
+                // New falling pieces must not even allocate the field visual.
+                Assert.IsNull(go.GetComponent<SisyRadialFieldVisuals>(),
+                    "Unpinned pieces must not create range rings.");
+                Assert.IsNull(go.transform.Find("Field / Range"));
+                Assert.IsNull(go.transform.Find("Field / Radius label"));
+                Assert.AreEqual(0f,
+                    magnet ? gravityFeature.radius : blastFeature.radius);
+                piece.Tick(0.3f, -100f, 100f);
+                Assert.IsNull(go.GetComponent<SisyRadialFieldVisuals>(),
+                    "Falling updates must not spawn an animated preview.");
+
+                // Pin rolls a new 3-8m value, then reveals its true circle.
+                piece.Pin();
+                SisyRadialFieldVisuals visuals =
+                    go.GetComponent<SisyRadialFieldVisuals>();
+                Assert.IsNotNull(visuals);
+                Assert.IsTrue(visuals.IsVisible);
+                float locked = magnet
+                    ? gravityFeature.radius : blastFeature.radius;
+                Assert.That(locked, Is.InRange(3f, 8f));
+                Assert.AreEqual(locked, visuals.DisplayRadius, 0.0001f);
+                Assert.IsTrue(visuals.RevealedRadiusText.EndsWith("m"));
+                Assert.IsNotNull(go.transform.Find("Field / Range"));
+                Assert.IsTrue(go.transform.Find("Field / Range")
+                    .GetComponent<LineRenderer>().enabled);
+                Assert.IsTrue(go.transform.Find("Field / Radius label")
+                    .GetComponent<Renderer>().enabled);
+
+                if (magnet)
+                    Assert.AreEqual(1.3f, gravityFeature.PulseRemaining,
+                        0.0001f);
+                else
+                    Assert.AreEqual(1.2f, blastFeature.PulseRemaining,
+                        0.0001f);
+                piece.Tick(0.17f, -100f, 100f);
+                Assert.AreEqual(locked, visuals.DisplayRadius, 0.0001f,
+                    "Once pinned, the actual radius remains constant.");
+
+                piece.ReturnToPool();
+                Assert.IsFalse(visuals.IsVisible);
+                Assert.IsEmpty(visuals.RevealedRadiusText);
+                Assert.IsFalse(go.transform.Find("Field / Range")
+                    .GetComponent<LineRenderer>().enabled);
+                Assert.IsFalse(go.transform.Find("Field / Radius label")
+                    .GetComponent<Renderer>().enabled);
+
+                // Reused piece: all previous visual and radius data is hidden.
+                piece.Rent(owner, piece, 2200 + type, Vector2.zero,
+                    Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+                Assert.IsFalse(visuals.IsVisible);
+                Assert.AreEqual(0f, visuals.DisplayRadius);
+                Assert.AreEqual(0f,
+                    magnet ? gravityFeature.radius : blastFeature.radius);
+                Assert.IsEmpty(visuals.RevealedRadiusText);
+                piece.Tick(0.2f, -100f, 100f);
+                Assert.IsFalse(visuals.IsVisible);
+
+                piece.Pin();
+                Assert.IsTrue(visuals.IsVisible);
+                Assert.That(magnet ? gravityFeature.radius : blastFeature.radius,
+                    Is.InRange(3f, 8f));
+                piece.ReturnToPool();
+            }
+
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator BothRadialFieldsExpireExactlyAfterSeventhPulseAndResetOnReuse()
+        {
+            var owner = new TestOwner();
+            for (int kind = 0; kind < 2; kind++)
+            {
+                bool magnet = kind == 0;
+                var sourceObject = NewObject(magnet
+                    ? "Seven-pulse Magnet" : "Seven-pulse Repulsor");
+                sourceObject.AddComponent<CircleCollider2D>();
+                sourceObject.AddComponent<SpriteRenderer>();
+
+                SisyMagnetAnchorFeature gravity = magnet
+                    ? sourceObject.AddComponent<SisyMagnetAnchorFeature>() : null;
+                SisyRepulsorAnchorFeature repel = magnet
+                    ? null : sourceObject.AddComponent<SisyRepulsorAnchorFeature>();
+                if (magnet)
+                {
+                    gravity.minRadius = gravity.maxRadius = 5.5f;
+                    gravity.pulseIntervalSeconds = 1.3f;
+                    gravity.maxPulses = 7;
+                }
+                else
+                {
+                    repel.minRadius = repel.maxRadius = 5.5f;
+                    repel.pulseIntervalSeconds = 1.2f;
+                    repel.maxPulses = 7;
+                    repel.pinnedPushSpeed = 1.386f;
+                }
+
+                var source = sourceObject.AddComponent<FallingPiece>();
+                source.shape = SisyPieceShape.Circle;
+                source.Rent(owner, source, 3200 + kind, Vector2.zero,
+                    Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+                Assert.AreEqual(0, magnet ? gravity.PulsesFired : repel.PulsesFired);
+                Assert.IsNull(sourceObject.GetComponent<SisyRadialFieldVisuals>(),
+                    "No range graphics appear before the anchor is fixed.");
+
+                source.Pin();
+                var visuals = sourceObject.GetComponent<SisyRadialFieldVisuals>();
+                Assert.IsTrue(visuals.IsVisible);
+                Assert.AreEqual(5.5f, visuals.DisplayRadius, 0.0001f);
+
+                var targetObject = NewObject("Pulse test loose block " + kind);
+                targetObject.AddComponent<BoxCollider2D>();
+                targetObject.AddComponent<SpriteRenderer>();
+                var target = targetObject.AddComponent<FallingPiece>();
+                target.Rent(owner, target, 3300 + kind, new Vector2(2f, 0f),
+                    Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+                Rigidbody2D targetBody = targetObject.GetComponent<Rigidbody2D>();
+
+                var pinnedObject = NewObject("Pulse test pinned block " + kind);
+                pinnedObject.AddComponent<BoxCollider2D>();
+                pinnedObject.AddComponent<SpriteRenderer>();
+                var pinned = pinnedObject.AddComponent<FallingPiece>();
+                pinned.Rent(owner, pinned, 3400 + kind, new Vector2(-2f, 0f),
+                    Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+                pinned.Pin();
+                Rigidbody2D pinnedBody = pinnedObject.GetComponent<Rigidbody2D>();
+                Physics2D.SyncTransforms();
+
+                float interval = magnet ? 1.3f : 1.2f;
+                for (int attempt = 1; attempt <= 7; attempt++)
+                {
+                    targetBody.linearVelocity = Vector2.zero;
+
+                    source.Tick(interval - 0.05f, -100f, 100f);
+                    Assert.AreEqual(attempt - 1,
+                        magnet ? gravity.PulsesFired : repel.PulsesFired,
+                        "The pulse counter cannot increment early.");
+                    Assert.AreEqual(0f, targetBody.linearVelocity.x, 0.0001f,
+                        "No loose-block impulse between pulses.");
+
+                    source.Tick(0.06f, -100f, 100f);
+                    Assert.AreEqual(attempt,
+                        magnet ? gravity.PulsesFired : repel.PulsesFired);
+                    if (magnet)
+                        Assert.Less(targetBody.linearVelocity.x, -0.01f);
+                    else
+                        Assert.Greater(targetBody.linearVelocity.x, 0.01f);
+                    Assert.AreEqual(attempt == 7,
+                        magnet ? gravity.IsExhausted : repel.IsExhausted);
+
+                    if (attempt < 7)
+                    {
+                        Assert.IsTrue(visuals.IsVisible);
+                        Assert.AreEqual(5.5f, visuals.DisplayRadius, 0.0001f);
+                    }
+                }
+
+                Assert.IsTrue(source.IsActive,
+                    "Spent radial anchors remain in the world.");
+                Assert.IsTrue(source.IsPinned,
+                    "Depletion must never unpin the block.");
+                Assert.AreEqual(RigidbodyType2D.Static,
+                    sourceObject.GetComponent<Rigidbody2D>().bodyType);
+                Assert.IsTrue(source.GetComponent<Collider2D>().enabled);
+                Assert.IsFalse(visuals.IsVisible,
+                    "After pulse 7 the entire field indicator must disappear.");
+                Assert.AreEqual(0f, visuals.DisplayRadius);
+                Assert.AreEqual(string.Empty, visuals.RevealedRadiusText);
+                Assert.IsFalse(sourceObject.transform.Find("Field / Range")
+                    .GetComponent<LineRenderer>().enabled);
+                Assert.IsFalse(sourceObject.transform.Find("Field / Shockwave")
+                    .GetComponent<LineRenderer>().enabled);
+                Assert.IsFalse(sourceObject.transform.Find("Field / Radius label")
+                    .GetComponent<Renderer>().enabled);
+                Assert.AreEqual(0f, magnet ? gravity.radius : repel.radius);
+
+                targetBody.linearVelocity = Vector2.zero;
+                Vector2 pinnedBefore = pinnedBody.position;
+                source.Tick(10f, -100f, 100f);
+                Assert.AreEqual(7, magnet ? gravity.PulsesFired : repel.PulsesFired,
+                    "There must never be an eighth pulse.");
+                Assert.AreEqual(Vector2.zero, targetBody.linearVelocity,
+                    "Spent anchors must never act on falling blocks.");
+                Assert.AreEqual(pinnedBefore, pinnedBody.position,
+                    "Spent Repulsor must also stop its continuous pinned drift.");
+
+                source.ReturnToPool();
+                Assert.AreEqual(0, magnet ? gravity.PulsesFired : repel.PulsesFired);
+                Assert.IsFalse(magnet ? gravity.IsExhausted : repel.IsExhausted);
+                source.Rent(owner, source, 3500 + kind, Vector2.zero,
+                    Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+                Assert.IsFalse(visuals.IsVisible);
+                source.Pin();
+                Assert.IsTrue(visuals.IsVisible);
+                Assert.AreEqual(0, magnet ? gravity.PulsesFired : repel.PulsesFired);
+                Assert.AreEqual(interval,
+                    magnet ? gravity.PulseRemaining : repel.PulseRemaining,
+                    0.0001f);
+                source.ReturnToPool();
+                target.ReturnToPool();
+                pinned.ReturnToPool();
+            }
+
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator StrongMagnetPullsPlayerAndLooseBlocksAndRecyclesVisuals()
+        {
+            var playerBody = player.GetComponent<Rigidbody2D>();
+            player.transform.position = new Vector3(6f, 0f, 0f);
+            playerBody.position = player.transform.position;
+            playerBody.linearVelocity = Vector2.zero;
+            playerBody.simulated = true;
+
+            var owner = new TestOwner();
+            var anchorObject = NewObject("Enhanced magnet");
+            anchorObject.AddComponent<CircleCollider2D>();
+            anchorObject.AddComponent<SpriteRenderer>();
+            var feature = anchorObject.AddComponent<SisyMagnetAnchorFeature>();
+            feature.minRadius = 8f;
+            feature.maxRadius = 8f;
+            feature.acceleration = 22f;
+            feature.pulseIntervalSeconds = 1.3f;
+            var magnet = anchorObject.AddComponent<FallingPiece>();
+            magnet.shape = SisyPieceShape.Circle;
+            magnet.Rent(owner, magnet, 1601, Vector2.zero, Vector2.one,
+                0f, Vector2.zero, 0f, 21f, 30f);
+            magnet.Pin();
+
+            var visuals = magnet.GetComponent<SisyRadialFieldVisuals>();
+            Assert.IsNotNull(visuals);
+            Assert.IsTrue(visuals.IsVisible);
+            Transform magnetRange = anchorObject.transform.Find("Field / Range");
+            Transform magnetSweep = anchorObject.transform.Find("Field / Shockwave");
+            Assert.IsNotNull(magnetRange);
+            Assert.IsNotNull(magnetSweep);
+            Assert.IsTrue(magnetRange.GetComponent<LineRenderer>().enabled,
+                "Magnet must display the same always-on range circle as Repulsor.");
+            Assert.IsFalse(magnetSweep.GetComponent<LineRenderer>().enabled,
+                "The inward sweep must wait for the first 1.3-second pulse.");
+            Assert.AreEqual(8f, visuals.DisplayRadius, 0.0001f);
+            Assert.IsTrue(visuals.IsMagnet);
+            Assert.IsNotNull(anchorObject.transform.Find("Field / Inward mote 0"));
+
+            var targetObject = NewObject("Magnet loose target");
+            targetObject.AddComponent<BoxCollider2D>();
+            targetObject.AddComponent<SpriteRenderer>();
+            var loose = targetObject.AddComponent<FallingPiece>();
+            loose.Rent(owner, loose, 1602, new Vector2(3f, 2f), Vector2.one,
+                0f, Vector2.zero, 0f, 21f, 30f);
+
+            Physics2D.SyncTransforms();
+            Rigidbody2D looseBody = loose.GetComponent<Rigidbody2D>();
+            magnet.Tick(1.20f, -100f, 100f);
+            Assert.AreEqual(0f, looseBody.linearVelocity.x, 0.0001f,
+                "No pull may occur before the full 1.3-second interval.");
+            Assert.IsFalse(magnetSweep.GetComponent<LineRenderer>().enabled,
+                "The inward sweep and attraction must share the same timer.");
+            Assert.AreEqual(0.10f, feature.PulseRemaining, 0.0001f);
+
+            magnet.Tick(0.11f, -100f, 100f);
+            Assert.Less(looseBody.linearVelocity.x,
+                -0.1f, "A Magnet pulse must pull nearby loose blocks.");
+            Assert.IsTrue(magnetSweep.GetComponent<LineRenderer>().enabled,
+                "The physical pulse must launch the inward green wave.");
+            float afterFirstPull = looseBody.linearVelocity.x;
+            Call(player, "FixedUpdate");
+            Assert.Less(playerBody.linearVelocity.x, -0.1f,
+                "Magnet attraction must also affect player physics.");
+            Call(player, "FixedUpdate");
+            Assert.Less(playerBody.linearVelocity.x, -0.1f,
+                "Magnetic drift should survive ordinary movement controls.");
+
+            magnet.Tick(0.10f, -100f, 100f);
+            Assert.Less(magnetSweep.GetComponent<LineRenderer>()
+                .GetPosition(0).x, visuals.DisplayRadius,
+                "The pulse's green wave should move inward.");
+            Assert.AreEqual(afterFirstPull, looseBody.linearVelocity.x,
+                0.0001f, "No additional continuous force between pulses.");
+
+            magnet.Tick(1.21f, -100f, 100f);
+            Assert.Less(looseBody.linearVelocity.x, afterFirstPull,
+                "A second pull must occur on the next 1.3-second cycle.");
+            Assert.IsTrue(feature.PulseRemaining > 0f);
+            magnet.ReturnToPool();
+            Assert.AreEqual(0f, feature.PulseRemaining,
+                "A pooled magnet must not retain its previous pulse timer.");
+            Assert.IsFalse(visuals.IsVisible,
+                "Pooled anchors must not leave behind visible field rings.");
+            playerBody.simulated = false;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator StrongRepulsorClearsLooseBlocksKnocksPlayerAndDrawsWave()
+        {
+            var playerBody = player.GetComponent<Rigidbody2D>();
+            player.transform.position = new Vector3(4.5f, 0f, 0f);
+            playerBody.position = player.transform.position;
+            playerBody.linearVelocity = Vector2.zero;
+            playerBody.simulated = true;
+
+            var owner = new TestOwner();
+            var anchorObject = NewObject("Enhanced repulsor");
+            anchorObject.AddComponent<BoxCollider2D>();
+            anchorObject.AddComponent<SpriteRenderer>();
+            var feature = anchorObject.AddComponent<SisyRepulsorAnchorFeature>();
+            feature.minRadius = 6f;
+            feature.maxRadius = 6f;
+            feature.impulse = 9.625f;
+            feature.pulseIntervalSeconds = 1.2f;
+            var repulsor = anchorObject.AddComponent<FallingPiece>();
+            repulsor.Rent(owner, repulsor, 1701, Vector2.zero, Vector2.one,
+                0f, Vector2.zero, 0f, 21f, 30f);
+            repulsor.Pin();
+
+            var targetObject = NewObject("Repulsor loose target");
+            targetObject.AddComponent<BoxCollider2D>();
+            targetObject.AddComponent<SpriteRenderer>();
+            var loose = targetObject.AddComponent<FallingPiece>();
+            loose.Rent(owner, loose, 1702, new Vector2(3f, 2f), Vector2.one,
+                0f, Vector2.zero, 0f, 21f, 30f);
+
+            Physics2D.SyncTransforms();
+            repulsor.Tick(1.21f, -100f, 100f);
+            Assert.Greater(loose.GetComponent<Rigidbody2D>().linearVelocity.x,
+                0.1f, "Pulse must clear loose blocks outward.");
+            Assert.Greater(playerBody.linearVelocity.x, 0.1f,
+                "Pulse must throw a nearby player outward.");
+            Assert.Greater(player.ExternalHorizontalControlLockRemaining, 0f,
+                "The immediate knockback must survive the next control tick.");
+
+            var visuals = repulsor.GetComponent<SisyRadialFieldVisuals>();
+            Assert.IsNotNull(visuals);
+            Assert.IsTrue(visuals.IsVisible);
+            Assert.AreEqual(6f, visuals.DisplayRadius, 0.0001f);
+            Assert.IsFalse(visuals.IsMagnet);
+            Transform range = anchorObject.transform.Find("Field / Range");
+            Assert.IsNotNull(range);
+            LineRenderer circle = range.GetComponent<LineRenderer>();
+            Assert.IsTrue(circle.enabled);
+            // Once pinned, the visual circle exactly matches the locked
+            // 6m trial radius on all four sides.
+            Assert.AreEqual(6f, circle.GetPosition(0).x, 0.001f);
+            Assert.AreEqual(-6f, circle.GetPosition(32).x, 0.001f);
+            Assert.AreEqual(6f, circle.GetPosition(16).y, 0.001f);
+            Assert.AreEqual(-6f, circle.GetPosition(48).y, 0.001f);
+            Transform wave = anchorObject.transform.Find("Field / Shockwave");
+            Assert.IsNotNull(wave);
+            Assert.IsTrue(wave.GetComponent<LineRenderer>().enabled);
+            repulsor.ReturnToPool();
+            Assert.IsFalse(visuals.IsVisible);
+            playerBody.simulated = false;
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator MagnetAnchorPullsOnlyNearbyFallingPieces()
         {
             var owner = new TestOwner();
@@ -348,7 +955,8 @@ namespace Sisyphus2D.Tests
                 if (magnet)
                 {
                     var feature = go.AddComponent<SisyMagnetAnchorFeature>();
-                    feature.radius = 5f;
+                    feature.minRadius = 5f;
+                    feature.maxRadius = 5f;
                     feature.acceleration = 8f;
                 }
 
@@ -370,7 +978,7 @@ namespace Sisyphus2D.Tests
 
             Physics2D.SyncTransforms();
 
-            magnet.Tick(0.5f, -100f, 100f);
+            magnet.Tick(1.31f, -100f, 100f);
 
             var nearbyBody = nearbyFalling.GetComponent<Rigidbody2D>();
             var pinnedBody = nearbyPinned.GetComponent<Rigidbody2D>();
@@ -380,6 +988,90 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(Vector2.zero, pinnedBody.linearVelocity);
             Assert.AreEqual(0f, farBody.linearVelocity.x, 0.0001f);
 
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator RepulsorGraduallyPushesPinnedPiecesWithoutUnpinning()
+        {
+            var owner = new TestOwner();
+
+            FallingPiece MakePiece(string name, Vector2 location, bool repulsor)
+            {
+                var go = NewObject(name);
+                go.transform.position = location;
+                go.AddComponent<BoxCollider2D>();
+                go.AddComponent<SpriteRenderer>();
+                if (repulsor)
+                {
+                    var feature = go.AddComponent<SisyRepulsorAnchorFeature>();
+                    feature.minRadius = 6f;
+                    feature.maxRadius = 6f;
+                    feature.pinnedPushSpeed = 1.386f;
+                    feature.pulseIntervalSeconds = 1.2f;
+                }
+
+                var piece = go.AddComponent<FallingPiece>();
+                piece.Rent(owner, piece, Random.Range(1, 100000),
+                    location, Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+                return piece;
+            }
+
+            // First prove unpinned Repulsors have no push field.
+            FallingPiece source = MakePiece(
+                "Pinned drift Repulsor", Vector2.zero, true);
+            FallingPiece right = MakePiece(
+                "Pinned block right", new Vector2(3f, 0f), false);
+            FallingPiece left = MakePiece(
+                "Pinned block left", new Vector2(-3f, 0f), false);
+            FallingPiece far = MakePiece(
+                "Pinned block outside field", new Vector2(6.2f, 0f), false);
+            right.Pin();
+            left.Pin();
+            far.Pin();
+
+            Rigidbody2D rightBody = right.GetComponent<Rigidbody2D>();
+            Rigidbody2D leftBody = left.GetComponent<Rigidbody2D>();
+            Rigidbody2D farBody = far.GetComponent<Rigidbody2D>();
+
+            Physics2D.SyncTransforms();
+            source.Tick(0.1f, -100f, 100f);
+            Assert.AreEqual(3f, rightBody.position.x, 0.0001f,
+                "No repulsion until the source itself is pinned.");
+
+            source.Pin();
+            var feature = source.GetComponent<SisyRepulsorAnchorFeature>();
+            Assert.AreEqual(1.386f, feature.pinnedPushSpeed, 0.0001f);
+
+            source.Tick(0.1f, -100f, 100f);
+            float firstRightX = rightBody.position.x;
+            float firstLeftX = leftBody.position.x;
+            Assert.Greater(firstRightX, 3f);
+            Assert.Less(firstLeftX, -3f);
+            Assert.Less(firstRightX - 3f, 0.25f,
+                "Continuous push should be gradual, not an impulse jump.");
+            Assert.AreEqual(1.1f, feature.PulseRemaining, 0.0001f,
+                "Pinned drift must work before any outward pulse occurs.");
+
+            source.Tick(0.1f, -100f, 100f);
+            Assert.Greater(rightBody.position.x, firstRightX,
+                "Each tick should push the right piece farther outward.");
+            Assert.Less(leftBody.position.x, firstLeftX,
+                "Each tick should push the left piece farther outward.");
+            Assert.AreEqual(6.2f, farBody.position.x, 0.0001f,
+                "A fixed piece just outside the pinned 6m range stays still.");
+            Assert.AreEqual(Vector2.zero, rightBody.linearVelocity);
+            Assert.AreEqual(Vector2.zero, leftBody.linearVelocity);
+            Assert.IsTrue(right.IsPinned);
+            Assert.IsTrue(left.IsPinned);
+            Assert.IsTrue(far.IsPinned);
+            Assert.AreEqual(RigidbodyType2D.Static, rightBody.bodyType);
+            Assert.AreEqual(RigidbodyType2D.Static, leftBody.bodyType);
+            Assert.AreEqual(Vector2.zero,
+                source.GetComponent<Rigidbody2D>().position,
+                "The Repulsor must not push itself.");
+
+            source.ReturnToPool();
             yield return null;
         }
 
@@ -397,7 +1089,8 @@ namespace Sisyphus2D.Tests
                 if (repulsor)
                 {
                     var feature = go.AddComponent<SisyRepulsorAnchorFeature>();
-                    feature.radius = 5f;
+                    feature.minRadius = 5f;
+                    feature.maxRadius = 5f;
                     feature.pulseIntervalSeconds = 1.2f;
                     feature.impulse = 4.5f;
                 }

@@ -20,77 +20,161 @@ namespace Sisyphus2D
         private GUIStyle smallStyle;
         private GUIStyle centerStyle;
 
+        // The tiny player-following C cooldown bar is render-only. Sampling
+        // raw physics collider coordinates on every IMGUI pass causes 1px
+        // vibration when the player's FixedUpdate and camera frame rates
+        // differ. Cache a smooth screen-space anchor once per rendered frame.
+        private bool overheadCooldownHasPosition;
+        private Vector2 overheadCooldownPosition;
+        private int overheadCooldownSampleFrame = -1;
+        private Camera overheadCooldownCamera;
+        private Vector2 overheadCooldownScreenSize;
+
         void OnGUI()
         {
             if (session == null || session.config == null || player == null || spawner == null) return;
 
+            CreateStyles();
+            SisyLocalization.SyncGuiStyles(labelStyle, titleStyle,
+                bigStyle, smallStyle, centerStyle);
+            bool squareText = SisyLocalization.Language ==
+                SisyLanguage.TraditionalChinese;
+            labelStyle.fontStyle = squareText ? FontStyle.Bold : FontStyle.Normal;
+            smallStyle.fontStyle = squareText ? FontStyle.Bold : FontStyle.Normal;
+            centerStyle.fontStyle = squareText ? FontStyle.Bold : FontStyle.Normal;
+
+            if (session.State == SisyRoundState.ChoosingMode)
+            {
+                if (SisySettingsMenu.IsOpen)
+                    SisySettingsMenu.Draw();
+                else
+                    DrawModeSelection();
+                return;
+            }
+
+            // The system pause UI is a separate layer and continues to work
+            // even when the gameplay HUD is absent or hidden.
+            if (session.State == SisyRoundState.Paused)
+                return;
+
             ResolveRestStationReference();
             ResolveNpcReference();
-            CreateStyles();
 
+            if (session.IsChallenge)
+                DrawChallengeHUD();
+            else
+            {
             float width = Mathf.Min(Screen.width - 24f, 430f);
-            GUI.Box(new Rect(12f, 12f, width, 315f), GUIContent.none);
+            GUI.Box(new Rect(12f, 12f, width,
+                session.IsChallenge ? 350f : 315f), GUIContent.none);
 
             GUI.Label(new Rect(24f, 20f, width - 24f, 28f),
-                "SISYPHUS 2D    /    ABILITY TEST", titleStyle);
+                session.IsChallenge
+                    ? SisyLocalization.Text("hard_title")
+                    : SisyLocalization.Text("test_title"), titleStyle);
 
             GUI.Label(new Rect(24f, 50f, width - 24f, 25f),
-                string.Format("HEIGHT  {0:0.0} m      BEST  {1:0.0} m",
+                string.Format(SisyLocalization.Text("height_best"),
                     player.transform.position.y / session.config.unitsPerMeter,
                     player.BestHeight / session.config.unitsPerMeter), labelStyle);
 
             GUI.Label(new Rect(24f, 75f, width - 24f, 25f),
-                string.Format("KEPT  {0}/{1}    TOTAL  {2}    FALLING  {3}/{4}",
+                string.Format(SisyLocalization.Text("kept_total"),
                     spawner.PinnedCount, session.MaxPinned, spawner.TotalPinned,
                     spawner.FallingCount, session.config.maxFalling), labelStyle);
 
             GUI.Label(new Rect(24f, 100f, width - 24f, 24f),
-                string.Format("{0}    {1}    TIME {2:0.0}s",
-                    session.IsHard ? "HARD" : "EASY",
+                string.Format(SisyLocalization.Text("status_time"),
+                    session.IsHard ? SisyLocalization.Text("difficulty_hard") : SisyLocalization.Text("difficulty_easy"),
                     session.IsResting
-                        ? (session.RainEnabled ? "REST / RAIN ON" : "REST / RAIN OFF")
-                        : session.RainEnabled ? "RAIN ON" : "RAIN OFF",
+                        ? (session.RainEnabled ? SisyLocalization.Text("rest_rain_on") : SisyLocalization.Text("rest_rain_off"))
+                        : session.RainEnabled ? SisyLocalization.Text("rain_on") : SisyLocalization.Text("rain_off"),
                     session.ElapsedSeconds), labelStyle);
 
             ISisyAbilityLevels levels = session.AbilityLevels;
             SisyPlayerRuntimeStats stats = session.PlayerStats;
 
             GUI.Label(new Rect(24f, 132f, width - 24f, 23f),
-                string.Format("SLOPE GRIP   L{0}   {1:0} deg",
+                string.Format(SisyLocalization.Text("stat_grip"),
                     levels.slopeGrip + 1, stats.MaxJumpableSlopeAngle), labelStyle);
 
             GUI.Label(new Rect(24f, 155f, width - 24f, 23f),
-                string.Format("JUMP POWER   L{0}   speed {1:0.00}",
+                string.Format(SisyLocalization.Text("stat_jump"),
                     levels.jumpPower + 1, stats.JumpSpeed), labelStyle);
 
             GUI.Label(new Rect(24f, 178f, width - 24f, 23f),
-                string.Format("AIR CONTROL  L{0}   {1:0}%",
+                string.Format(SisyLocalization.Text("stat_air"),
                     levels.airControl + 1, stats.AirControlMultiplier * 100f), labelStyle);
 
             GUI.Label(new Rect(24f, 201f, width - 24f, 23f),
-                string.Format("ANCHOR CAP.  L{0}   {1} pieces",
+                string.Format(SisyLocalization.Text("stat_anchor"),
                     levels.anchorCapacity + 1, stats.MaxPinned), labelStyle);
 
             GUI.Label(new Rect(24f, 224f, width - 24f, 23f),
-                string.Format("FAST FALL    L{0}   gravity {1:0.0}x / terminal {2:0.0}x",
+                string.Format(SisyLocalization.Text("stat_fast"),
                     levels.fastFall + 1,
                     stats.FastFallGravityMultiplier,
                     stats.FastFallTerminalMultiplier), labelStyle);
 
             GUI.Label(new Rect(24f, 247f, width - 24f, 23f),
-                string.Format("SLOW DESCENT L{0}   gravity {1:0.00}x / terminal {2:0.00}x",
+                string.Format(SisyLocalization.Text("stat_slow"),
                     levels.slowDescent + 1,
                     stats.SlowDescentGravityMultiplier,
                     stats.SlowDescentTerminalMultiplier), labelStyle);
 
-            GUI.Label(new Rect(24f, 281f, width - 24f, 22f),
-                "DEBUG PRESETS:  F1 INITIAL   F2 UPGRADED   F3 FINAL", smallStyle);
+            if (session.IsChallenge)
+            {
+                float progress = Mathf.Clamp01(
+                    player.BestHeight / Mathf.Max(
+                        0.01f, session.config.challengeGoalMeters *
+                        session.config.unitsPerMeter));
+                float barWidth = Mathf.Max(0f, width - 32f);
+                GUI.Box(new Rect(24f, 281f, barWidth, 17f), GUIContent.none);
+                if (progress > 0f)
+                {
+                    Color previous = GUI.color;
+                    GUI.color = new Color(0.36f, 0.84f, 0.67f);
+                    GUI.DrawTexture(
+                        new Rect(26f, 283f, (barWidth - 4f) * progress, 13f),
+                        Texture2D.whiteTexture);
+                    GUI.color = previous;
+                }
+                GUI.Label(new Rect(24f, 304f, width - 24f, 25f),
+                    string.Format(
+                        SisyLocalization.Text("stat_best_effect"),
+                        player.BestHeight / session.config.unitsPerMeter,
+                        session.GoalMeters,
+                        SisyChallengeRules.EffectChance(
+                            session.config,
+                            player.transform.position.y /
+                                session.config.unitsPerMeter) * 100f),
+                    smallStyle);
+            }
+            else
+            {
+                GUI.Label(new Rect(24f, 281f, width - 24f, 22f),
+                    SisyLocalization.Text("debug_presets"),
+                    smallStyle);
+            }
+
+            }
 
             float stripW = Mathf.Min(Screen.width - 24f, 900f);
             GUI.Box(new Rect(12f, Screen.height - 47f, stripW, 35f), GUIContent.none);
             GUI.Label(new Rect(22f, Screen.height - 42f, stripW - 22f, 26f),
-                "A/D MOVE   SPACE/W/UP JUMP + HOLD SLOW DESCENT   S/DOWN FAST FALL   SHIFT PASS PIECES   C BREAK   F1/F2/F3 ABILITY TEST   P PAUSE   R RESTART",
+                session.IsChallenge
+                    ? SisyLocalization.Text("controls_hard")
+                    : SisyLocalization.Text("controls_test"),
                 smallStyle);
+
+            if (session.IsCompleted)
+            {
+                DrawChallengeVictory();
+                return;
+            }
+
+            if (session.IsChallenge && session.IsPlaying)
+                DrawOverheadBreakCooldown();
 
             if (session.IsResting)
             {
@@ -98,14 +182,14 @@ namespace Sisyphus2D
                 Rect restRect = new Rect((Screen.width - panelW) * 0.5f, 28f, panelW, 86f);
                 GUI.Box(restRect, GUIContent.none);
                 GUI.Label(new Rect(restRect.x + 12f, restRect.y + 8f, panelW - 24f, 32f),
-                    restStation != null
-                        ? "REST STATION " + restStation.stationIndex.ToString("00")
-                        : "REST STATION",
+                    SisyLocalization.Format("rest_station",
+                        restStation != null
+                            ? restStation.stationIndex.ToString("00") : "--"),
                     bigStyle);
                 GUI.Label(new Rect(restRect.x + 12f, restRect.y + 48f, panelW - 24f, 24f),
                     session.RainEnabled
-                        ? "Rain resumed. NPC upgrade remains available until +7m."
-                        : "Piece spawning paused. Jump once to resume.",
+                        ? SisyLocalization.Text("rest_rain_message")
+                        : SisyLocalization.Text("rest_still_message"),
                     centerStyle);
             }
 
@@ -115,9 +199,9 @@ namespace Sisyphus2D
                 Rect retireRect = new Rect((Screen.width - panelW) * 0.5f, 122f, panelW, 64f);
                 GUI.Box(retireRect, GUIContent.none);
                 GUI.Label(new Rect(retireRect.x + 12f, retireRect.y + 8f, panelW - 24f, 24f),
-                    "REST STATION RETIRING", titleStyle);
+                    SisyLocalization.Text("rest_retiring"), titleStyle);
                 GUI.Label(new Rect(retireRect.x + 12f, retireRect.y + 33f, panelW - 24f, 22f),
-                    string.Format("Support disappears in {0:0.0}s", restStation.RetirementSecondsRemaining),
+                    string.Format(SisyLocalization.Text("rest_seconds"), restStation.RetirementSecondsRemaining),
                     centerStyle);
             }
 
@@ -135,7 +219,7 @@ namespace Sisyphus2D
                 GUI.Label(
                     new Rect(hintRect.x + 10f, hintRect.y + 8f, hintW - 20f, 22f),
                     npc.UnavailableReason == SisyNpcOfferFailure.TooFar
-                        ? string.Format("{0} DISTANCE  {1:0.0} m", npc.DisplayName, distance)
+                        ? string.Format(SisyLocalization.Text("npc_distance"), SisyLocalization.NpcName(npc.DisplayName), distance)
                         : SisyOfferPresentation.Failure(npc.UnavailableReason),
                     centerStyle);
             }
@@ -143,7 +227,9 @@ namespace Sisyphus2D
             if (npc != null && npc.CanInteract)
             {
                 float panelW = Mathf.Min(Screen.width - 30f, 520f);
-                float panelH = 282f;
+                int count = npc.Offers != null ? npc.Offers.Length : 0;
+                float panelH = Mathf.Max(282f,
+                    (session.IsChallenge ? 124f : 95f) + count * 32f);
                 Rect npcRect = new Rect(
                     (Screen.width - panelW) * 0.5f,
                     Screen.height - panelH - 72f,
@@ -153,15 +239,14 @@ namespace Sisyphus2D
                 GUI.Box(npcRect, GUIContent.none);
                 GUI.Label(
                     new Rect(npcRect.x + 12f, npcRect.y + 10f, panelW - 24f, 30f),
-                    npc.DisplayName.ToUpperInvariant(),
+                    SisyLocalization.NpcName(npc.DisplayName).ToUpperInvariant(),
                     titleStyle);
 
                 GUI.Label(
                     new Rect(npcRect.x + 12f, npcRect.y + 42f, panelW - 24f, 24f),
-                    "Choose one ability upgrade.",
+                    SisyLocalization.Text("npc_choose"),
                     centerStyle);
 
-                int count = npc.Offers != null ? npc.Offers.Length : 0;
                 float buttonY = npcRect.y + 76f;
 
                 for (int i = 0; i < count; i++)
@@ -169,16 +254,34 @@ namespace Sisyphus2D
                     SisyGameplayEffect offer = npc.Offers[i];
                     if (offer == null) continue;
 
-                    string label = SisyOfferPresentation.Label(offer);
+                    // Same concise +1 button format for every ability;
+                    // show clear explanations in a dedicated line, not in
+                    // one special-case button.
+                    GUIContent offerContent = new GUIContent(
+                        SisyOfferPresentation.Label(offer),
+                        SisyOfferPresentation.Description(offer.ability));
 
                     if (GUI.Button(
                         new Rect(npcRect.x + 24f, buttonY, panelW - 48f, 28f),
-                        label))
+                        offerContent))
                     {
                         ApplyNpcOffer(i);
                     }
 
                     buttonY += 32f;
+                }
+
+                if (session.IsChallenge)
+                {
+                    // Hover any entry for its explanation. This permanent
+                    // fallback explains the only new ability even before hover.
+                    string explanation = string.IsNullOrEmpty(GUI.tooltip)
+                        ? SisyLocalization.Text("npc_cooldown_hint")
+                        : GUI.tooltip;
+                    GUI.Label(
+                        new Rect(npcRect.x + 16f, buttonY + 4f,
+                            panelW - 32f, 36f),
+                        explanation, smallStyle);
                 }
             }
 
@@ -198,26 +301,264 @@ namespace Sisyphus2D
                     centerStyle);
             }
 
-            if (session.State == SisyRoundState.Paused)
+        }
+
+        private void DrawChallengeHUD()
+        {
+            float width = Mathf.Min(Screen.width - 24f, 415f);
+            float units = Mathf.Max(0.01f, session.config.unitsPerMeter);
+            float current = Mathf.Max(0f, player.transform.position.y / units);
+            float best = player.BestHeight / units;
+            float goal = session.GoalMeters;
+            float step = Mathf.Max(1f, session.config.challengeRestEveryMeters);
+            float next = Mathf.Min(goal, (Mathf.Floor(best / step) + 1f) * step);
+            float chance = SisyChallengeRules.EffectChance(session.config, current);
+            float progress = Mathf.Clamp01(best / Mathf.Max(1f, goal));
+
+            GUI.Box(new Rect(12f, 12f, width, 219f), GUIContent.none);
+            GUI.Label(new Rect(24f, 21f, width - 24f, 28f),
+                SisyLocalization.Text("hard_title"), titleStyle);
+            GUI.Label(new Rect(24f, 56f, width - 24f, 27f),
+                string.Format(SisyLocalization.Text("challenge_height"),
+                    current, best), labelStyle);
+            GUI.Label(new Rect(24f, 87f, width - 24f, 25f),
+                string.Format(SisyLocalization.Text("challenge_time"),
+                    session.ElapsedSeconds, chance * 100f), labelStyle);
+            GUI.Label(new Rect(24f, 116f, width - 24f, 25f),
+                next >= goal
+                    ? SisyLocalization.Text("next_finish")
+                    : string.Format(SisyLocalization.Text("next_rest"), next),
+                labelStyle);
+
+            float barWidth = Mathf.Max(0f, width - 28f);
+            GUI.Box(new Rect(24f, 154f, barWidth, 22f), GUIContent.none);
+            if (progress > 0f)
             {
-                float panelW = Mathf.Min(Screen.width - 30f, 440f);
-                Rect rect = new Rect((Screen.width - panelW) * 0.5f,
-                    (Screen.height - 210f) * 0.5f, panelW, 210f);
+                Color previous = GUI.color;
+                GUI.color = new Color(0.36f, 0.84f, 0.67f);
+                GUI.DrawTexture(new Rect(27f, 157f,
+                    (barWidth - 6f) * progress, 16f), Texture2D.whiteTexture);
+                GUI.color = previous;
+            }
 
-                GUI.Box(rect, GUIContent.none);
-                GUI.Label(new Rect(rect.x + 15f, rect.y + 20f, panelW - 30f, 60f),
-                    "PAUSED", bigStyle);
-                GUI.Label(new Rect(rect.x + 15f, rect.y + 88f, panelW - 30f, 33f),
-                    "Press P to resume", centerStyle);
+            GUI.Label(new Rect(24f, 183f, width - 24f, 25f),
+                string.Format(SisyLocalization.Text("summit_progress"), progress * 100f),
+                smallStyle);
+            // The live C cooldown gauge now floats above the character's
+            // head instead of consuming space in this fixed corner HUD.
 
-                if (GUI.Button(new Rect(rect.x + 24f, rect.y + 151f, panelW * 0.44f, 36f), "RESUME"))
-                    session.TogglePause();
-
-                if (GUI.Button(new Rect(rect.x + panelW * 0.55f, rect.y + 151f, panelW * 0.39f, 36f), "RESTART"))
-                    session.Restart();
+            // Ability levels matter during the climb, but prototype physics
+            // debug readouts do not belong in the hard-mode game HUD.
+            if (Screen.width > 840f)
+            {
+                ISisyAbilityLevels lv = session.AbilityLevels;
+                float x = Screen.width - 272f;
+                GUI.Box(new Rect(x, 12f, 260f, 159f), GUIContent.none);
+                GUI.Label(new Rect(x + 12f, 20f, 236f, 26f),
+                    SisyLocalization.Text("ability_levels"), titleStyle);
+                GUI.Label(new Rect(x + 12f, 51f, 240f, 22f),
+                    string.Format(SisyLocalization.Text("lv_short1"),
+                        lv.slopeGrip + 1, lv.jumpPower + 1,
+                        lv.airControl + 1), labelStyle);
+                GUI.Label(new Rect(x + 12f, 81f, 240f, 22f),
+                    string.Format(SisyLocalization.Text("lv_short2"),
+                        lv.anchorCapacity + 1, lv.fastFall + 1,
+                        lv.slowDescent + 1), labelStyle);
+                GUI.Label(new Rect(x + 12f, 107f, 240f, 20f),
+                    string.Format(SisyLocalization.Text("anchored"),
+                        spawner.PinnedCount, session.MaxPinned), smallStyle);
+                GUI.Label(new Rect(x + 12f, 132f, 240f, 20f),
+                    string.Format(SisyLocalization.Text("cooldown_level"),
+                        lv.breakCooldown + 1), smallStyle);
             }
         }
 
+        // Converts the player's collider top to GUI-space so the bar tracks
+        // the actor regardless of height, camera movement or screen resolution.
+        public static Rect GetOverheadCooldownBarRect(
+            Camera camera, Bounds playerBounds)
+        {
+            if (camera == null)
+                return new Rect(0f, 0f, 0f, 0f);
+
+            Vector3 head = new Vector3(
+                playerBounds.center.x, playerBounds.max.y + 0.26f,
+                playerBounds.center.z);
+            Vector3 screen = camera.WorldToScreenPoint(head);
+            return new Rect(screen.x - 27f,
+                Screen.height - screen.y - 4f, 54f, 8f);
+        }
+
+        // Decouple cosmetic motion from physics ticks. Subpixel changes are
+        // ignored and exponential smoothing is frame-rate independent.
+        // Large camera cuts / teleports snap immediately to the new location.
+        public static Vector2 StabilizeOverheadCooldownPosition(
+            Vector2 previous, Vector2 target, float unscaledDt)
+        {
+            Vector2 difference = target - previous;
+            if (difference.sqrMagnitude >= 72f * 72f)
+                return target;
+
+            float blend = 1f - Mathf.Exp(
+                -26f * Mathf.Max(0f, unscaledDt));
+            Vector2 result = Vector2.Lerp(previous, target, blend);
+            if (Mathf.Abs(difference.x) < 0.75f)
+                result.x = previous.x;
+            if (Mathf.Abs(difference.y) < 0.75f)
+                result.y = previous.y;
+            return result;
+        }
+
+        private void ResetOverheadCooldownTracking()
+        {
+            overheadCooldownHasPosition = false;
+            overheadCooldownSampleFrame = -1;
+            overheadCooldownCamera = null;
+        }
+
+        private void DrawOverheadBreakCooldown()
+        {
+            if (spawner == null || player == null || player.Hitbox == null ||
+                spawner.BreakCooldownRemaining <= 0f)
+            {
+                ResetOverheadCooldownTracking();
+                return;
+            }
+
+            Camera camera = spawner.gameCamera != null
+                ? spawner.gameCamera : Camera.main;
+            if (camera == null)
+            {
+                ResetOverheadCooldownTracking();
+                return;
+            }
+
+            Vector3 anchor = new Vector3(
+                player.Hitbox.bounds.center.x,
+                player.Hitbox.bounds.max.y + 0.26f,
+                player.Hitbox.bounds.center.z);
+            Vector3 viewport = camera.WorldToViewportPoint(anchor);
+            if (viewport.z <= 0f ||
+                viewport.x < 0f || viewport.x > 1f ||
+                viewport.y < 0f || viewport.y > 1f)
+            {
+                ResetOverheadCooldownTracking();
+                return;
+            }
+
+            Rect targetBar = GetOverheadCooldownBarRect(
+                camera, player.Hitbox.bounds);
+            Vector2 targetPosition = new Vector2(
+                targetBar.x, targetBar.y);
+            Vector2 screenSize = new Vector2(
+                Screen.width, Screen.height);
+
+            if (!overheadCooldownHasPosition ||
+                overheadCooldownCamera != camera ||
+                overheadCooldownScreenSize != screenSize)
+            {
+                // A new cooldown, camera or screen resolution must never
+                // animate in from the previous unrelated HUD position.
+                overheadCooldownPosition = targetPosition;
+                overheadCooldownHasPosition = true;
+                overheadCooldownCamera = camera;
+                overheadCooldownScreenSize = screenSize;
+                overheadCooldownSampleFrame = Time.frameCount;
+            }
+            else if (overheadCooldownSampleFrame != Time.frameCount)
+            {
+                // OnGUI may run Layout + Repaint several times each frame.
+                // Evolve the filter once; use the identical pixel geometry
+                // for all GUI passes to eliminate intra-frame shimmer.
+                overheadCooldownPosition =
+                    StabilizeOverheadCooldownPosition(
+                        overheadCooldownPosition, targetPosition,
+                        Time.unscaledDeltaTime);
+                overheadCooldownSampleFrame = Time.frameCount;
+            }
+
+            Rect bar = new Rect(
+                Mathf.Round(overheadCooldownPosition.x),
+                Mathf.Round(overheadCooldownPosition.y),
+                targetBar.width, targetBar.height);
+
+            Color previous = GUI.color;
+            GUI.color = new Color(0.05f, 0.12f, 0.17f, 0.85f);
+            GUI.DrawTexture(bar, Texture2D.whiteTexture);
+
+            Rect filled = new Rect(bar.x + 1f, bar.y + 1f,
+                Mathf.Round((bar.width - 2f) *
+                    spawner.BreakCooldownProgress),
+                bar.height - 2f);
+            if (filled.width > 0f)
+            {
+                GUI.color = new Color(0.36f, 0.88f, 0.92f, 1f);
+                GUI.DrawTexture(filled, Texture2D.whiteTexture);
+            }
+
+            GUI.color = previous;
+        }
+
+        private void DrawModeSelection()
+        {
+            GUI.Box(new Rect(0f, 0f, Screen.width, Screen.height), GUIContent.none);
+
+            float width = Mathf.Min(Screen.width - 28f, 540f);
+            float height = 394f;
+            Rect panel = new Rect(
+                (Screen.width - width) * 0.5f,
+                (Screen.height - height) * 0.5f,
+                width, height);
+
+            GUI.Box(panel, GUIContent.none);
+            GUI.Label(new Rect(panel.x + 16f, panel.y + 18f, width - 32f, 50f),
+                "SISYPHUS 2D", bigStyle);
+            GUI.Label(new Rect(panel.x + 16f, panel.y + 72f, width - 32f, 28f),
+                SisyLocalization.Text("menu_choose"), centerStyle);
+
+            if (GUI.Button(new Rect(panel.x + 30f, panel.y + 116f, width - 60f, 44f),
+                SisyLocalization.Text("menu_test")))
+                session.StartMode(SisyGameMode.Test);
+
+            GUI.Label(new Rect(panel.x + 25f, panel.y + 163f, width - 50f, 28f),
+                SisyLocalization.Text("menu_test_desc"),
+                centerStyle);
+
+            if (GUI.Button(new Rect(panel.x + 30f, panel.y + 216f, width - 60f, 44f),
+                SisyLocalization.Text("menu_hard")))
+                session.StartMode(SisyGameMode.Challenge);
+
+            GUI.Label(new Rect(panel.x + 20f, panel.y + 263f, width - 40f, 51f),
+                SisyLocalization.Text("menu_hard_desc"),
+                centerStyle);
+
+            if (GUI.Button(new Rect(panel.x + 30f, panel.y + 334f,
+                width - 60f, 42f), SisyLocalization.Text("settings")))
+                SisySettingsMenu.Open();
+        }
+
+        private void DrawChallengeVictory()
+        {
+            float width = Mathf.Min(Screen.width - 30f, 500f);
+            float height = 242f;
+            Rect panel = new Rect(
+                (Screen.width - width) * 0.5f,
+                (Screen.height - height) * 0.5f,
+                width, height);
+
+            GUI.Box(panel, GUIContent.none);
+            GUI.Label(new Rect(panel.x + 12f, panel.y + 24f, width - 24f, 54f),
+                SisyLocalization.Text("victory_title"), bigStyle);
+            GUI.Label(new Rect(panel.x + 12f, panel.y + 91f, width - 24f, 36f),
+                string.Format(SisyLocalization.Text("clear_time"), session.ElapsedSeconds),
+                centerStyle);
+            GUI.Label(new Rect(panel.x + 12f, panel.y + 131f, width - 24f, 28f),
+                SisyLocalization.Text("victory_complete"), centerStyle);
+
+            if (GUI.Button(new Rect(panel.x + 22f, panel.y + 180f, width - 44f, 39f),
+                SisyLocalization.Text("victory_return")))
+                session.Restart();
+        }
 
         private void ResolveRestStationReference()
         {
@@ -278,7 +619,7 @@ namespace Sisyphus2D
             }
 
             npcMessage = string.Format(
-                "{0}: L{1} -> L{2}",
+                SisyLocalization.Text("npc_upgraded"),
                 SisyOfferPresentation.AbilityLabel(result.ability),
                 result.previousLevel + 1,
                 result.newLevel + 1);
@@ -308,12 +649,13 @@ namespace Sisyphus2D
                 alignment = TextAnchor.MiddleCenter
             };
 
-            smallStyle = new GUIStyle(labelStyle) { fontSize = 11 };
+            smallStyle = new GUIStyle(labelStyle) { fontSize = 11, wordWrap = true };
 
             centerStyle = new GUIStyle(labelStyle)
             {
                 fontSize = 15,
-                alignment = TextAnchor.MiddleCenter
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true
             };
         }
     }
