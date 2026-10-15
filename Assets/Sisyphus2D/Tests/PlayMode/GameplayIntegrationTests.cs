@@ -204,6 +204,70 @@ namespace Sisyphus2D.Tests
             Assert.IsFalse(Physics2D.GetIgnoreCollision(player.Hitbox, groundCollider));
         }
 
+        [UnityTest] public IEnumerator BreakPreviewMatchesCKeyAndRetargetsAfterDeletion()
+        {
+            var spawnerObject = NewObject("Break preview test spawner");
+            var spawner = spawnerObject.AddComponent<SisySpawner>();
+            spawner.session = session;
+            spawner.player = player;
+            session.spawner = spawner;
+
+            FallingPiece SpawnPinned(string name, float x, int id)
+            {
+                GameObject go = NewObject(name);
+                go.AddComponent<BoxCollider2D>();
+                go.AddComponent<SpriteRenderer>();
+                FallingPiece piece = go.AddComponent<FallingPiece>();
+                piece.Rent(spawner, piece, id, new Vector2(x, 0f),
+                    Vector2.one, 0f, Vector2.zero, 0f, 21f, 60f);
+                piece.Pin();
+                return piece;
+            }
+
+            FallingPiece farther = SpawnPinned("Farther pinned block", -0.25f, 801);
+            FallingPiece closer = SpawnPinned("Closer pinned block", 0.10f, 802);
+            Physics2D.SyncTransforms();
+
+            var indicator = NewObject("Break preview marker")
+                .AddComponent<SisyBreakTargetIndicator>();
+            indicator.session = session;
+            indicator.spawner = spawner;
+            indicator.player = player;
+            indicator.Refresh();
+
+            SpriteRenderer dot = indicator.GetComponent<SpriteRenderer>();
+            Assert.IsTrue(dot.enabled, "An eligible pinned piece should show a white dot.");
+            Assert.AreSame(closer, spawner.FindNearestBreakable(player));
+            Assert.AreSame(closer, indicator.CurrentTarget,
+                "Preview must select the exact piece C will delete.");
+            Assert.Less(
+                Vector2.Distance(indicator.transform.position,
+                    closer.Hitbox.bounds.center), 0.001f);
+            Assert.AreEqual(Color.white, dot.color);
+            // A pause/modal screen must not keep showing an actionable target.
+            session.TogglePause();
+            indicator.Refresh();
+            Assert.IsNull(indicator.CurrentTarget);
+            Assert.IsFalse(dot.enabled);
+            session.TogglePause();
+            indicator.Refresh();
+            Assert.AreSame(closer, indicator.CurrentTarget);
+
+            Assert.IsTrue(spawner.BreakNearest(player));
+            Assert.IsFalse(closer.IsActive);
+            indicator.Refresh();
+            Assert.IsTrue(dot.enabled);
+            Assert.AreSame(farther, indicator.CurrentTarget);
+            Assert.AreSame(farther, spawner.FindNearestBreakable(player));
+
+            Assert.IsTrue(spawner.BreakNearest(player));
+            indicator.Refresh();
+            Assert.IsNull(indicator.CurrentTarget);
+            Assert.IsFalse(dot.enabled);
+            Assert.IsFalse(spawner.BreakNearest(player));
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator WallCheeseTimerResetsAwayFromWallAndFistPunchesTowardCenter()
         {
             session.config.wallCheeseNearWallDistance = 2f;
