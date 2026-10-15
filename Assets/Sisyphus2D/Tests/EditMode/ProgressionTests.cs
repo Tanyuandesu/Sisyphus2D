@@ -132,6 +132,8 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(3f, config.magnetSpecialMinRadius, 0.0001f);
             Assert.AreEqual(8f, config.magnetSpecialRadius, 0.0001f);
             Assert.AreEqual(22f, config.magnetSpecialAcceleration, 0.0001f);
+            Assert.AreEqual(1.3f,
+                config.magnetSpecialPulseIntervalSeconds, 0.0001f);
             Assert.AreEqual(0.75f,
                 config.magnetSpecialPlayerForceMultiplier, 0.0001f);
             Assert.AreEqual(3f, config.repulsorSpecialMinRadius, 0.0001f);
@@ -164,6 +166,8 @@ namespace Sisyphus2D.Tests
                     attraction.radius, 0.0001f);
                 Assert.AreEqual(config.magnetSpecialAcceleration,
                     attraction.acceleration, 0.0001f);
+                Assert.AreEqual(config.magnetSpecialPulseIntervalSeconds,
+                    attraction.pulseIntervalSeconds, 0.0001f);
                 Assert.AreEqual(config.magnetSpecialPlayerForceMultiplier,
                     attraction.playerForceMultiplier, 0.0001f);
                 Assert.AreEqual(config.repulsorSpecialMinRadius,
