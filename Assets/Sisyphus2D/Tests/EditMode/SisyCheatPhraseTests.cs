@@ -45,6 +45,50 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void EscPausesAndEscOrSpaceResumesUnlessSpaceIsPhraseText()
+        {
+            // Playing: only Escape opens the system pause.
+            Assert.IsTrue(SisyInput.ShouldTogglePause(false, true, false, false));
+            Assert.IsFalse(SisyInput.ShouldTogglePause(false, false, true, false));
+            Assert.IsFalse(SisyInput.ShouldTogglePause(false, false, false, false));
+
+            // Paused: Escape is always available, even with a partial code.
+            Assert.IsTrue(SisyInput.ShouldTogglePause(true, true, false, true));
+            Assert.IsTrue(SisyInput.ShouldTogglePause(true, true, false, false));
+
+            // Paused: Space resumes when idle, but not during phrase entry.
+            Assert.IsTrue(SisyInput.ShouldTogglePause(true, false, true, false));
+            Assert.IsFalse(SisyInput.ShouldTogglePause(true, false, true, true));
+            // The last typed character may have invalidated the phrase,
+            // but that same physical Space press still must not resume it.
+            Assert.IsFalse(SisyInput.ShouldTogglePause(
+                true, false, true, false, true));
+            Assert.IsFalse(SisyInput.ShouldTogglePause(true, false, false, false));
+        }
+
+        [Test]
+        public void SpacesInsideSecretPhraseAreRealTypedCharacters()
+        {
+            var matcher = new SisyCheatPhraseMatcher();
+            float now = 0f;
+            int spaces = 0;
+            foreach (char letter in SisyCheatPhraseMatcher.Phrase)
+            {
+                if (letter == ' ')
+                {
+                    Assert.IsTrue(matcher.IsTyping);
+                    spaces++;
+                }
+                bool completed = matcher.Feed(letter, now);
+                if (letter == ' ')
+                    Assert.IsFalse(completed);
+                now += 0.02f;
+            }
+            Assert.AreEqual(5, spaces);
+            Assert.IsFalse(matcher.IsTyping);
+        }
+
+        [Test]
         public void WrongCharacterEscapeAndTimeoutCancelEntry()
         {
             var matcher = new SisyCheatPhraseMatcher();
