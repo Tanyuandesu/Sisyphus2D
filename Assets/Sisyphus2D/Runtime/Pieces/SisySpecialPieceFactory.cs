@@ -304,13 +304,13 @@ namespace Sisyphus2D
                 : 1.2f;
             feature.impulse = config != null
                 ? config.repulsorSpecialImpulse
-                : 12.5f;
+                : 8.75f;
             feature.playerImpulseMultiplier = config != null
                 ? config.repulsorSpecialPlayerImpulseMultiplier
                 : 0.8f;
             feature.pinnedPushSpeed = config != null
                 ? config.repulsorSpecialPinnedPushSpeed
-                : 1.8f;
+                : 1.26f;
 
             FallingPiece piece = root.AddComponent<FallingPiece>();
             piece.shape = SisyPieceShape.Square;
