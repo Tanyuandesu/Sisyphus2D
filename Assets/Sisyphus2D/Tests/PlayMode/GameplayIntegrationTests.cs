@@ -540,7 +540,8 @@ namespace Sisyphus2D.Tests
             anchorObject.AddComponent<CircleCollider2D>();
             anchorObject.AddComponent<SpriteRenderer>();
             var feature = anchorObject.AddComponent<SisyMagnetAnchorFeature>();
-            feature.radius = 8.5f;
+            feature.minRadius = 8f;
+            feature.maxRadius = 8f;
             feature.acceleration = 22f;
             var magnet = anchorObject.AddComponent<FallingPiece>();
             magnet.shape = SisyPieceShape.Circle;
@@ -559,7 +560,7 @@ namespace Sisyphus2D.Tests
                 "Magnet must display the same always-on range circle as Repulsor.");
             Assert.IsTrue(magnetSweep.GetComponent<LineRenderer>().enabled,
                 "Magnet must also animate an inward sweep circle.");
-            Assert.AreEqual(8.5f, visuals.DisplayRadius, 0.0001f);
+            Assert.AreEqual(8f, visuals.DisplayRadius, 0.0001f);
             Assert.IsTrue(visuals.IsMagnet);
             Assert.IsNotNull(anchorObject.transform.Find("Field / Inward mote 0"));
 
@@ -606,9 +607,10 @@ namespace Sisyphus2D.Tests
             anchorObject.AddComponent<BoxCollider2D>();
             anchorObject.AddComponent<SpriteRenderer>();
             var feature = anchorObject.AddComponent<SisyRepulsorAnchorFeature>();
-            feature.radius = 5.95f;
+            feature.minRadius = 6f;
+            feature.maxRadius = 6f;
             feature.impulse = 12.5f;
-            feature.pulseIntervalSeconds = 0.63f;
+            feature.pulseIntervalSeconds = 1.2f;
             var repulsor = anchorObject.AddComponent<FallingPiece>();
             repulsor.Rent(owner, repulsor, 1701, Vector2.zero, Vector2.one,
                 0f, Vector2.zero, 0f, 21f, 30f);
@@ -622,7 +624,7 @@ namespace Sisyphus2D.Tests
                 0f, Vector2.zero, 0f, 21f, 30f);
 
             Physics2D.SyncTransforms();
-            repulsor.Tick(0.64f, -100f, 100f);
+            repulsor.Tick(1.21f, -100f, 100f);
             Assert.Greater(loose.GetComponent<Rigidbody2D>().linearVelocity.x,
                 0.1f, "Pulse must clear loose blocks outward.");
             Assert.Greater(playerBody.linearVelocity.x, 0.1f,
@@ -633,18 +635,18 @@ namespace Sisyphus2D.Tests
             var visuals = repulsor.GetComponent<SisyRadialFieldVisuals>();
             Assert.IsNotNull(visuals);
             Assert.IsTrue(visuals.IsVisible);
-            Assert.AreEqual(5.95f, visuals.DisplayRadius, 0.0001f);
+            Assert.AreEqual(6f, visuals.DisplayRadius, 0.0001f);
             Assert.IsFalse(visuals.IsMagnet);
             Transform range = anchorObject.transform.Find("Field / Range");
             Assert.IsNotNull(range);
             LineRenderer circle = range.GetComponent<LineRenderer>();
             Assert.IsTrue(circle.enabled);
-            // The physical range shrinks by 30% at both the lower and
-            // upper limits of each axis; verify world-space ring geometry.
-            Assert.AreEqual(5.95f, circle.GetPosition(0).x, 0.001f);
-            Assert.AreEqual(-5.95f, circle.GetPosition(32).x, 0.001f);
-            Assert.AreEqual(5.95f, circle.GetPosition(16).y, 0.001f);
-            Assert.AreEqual(-5.95f, circle.GetPosition(48).y, 0.001f);
+            // Once pinned, the visual circle exactly matches the locked
+            // 6m trial radius on all four sides.
+            Assert.AreEqual(6f, circle.GetPosition(0).x, 0.001f);
+            Assert.AreEqual(-6f, circle.GetPosition(32).x, 0.001f);
+            Assert.AreEqual(6f, circle.GetPosition(16).y, 0.001f);
+            Assert.AreEqual(-6f, circle.GetPosition(48).y, 0.001f);
             Transform wave = anchorObject.transform.Find("Field / Shockwave");
             Assert.IsNotNull(wave);
             Assert.IsTrue(wave.GetComponent<LineRenderer>().enabled);
@@ -668,7 +670,8 @@ namespace Sisyphus2D.Tests
                 if (magnet)
                 {
                     var feature = go.AddComponent<SisyMagnetAnchorFeature>();
-                    feature.radius = 5f;
+                    feature.minRadius = 5f;
+                    feature.maxRadius = 5f;
                     feature.acceleration = 8f;
                 }
 
@@ -717,9 +720,10 @@ namespace Sisyphus2D.Tests
                 if (repulsor)
                 {
                     var feature = go.AddComponent<SisyRepulsorAnchorFeature>();
-                    feature.radius = 5.95f;
+                    feature.minRadius = 6f;
+                    feature.maxRadius = 6f;
                     feature.pinnedPushSpeed = 1.8f;
-                    feature.pulseIntervalSeconds = 0.63f;
+                    feature.pulseIntervalSeconds = 1.2f;
                 }
 
                 var piece = go.AddComponent<FallingPiece>();
@@ -761,7 +765,7 @@ namespace Sisyphus2D.Tests
             Assert.Less(firstLeftX, -3f);
             Assert.Less(firstRightX - 3f, 0.25f,
                 "Continuous push should be gradual, not an impulse jump.");
-            Assert.AreEqual(0.53f, feature.PulseRemaining, 0.0001f,
+            Assert.AreEqual(1.1f, feature.PulseRemaining, 0.0001f,
                 "Pinned drift must work before any outward pulse occurs.");
 
             source.Tick(0.1f, -100f, 100f);
@@ -770,7 +774,7 @@ namespace Sisyphus2D.Tests
             Assert.Less(leftBody.position.x, firstLeftX,
                 "Each tick should push the left piece farther outward.");
             Assert.AreEqual(6.2f, farBody.position.x, 0.0001f,
-                "A fixed piece just outside the new 5.95m range stays still.");
+                "A fixed piece just outside the pinned 6m range stays still.");
             Assert.AreEqual(Vector2.zero, rightBody.linearVelocity);
             Assert.AreEqual(Vector2.zero, leftBody.linearVelocity);
             Assert.IsTrue(right.IsPinned);
@@ -800,7 +804,8 @@ namespace Sisyphus2D.Tests
                 if (repulsor)
                 {
                     var feature = go.AddComponent<SisyRepulsorAnchorFeature>();
-                    feature.radius = 5f;
+                    feature.minRadius = 5f;
+                    feature.maxRadius = 5f;
                     feature.pulseIntervalSeconds = 1.2f;
                     feature.impulse = 4.5f;
                 }
