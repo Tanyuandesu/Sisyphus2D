@@ -139,6 +139,8 @@ namespace Sisyphus2D.Tests
                 config.repulsorSpecialPulseIntervalSeconds, 0.0001f);
             Assert.AreEqual(0.8f,
                 config.repulsorSpecialPlayerImpulseMultiplier, 0.0001f);
+            Assert.AreEqual(1.8f, config.repulsorSpecialPinnedPushSpeed,
+                0.0001f);
 
             GameObject host = new GameObject("Radial field factory test");
             try
@@ -166,6 +168,8 @@ namespace Sisyphus2D.Tests
                     knockback.pulseIntervalSeconds, 0.0001f);
                 Assert.AreEqual(config.repulsorSpecialPlayerImpulseMultiplier,
                     knockback.playerImpulseMultiplier, 0.0001f);
+                Assert.AreEqual(config.repulsorSpecialPinnedPushSpeed,
+                    knockback.pinnedPushSpeed, 0.0001f);
 
                 // The outer edge remains noticeably responsive.
                 Assert.AreEqual(0.45f,
