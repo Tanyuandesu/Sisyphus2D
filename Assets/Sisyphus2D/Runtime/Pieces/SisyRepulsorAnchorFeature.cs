@@ -8,8 +8,12 @@ namespace Sisyphus2D
     // movable. Settings are identical in Test and Challenge modes.
     public sealed class SisyRepulsorAnchorFeature : SisyPieceFeature
     {
-        [Min(0.1f)] public float radius = 5.95f;
-        [Min(0.1f)] public float pulseIntervalSeconds = 0.63f;
+        // Preview radius fluctuates in flight; the effective radius is
+        // independently rolled and frozen at contact.
+        [Min(0.1f)] public float minRadius = 3f;
+        [Min(0.1f)] public float maxRadius = 8f;
+        [Min(0.1f)] public float radius = 8f;
+        [Min(0.1f)] public float pulseIntervalSeconds = 1.2f;
         [Min(0.1f)] public float impulse = 12.5f;
         [Range(0f, 2f)] public float playerImpulseMultiplier = 0.8f;
         [Min(0f)] public float pinnedPushSpeed = 1.8f;
@@ -26,9 +30,13 @@ namespace Sisyphus2D
             PulseRemaining = 0f;
             flashRemaining = 0f;
             player = null;
+            radius = Mathf.Max(0.1f, maxRadius);
             visuals = piece != null
                 ? piece.GetComponent<SisyRadialFieldVisuals>() : null;
-            if (visuals != null) visuals.Hide();
+            if (piece != null && visuals == null)
+                visuals = piece.gameObject.AddComponent<SisyRadialFieldVisuals>();
+            if (visuals != null) visuals.Preview(
+                piece, minRadius, maxRadius, false);
             SetColor(piece, new Color(0.98f, 0.86f, 0.20f));
         }
 
@@ -38,6 +46,10 @@ namespace Sisyphus2D
             flashRemaining = 0f;
             SetColor(piece, new Color(1f, 0.92f, 0.28f));
             if (piece == null) return;
+
+            float low = Mathf.Max(0.1f, Mathf.Min(minRadius, maxRadius));
+            float high = Mathf.Max(low, Mathf.Max(minRadius, maxRadius));
+            radius = Random.Range(low, high);
 
             SisySpawner spawner = piece.GetComponentInParent<SisySpawner>();
             player = spawner != null
@@ -58,10 +70,11 @@ namespace Sisyphus2D
 
         public override void OnTick(FallingPiece piece, float dt)
         {
-            if (piece == null || !piece.IsActive || !piece.IsPinned || dt <= 0f)
+            if (piece == null || !piece.IsActive || dt <= 0f)
                 return;
 
             if (visuals != null) visuals.Tick(piece, dt);
+            if (!piece.IsPinned) return;
 
             // Unlike falling-piece impulses, pinned blocks move steadily each
             // frame, not in discrete jumps when the pulse timer expires.
