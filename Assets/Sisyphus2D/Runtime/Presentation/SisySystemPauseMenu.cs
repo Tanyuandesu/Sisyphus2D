@@ -49,7 +49,7 @@ namespace Sisyphus2D
                 "SYSTEM MENU  /  GAME TIME STOPPED", headingStyle);
 
             if (GUI.Button(new Rect(panel.x + 28f, panel.y + 108f,
-                width - 56f, 42f), "RESUME  /  P", buttonStyle))
+                width - 56f, 42f), "RESUME  /  ESC OR SPACE", buttonStyle))
                 session.TogglePause();
 
             if (GUI.Button(new Rect(panel.x + 28f, panel.y + 159f,
@@ -69,14 +69,14 @@ namespace Sisyphus2D
                         SisyCheatPhraseMatcher.Phrase.Length), headingStyle);
                 GUI.Label(new Rect(panel.x + 16f, panel.y + 287f,
                     width - 32f, 42f),
-                    "Continue typing, or press Esc to cancel.",
+                    "Space enters the phrase. Esc resumes the game.",
                     descriptionStyle);
             }
             else
             {
                 GUI.Label(new Rect(panel.x + 16f, panel.y + 260f,
                     width - 32f, 55f),
-                    "Secret phrases can only be entered here,\nwhile the game is paused.",
+                    "Type the secret phrase here while paused.\nEsc or Space resumes gameplay.",
                     descriptionStyle);
             }
         }
