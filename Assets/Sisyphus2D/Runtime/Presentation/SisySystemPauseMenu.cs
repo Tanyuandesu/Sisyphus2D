@@ -144,8 +144,14 @@ namespace Sisyphus2D
                     : GUI.tooltip, descriptionStyle);
 
             if (GUI.Button(new Rect(panel.x + 25f, y + 29f,
-                width - 50f, 29f), SisyLocalization.Text("discard"), buttonStyle))
+                (width - 58f) * 0.64f, 29f),
+                SisyLocalization.Text("discard"), buttonStyle))
                 session.DiscardCheatUpgrade();
+
+            if (GUI.Button(new Rect(panel.x + 33f + (width - 58f) * 0.64f,
+                y + 29f, (width - 58f) * 0.36f, 29f),
+                SisyLocalization.Text("settings"), buttonStyle))
+                SisySettingsMenu.Open();
         }
 
         private void EnsureStyles()
