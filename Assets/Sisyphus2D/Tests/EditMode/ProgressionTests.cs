@@ -157,6 +157,23 @@ namespace Sisyphus2D.Tests
             Assert.IsFalse(progression.Apply(upgrade).Changed);
         }
 
+        [TestCase(SisyPieceRole.Normal, 1f, 0.50f)]
+        [TestCase(SisyPieceRole.Functional, 1f, 3f)]
+        [TestCase(SisyPieceRole.Special, 1f, 3f)]
+        [TestCase(SisyPieceRole.Normal, 0.7f, 0.35f)]
+        [TestCase(SisyPieceRole.Functional, 0.7f, 2.10f)]
+        [TestCase(SisyPieceRole.Special, 0.7f, 2.10f)]
+        [TestCase(SisyPieceRole.Normal, 0.3f, 0.15f)]
+        [TestCase(SisyPieceRole.Functional, 0.3f, 0.90f)]
+        [TestCase(SisyPieceRole.Special, 0.3f, 0.90f)]
+        public void DeletionCooldownUsesRoleAndAbilityMultiplier(
+            SisyPieceRole role, float multiplier, float expected)
+        {
+            Assert.AreEqual(expected,
+                SisySpawner.CalculateBreakCooldownSeconds(
+                    config, role, multiplier), 0.0001f);
+        }
+
         [Test] public void OldDebugPresetLeavesChallengeOnlyAbilityUntouched()
         {
             progression.SetLevel(SisyAbilityType.BreakCooldown, 1);
