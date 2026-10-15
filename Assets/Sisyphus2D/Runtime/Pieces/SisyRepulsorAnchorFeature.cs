@@ -8,8 +8,8 @@ namespace Sisyphus2D
     // movable. Settings are identical in Test and Challenge modes.
     public sealed class SisyRepulsorAnchorFeature : SisyPieceFeature
     {
-        [Min(0.1f)] public float radius = 8.5f;
-        [Min(0.1f)] public float pulseIntervalSeconds = 0.9f;
+        [Min(0.1f)] public float radius = 5.95f;
+        [Min(0.1f)] public float pulseIntervalSeconds = 0.63f;
         [Min(0.1f)] public float impulse = 12.5f;
         [Range(0f, 2f)] public float playerImpulseMultiplier = 0.8f;
         [Min(0f)] public float pinnedPushSpeed = 1.8f;
