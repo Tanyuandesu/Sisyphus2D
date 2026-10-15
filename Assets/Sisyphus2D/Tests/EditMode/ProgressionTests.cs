@@ -7,14 +7,95 @@ namespace Sisyphus2D.Tests
     {
         private SisyGameConfig config;
         private SisyAbilityProgression progression;
+        private SisyLanguage languageBeforeTest;
 
         [SetUp] public void SetUp()
         {
+            languageBeforeTest = SisyLocalization.Language;
+            SisyLocalization.SetLanguage(SisyLanguage.English, false);
             config = ScriptableObject.CreateInstance<SisyGameConfig>();
             progression = new SisyAbilityProgression();
             progression.Initialize(config);
         }
-        [TearDown] public void TearDown() { Object.DestroyImmediate(config); }
+        [TearDown] public void TearDown()
+        {
+            Object.DestroyImmediate(config);
+            SisyLocalization.SetLanguage(languageBeforeTest, false);
+            SisySettingsMenu.Close();
+        }
+
+        [Test]
+        public void ThreeLanguagesUpdateExistingMenusNpcAbilitiesAndMessages()
+        {
+            SisyLanguage[] languages =
+            {
+                SisyLanguage.English,
+                SisyLanguage.Japanese,
+                SisyLanguage.TraditionalChinese
+            };
+            string[] menus = { "SETTINGS  /  LANGUAGE", "設定 ／ 言語", "設定／語言" };
+            string[] pauses = { "PAUSED", "一時停止", "遊戲暫停" };
+            string[] skills = { "JUMP POWER", "ジャンプ力", "跳躍能力" };
+            string[] names = { "GUIDE", "案内人", "引導者" };
+
+            for (int i = 0; i < languages.Length; i++)
+            {
+                SisyLocalization.SetLanguage(languages[i], false);
+                Assert.AreEqual(menus[i],
+                    SisyLocalization.Text("settings_title"));
+                Assert.AreEqual(pauses[i],
+                    SisyLocalization.Text("paused"));
+                Assert.AreEqual(skills[i],
+                    SisyOfferPresentation.AbilityLabel(SisyAbilityType.JumpPower));
+                Assert.AreEqual(names[i], SisyLocalization.NpcName("Guide"));
+                Assert.IsNotEmpty(SisyOfferPresentation.Description(
+                    SisyAbilityType.BreakCooldown));
+                Assert.IsNotEmpty(SisyOfferPresentation.Failure(
+                    SisyNpcOfferFailure.RequiresRest));
+                Assert.IsTrue(SisyLocalization.Format(
+                    "secret_credits", 3).Contains("3"));
+                Assert.IsTrue(SisyLocalization.Format(
+                    "challenge_height", 17.5f, 24.2f).Contains("17"));
+                Assert.AreEqual("UNKNOWN_NONSENSE",
+                    SisyLocalization.Text("UNKNOWN_NONSENSE"),
+                    "Missing translation keys should be visible in development.");
+            }
+
+            SisyLocalization.SetLanguage((SisyLanguage)999, false);
+            Assert.AreEqual(SisyLanguage.English, SisyLocalization.Language);
+        }
+
+        [Test]
+        public void LanguagePickerIsIndependentOfGameplayPauseAndPreservesPreviousChoice()
+        {
+            const string key = "Sisyphus2D.Language.v1";
+            bool hadSavedChoice = PlayerPrefs.HasKey(key);
+            int previousSavedChoice = PlayerPrefs.GetInt(key, 0);
+            try
+            {
+                SisySettingsMenu.Open();
+                Assert.IsTrue(SisySettingsMenu.IsOpen);
+                SisyLocalization.SetLanguage(SisyLanguage.TraditionalChinese);
+                Assert.AreEqual((int)SisyLanguage.TraditionalChinese,
+                    PlayerPrefs.GetInt(key));
+                SisyLocalization.SetLanguage(SisyLanguage.Japanese);
+                Assert.AreEqual((int)SisyLanguage.Japanese,
+                    PlayerPrefs.GetInt(key));
+                SisySettingsMenu.Close();
+                Assert.IsFalse(SisySettingsMenu.IsOpen);
+                Assert.AreEqual("設定 ／ 言語",
+                    SisyLocalization.Text("settings_title"));
+            }
+            finally
+            {
+                if (hadSavedChoice)
+                    PlayerPrefs.SetInt(key, previousSavedChoice);
+                else
+                    PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+                SisySettingsMenu.Close();
+            }
+        }
 
         [Test] public void UpgradeRebuildsBeforeNotifyingAndDoesNotChangeConfig()
         {
