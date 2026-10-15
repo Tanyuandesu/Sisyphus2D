@@ -98,11 +98,11 @@ MonoBehaviour:
   phaseSpecialSolidSeconds: 3
   phaseSpecialWarningSeconds: 1
   phaseSpecialIntangibleSeconds: 1.5
-  magnetSpecialRadius: 5
-  magnetSpecialAcceleration: 7
-  repulsorSpecialRadius: 5
-  repulsorSpecialPulseIntervalSeconds: 1.2
-  repulsorSpecialImpulse: 4.5
+  magnetSpecialRadius: 8.5
+  magnetSpecialAcceleration: 22
+  repulsorSpecialRadius: 8.5
+  repulsorSpecialPulseIntervalSeconds: 0.9
+  repulsorSpecialImpulse: 12.5
   jesterSpecialMinHeightMeters: 400
   jesterSpecialMinFuseSeconds: 5
   jesterSpecialMaxFuseSeconds: 12
