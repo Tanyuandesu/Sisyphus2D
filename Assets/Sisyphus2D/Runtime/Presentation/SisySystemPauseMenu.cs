@@ -22,6 +22,12 @@ namespace Sisyphus2D
             EnsureStyles();
             SisyLocalization.SyncGuiStyles(
                 titleStyle, headingStyle, descriptionStyle, buttonStyle);
+            bool squareText = SisyLocalization.Language ==
+                SisyLanguage.TraditionalChinese;
+            descriptionStyle.fontStyle =
+                squareText ? FontStyle.Bold : FontStyle.Normal;
+            buttonStyle.fontStyle =
+                squareText ? FontStyle.Bold : FontStyle.Normal;
 
             Color previousColor = GUI.color;
             GUI.color = new Color(0.025f, 0.065f, 0.10f, 0.80f);
