@@ -577,7 +577,10 @@ namespace Sisyphus2D.Tests
                 Assert.IsTrue(go.transform.Find("Field / Radius label")
                     .GetComponent<Renderer>().enabled);
 
-                if (!magnet)
+                if (magnet)
+                    Assert.AreEqual(1.3f, gravityFeature.PulseRemaining,
+                        0.0001f);
+                else
                     Assert.AreEqual(1.2f, blastFeature.PulseRemaining,
                         0.0001f);
                 piece.Tick(0.17f, -100f, 100f);
@@ -630,6 +633,7 @@ namespace Sisyphus2D.Tests
             feature.minRadius = 8f;
             feature.maxRadius = 8f;
             feature.acceleration = 22f;
+            feature.pulseIntervalSeconds = 1.3f;
             var magnet = anchorObject.AddComponent<FallingPiece>();
             magnet.shape = SisyPieceShape.Circle;
             magnet.Rent(owner, magnet, 1601, Vector2.zero, Vector2.one,
@@ -645,8 +649,8 @@ namespace Sisyphus2D.Tests
             Assert.IsNotNull(magnetSweep);
             Assert.IsTrue(magnetRange.GetComponent<LineRenderer>().enabled,
                 "Magnet must display the same always-on range circle as Repulsor.");
-            Assert.IsTrue(magnetSweep.GetComponent<LineRenderer>().enabled,
-                "Magnet must also animate an inward sweep circle.");
+            Assert.IsFalse(magnetSweep.GetComponent<LineRenderer>().enabled,
+                "The inward sweep must wait for the first 1.3-second pulse.");
             Assert.AreEqual(8f, visuals.DisplayRadius, 0.0001f);
             Assert.IsTrue(visuals.IsMagnet);
             Assert.IsNotNull(anchorObject.transform.Find("Field / Inward mote 0"));
@@ -659,21 +663,41 @@ namespace Sisyphus2D.Tests
                 0f, Vector2.zero, 0f, 21f, 30f);
 
             Physics2D.SyncTransforms();
-            magnet.Tick(0.1f, -100f, 100f);
+            Rigidbody2D looseBody = loose.GetComponent<Rigidbody2D>();
+            magnet.Tick(1.20f, -100f, 100f);
+            Assert.AreEqual(0f, looseBody.linearVelocity.x, 0.0001f,
+                "No pull may occur before the full 1.3-second interval.");
+            Assert.IsFalse(magnetSweep.GetComponent<LineRenderer>().enabled,
+                "The inward sweep and attraction must share the same timer.");
+            Assert.AreEqual(0.10f, feature.PulseRemaining, 0.0001f);
+
+            magnet.Tick(0.11f, -100f, 100f);
+            Assert.Less(looseBody.linearVelocity.x,
+                -0.1f, "A Magnet pulse must pull nearby loose blocks.");
+            Assert.IsTrue(magnetSweep.GetComponent<LineRenderer>().enabled,
+                "The physical pulse must launch the inward green wave.");
+            float afterFirstPull = looseBody.linearVelocity.x;
+            Call(player, "FixedUpdate");
+            Assert.Less(playerBody.linearVelocity.x, -0.1f,
+                "Magnet attraction must also affect player physics.");
+            Call(player, "FixedUpdate");
+            Assert.Less(playerBody.linearVelocity.x, -0.1f,
+                "Magnetic drift should survive ordinary movement controls.");
+
+            magnet.Tick(0.10f, -100f, 100f);
             Assert.Less(magnetSweep.GetComponent<LineRenderer>()
                 .GetPosition(0).x, visuals.DisplayRadius,
-                "The extra green sweep ring should move inward.");
-            Assert.Less(loose.GetComponent<Rigidbody2D>().linearVelocity.x,
-                -0.1f, "The stronger field should pull nearby loose blocks.");
+                "The pulse's green wave should move inward.");
+            Assert.AreEqual(afterFirstPull, looseBody.linearVelocity.x,
+                0.0001f, "No additional continuous force between pulses.");
 
-            Call(player, "FixedUpdate");
-            Assert.Less(playerBody.linearVelocity.x, -0.1f,
-                "Magnet attraction must survive player input physics.");
-            Call(player, "FixedUpdate");
-            Assert.Less(playerBody.linearVelocity.x, -0.1f,
-                "Magnetic drift should persist instead of resetting.");
-
+            magnet.Tick(1.21f, -100f, 100f);
+            Assert.Less(looseBody.linearVelocity.x, afterFirstPull,
+                "A second pull must occur on the next 1.3-second cycle.");
+            Assert.IsTrue(feature.PulseRemaining > 0f);
             magnet.ReturnToPool();
+            Assert.AreEqual(0f, feature.PulseRemaining,
+                "A pooled magnet must not retain its previous pulse timer.");
             Assert.IsFalse(visuals.IsVisible,
                 "Pooled anchors must not leave behind visible field rings.");
             playerBody.simulated = false;
@@ -780,7 +804,7 @@ namespace Sisyphus2D.Tests
 
             Physics2D.SyncTransforms();
 
-            magnet.Tick(0.5f, -100f, 100f);
+            magnet.Tick(1.31f, -100f, 100f);
 
             var nearbyBody = nearbyFalling.GetComponent<Rigidbody2D>();
             var pinnedBody = nearbyPinned.GetComponent<Rigidbody2D>();
