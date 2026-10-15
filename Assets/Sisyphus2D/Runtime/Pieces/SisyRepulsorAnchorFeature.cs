@@ -2,15 +2,17 @@ using UnityEngine;
 
 namespace Sisyphus2D
 {
-    // Repeating outward pulse clears nearby falling pieces and knocks the
-    // player away. Pinned structures, ground and stations stay unaffected.
-    // Settings and mechanics are identical in Test and Challenge modes.
+    // Repeating outward pulses clear falling pieces and knock the player away.
+    // A continuous, weaker radial drift also slowly moves nearby pinned
+    // blocks, without unpinning them. World terrain and rest floors are not
+    // movable. Settings are identical in Test and Challenge modes.
     public sealed class SisyRepulsorAnchorFeature : SisyPieceFeature
     {
         [Min(0.1f)] public float radius = 8.5f;
         [Min(0.1f)] public float pulseIntervalSeconds = 0.9f;
         [Min(0.1f)] public float impulse = 12.5f;
         [Range(0f, 2f)] public float playerImpulseMultiplier = 0.8f;
+        [Min(0f)] public float pinnedPushSpeed = 1.8f;
 
         public float PulseRemaining { get; private set; }
 
@@ -61,6 +63,10 @@ namespace Sisyphus2D
 
             if (visuals != null) visuals.Tick(piece, dt);
 
+            // Unlike falling-piece impulses, pinned blocks move steadily each
+            // frame, not in discrete jumps when the pulse timer expires.
+            PushPinnedPieces(piece, dt);
+
             if (flashRemaining > 0f)
             {
                 flashRemaining = Mathf.Max(0f, flashRemaining - dt);
@@ -92,6 +98,47 @@ namespace Sisyphus2D
             flashRemaining = 0f;
             player = null;
             if (visuals != null) visuals.Hide();
+        }
+
+        private void PushPinnedPieces(FallingPiece source, float dt)
+        {
+            float speed = Mathf.Max(0f, pinnedPushSpeed);
+            if (dt <= 0f || speed <= 0f)
+                return;
+
+            float fieldRadius = Mathf.Max(0.1f, radius);
+            Vector2 center = source.Hitbox != null
+                ? (Vector2)source.Hitbox.bounds.center
+                : (Vector2)source.transform.position;
+
+            ContactFilter2D filter = new ContactFilter2D().NoFilter();
+            filter.useTriggers = false;
+
+            int count = Physics2D.OverlapCircle(
+                center, fieldRadius, filter, hits);
+            for (int i = 0; i < count; i++)
+            {
+                Collider2D hit = hits[i];
+                hits[i] = null;
+                if (hit == null) continue;
+
+                FallingPiece target = hit.GetComponent<FallingPiece>();
+                if (target == null || target == source ||
+                    !target.IsActive || !target.IsPinned)
+                    continue;
+
+                Vector2 targetCenter = target.Hitbox != null
+                    ? (Vector2)target.Hitbox.bounds.center
+                    : (Vector2)target.transform.position;
+                Vector2 away = targetCenter - center;
+                float distance = away.magnitude;
+                if (distance <= 0.001f || distance > fieldRadius)
+                    continue;
+
+                float step = Mathf.Min(0.25f,
+                    speed * Attenuation(distance, fieldRadius) * dt);
+                target.DisplacePinned(away / distance * step);
+            }
         }
 
         private void EmitPulse(FallingPiece piece)
