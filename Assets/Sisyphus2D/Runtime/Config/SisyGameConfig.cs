@@ -181,7 +181,10 @@ namespace Sisyphus2D
         [Min(0.1f)] public float phaseSpecialIntangibleSeconds = 1.5f;
 
         [Tooltip("World-space attraction radius of a pinned Magnet Anchor.")]
-        [Min(0.1f)] public float magnetSpecialRadius = 8.5f;
+        [Tooltip("Minimum possible Magnet field radius; a new radius is rolled when pinned.")]
+        [Min(0.1f)] public float magnetSpecialMinRadius = 3f;
+        [Tooltip("Maximum possible Magnet field radius (independent of game mode).")]
+        [Min(0.1f)] public float magnetSpecialRadius = 8f;
 
         [Tooltip("Acceleration applied toward a pinned Magnet Anchor to nearby falling pieces.")]
         [Min(0.1f)] public float magnetSpecialAcceleration = 22f;
@@ -190,10 +193,13 @@ namespace Sisyphus2D
         [Range(0f, 2f)] public float magnetSpecialPlayerForceMultiplier = 0.75f;
 
         [Tooltip("World-space pulse radius of a pinned Repulsor Anchor.")]
-        [Min(0.1f)] public float repulsorSpecialRadius = 5.95f;
+        [Tooltip("Minimum possible Repulsor field radius; a new radius is rolled when pinned.")]
+        [Min(0.1f)] public float repulsorSpecialMinRadius = 3f;
+        [Tooltip("Maximum possible Repulsor field radius (independent of game mode).")]
+        [Min(0.1f)] public float repulsorSpecialRadius = 8f;
 
         [Tooltip("Seconds between Repulsor Anchor pulses.")]
-        [Min(0.1f)] public float repulsorSpecialPulseIntervalSeconds = 0.63f;
+        [Min(0.1f)] public float repulsorSpecialPulseIntervalSeconds = 1.2f;
 
         [Tooltip("Velocity impulse applied away from a Repulsor Anchor to nearby falling pieces.")]
         [Min(0.1f)] public float repulsorSpecialImpulse = 12.5f;
