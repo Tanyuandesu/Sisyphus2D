@@ -175,6 +175,9 @@ namespace Sisyphus2D
             feature.acceleration = config != null
                 ? config.magnetSpecialAcceleration
                 : 22f;
+            feature.pulseIntervalSeconds = config != null
+                ? config.magnetSpecialPulseIntervalSeconds
+                : 1.3f;
             feature.playerForceMultiplier = config != null
                 ? config.magnetSpecialPlayerForceMultiplier
                 : 0.75f;
