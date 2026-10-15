@@ -180,7 +180,7 @@ namespace Sisyphus2D
         [Tooltip("How long a Phase Anchor has no collision before returning.")]
         [Min(0.1f)] public float phaseSpecialIntangibleSeconds = 1.5f;
 
-        [Tooltip("World-space attraction radius of a pinned Magnet Anchor.")]
+        [Tooltip("Magnet's effective world-space radius is randomly rolled when pinned between the minimum and maximum below.")]
         [Tooltip("Minimum possible Magnet field radius; a new radius is rolled when pinned.")]
         [Min(0.1f)] public float magnetSpecialMinRadius = 3f;
         [Tooltip("Maximum possible Magnet field radius (independent of game mode).")]
@@ -192,7 +192,7 @@ namespace Sisyphus2D
         [Tooltip("Player attraction as a fraction of the magnet acceleration (same in all modes).")]
         [Range(0f, 2f)] public float magnetSpecialPlayerForceMultiplier = 0.75f;
 
-        [Tooltip("World-space pulse radius of a pinned Repulsor Anchor.")]
+        [Tooltip("Repulsor's effective world-space radius is randomly rolled when pinned between the minimum and maximum below.")]
         [Tooltip("Minimum possible Repulsor field radius; a new radius is rolled when pinned.")]
         [Min(0.1f)] public float repulsorSpecialMinRadius = 3f;
         [Tooltip("Maximum possible Repulsor field radius (independent of game mode).")]
