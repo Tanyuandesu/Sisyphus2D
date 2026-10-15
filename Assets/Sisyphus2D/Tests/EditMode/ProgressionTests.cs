@@ -41,13 +41,16 @@ namespace Sisyphus2D.Tests
             for (int i = 0; i < languages.Length; i++)
             {
                 SisyLocalization.SetLanguage(languages[i], false);
-                Assert.AreEqual(menus[i],
+                // On devices without a usable CJK face, the safe English
+                // fallback must appear instead of an internal font error.
+                int translated = SisyLocalization.IsLanguageFontAvailable ? i : 0;
+                Assert.AreEqual(menus[translated],
                     SisyLocalization.Text("settings_title"));
-                Assert.AreEqual(pauses[i],
+                Assert.AreEqual(pauses[translated],
                     SisyLocalization.Text("paused"));
-                Assert.AreEqual(skills[i],
+                Assert.AreEqual(skills[translated],
                     SisyOfferPresentation.AbilityLabel(SisyAbilityType.JumpPower));
-                Assert.AreEqual(names[i], SisyLocalization.NpcName("Guide"));
+                Assert.AreEqual(names[translated], SisyLocalization.NpcName("Guide"));
                 Assert.IsNotEmpty(SisyOfferPresentation.Description(
                     SisyAbilityType.BreakCooldown));
                 Assert.IsNotEmpty(SisyOfferPresentation.Failure(
@@ -83,7 +86,9 @@ namespace Sisyphus2D.Tests
                     PlayerPrefs.GetInt(key));
                 SisySettingsMenu.Close();
                 Assert.IsFalse(SisySettingsMenu.IsOpen);
-                Assert.AreEqual("設定 ／ 言語",
+                Assert.AreEqual(
+                    SisyLocalization.IsLanguageFontAvailable
+                        ? "設定 ／ 言語" : "SETTINGS  /  LANGUAGE",
                     SisyLocalization.Text("settings_title"));
             }
             finally
