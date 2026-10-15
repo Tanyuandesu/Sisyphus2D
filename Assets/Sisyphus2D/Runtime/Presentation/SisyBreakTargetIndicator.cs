@@ -2,29 +2,44 @@ using UnityEngine;
 
 namespace Sisyphus2D
 {
-    // A single non-interactive white dot previews the exact pinned piece
-    // that pressing C would recycle. No marker is drawn without a valid target.
-    [RequireComponent(typeof(SpriteRenderer))]
+    // A non-interactive white uppercase "C" previews the exact pinned piece
+    // that pressing C would recycle. Uses the same selection as BreakNearest.
+    [RequireComponent(typeof(TextMesh))]
     public sealed class SisyBreakTargetIndicator : MonoBehaviour
     {
         public SisyGameSession session;
         public SisySpawner spawner;
         public SisyPlayer player;
 
-        [Range(0.08f, 0.35f)]
-        public float dotDiameter = 0.18f;
+        [Range(0.12f, 0.55f)]
+        public float letterSize = 0.27f;
 
         public FallingPiece CurrentTarget { get; private set; }
 
-        private SpriteRenderer dot;
+        private TextMesh label;
+        private MeshRenderer labelRenderer;
 
         void Awake()
         {
-            dot = GetComponent<SpriteRenderer>();
-            SisyVisual.SetupPieceShape(
-                dot, SisyPieceShape.Circle, Color.white, 100);
-            dot.color = Color.white;
-            dot.enabled = false;
+            label = GetComponent<TextMesh>();
+            labelRenderer = GetComponent<MeshRenderer>();
+
+            label.text = "C";
+            label.color = Color.white;
+            label.fontStyle = FontStyle.Bold;
+            label.fontSize = 64;
+            label.anchor = TextAnchor.MiddleCenter;
+            label.alignment = TextAlignment.Center;
+            label.characterSize = Mathf.Clamp(letterSize, 0.12f, 0.55f);
+
+            // Older manually-authored indicators may still have a dot renderer.
+            // Never show both the obsolete dot and the new letter.
+            SpriteRenderer oldDot = GetComponent<SpriteRenderer>();
+            if (oldDot != null)
+                oldDot.enabled = false;
+
+            if (labelRenderer != null)
+                labelRenderer.enabled = false;
         }
 
         void LateUpdate()
@@ -32,12 +47,13 @@ namespace Sisyphus2D
             Refresh();
         }
 
-        // Public so the identical target-preview behavior can be tested
-        // without relying on Unity's frame ordering.
+        // One shared targeting rule drives both the visible C and C-key deletion.
         public void Refresh()
         {
-            if (dot == null)
-                dot = GetComponent<SpriteRenderer>();
+            if (label == null)
+                label = GetComponent<TextMesh>();
+            if (labelRenderer == null)
+                labelRenderer = GetComponent<MeshRenderer>();
 
             if (session == null)
                 session = FindFirstObjectByType<SisyGameSession>();
@@ -56,34 +72,37 @@ namespace Sisyphus2D
 
             if (CurrentTarget == null)
             {
-                dot.enabled = false;
+                if (labelRenderer != null)
+                    labelRenderer.enabled = false;
                 return;
             }
 
             Vector3 center = CurrentTarget.Hitbox.bounds.center;
             transform.position = new Vector3(center.x, center.y, -0.5f);
-            transform.localScale = Vector3.one * Mathf.Clamp(
-                dotDiameter, 0.08f, 0.35f);
+            transform.localScale = Vector3.one;
+            label.characterSize = Mathf.Clamp(letterSize, 0.12f, 0.55f);
 
-            // Follow a custom piece's sorting layer if present; the white
-            // point stays above its own sprite and neighboring prototype pieces.
             SpriteRenderer pieceRenderer = CurrentTarget.visual != null
                 ? CurrentTarget.visual
                 : CurrentTarget.GetComponentInChildren<SpriteRenderer>();
-            if (pieceRenderer != null)
+            if (labelRenderer != null)
             {
-                dot.sortingLayerID = pieceRenderer.sortingLayerID;
-                dot.sortingOrder = Mathf.Max(100, pieceRenderer.sortingOrder + 1);
-            }
+                if (pieceRenderer != null)
+                {
+                    labelRenderer.sortingLayerID = pieceRenderer.sortingLayerID;
+                    labelRenderer.sortingOrder =
+                        Mathf.Max(100, pieceRenderer.sortingOrder + 1);
+                }
 
-            dot.enabled = true;
+                labelRenderer.enabled = true;
+            }
         }
 
         void OnDisable()
         {
             CurrentTarget = null;
-            if (dot != null)
-                dot.enabled = false;
+            if (labelRenderer != null)
+                labelRenderer.enabled = false;
         }
     }
 }
