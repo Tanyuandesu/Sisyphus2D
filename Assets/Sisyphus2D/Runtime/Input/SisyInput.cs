@@ -93,6 +93,9 @@ namespace Sisyphus2D
 #if ENABLE_INPUT_SYSTEM
             SyncTextInputKeyboard();
             Keyboard kb = Keyboard.current;
+            if (CheatTyping && kb != null &&
+                kb.escapeKey.wasPressedThisFrame)
+                ResetCheatEntry();
             if (CheatTyping || CheatModalOpen || cheatCompletionsQueued > 0)
             {
                 SuppressGameplayControls();
@@ -123,6 +126,8 @@ namespace Sisyphus2D
                 for (int i = 0; i < typed.Length; i++)
                     ReceiveCheatCharacter(typed[i]);
             }
+            if (CheatTyping && Input.GetKeyDown(KeyCode.Escape))
+                ResetCheatEntry();
             if (CheatTyping || CheatModalOpen || cheatCompletionsQueued > 0)
             {
                 SuppressGameplayControls();
