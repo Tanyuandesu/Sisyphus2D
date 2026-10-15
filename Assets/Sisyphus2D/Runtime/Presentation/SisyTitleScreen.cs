@@ -8,7 +8,8 @@ namespace Sisyphus2D
     public static class SisyTitleScreen
     {
         private static Texture2D cover;
-        private static bool coverLookupDone;
+        private static float nextCoverLookupAt;
+        private static bool reportedMissingCover;
 
         public static bool HasCover
         {
@@ -21,9 +22,33 @@ namespace Sisyphus2D
 
         private static void EnsureCover()
         {
-            if (coverLookupDone) return;
-            coverLookupDone = true;
+            if (cover != null) return;
+
+            // Allow a cover imported while the Editor is running to be found
+            // without restarting Unity. Do not repeat disk/resource lookups
+            // for every IMGUI Layout/Repaint event.
+            if (Time.realtimeSinceStartup < nextCoverLookupAt)
+                return;
+            nextCoverLookupAt = Time.realtimeSinceStartup + 1f;
+
+            // Unity projects may import this PNG as Texture2D or Sprite.
             cover = Resources.Load<Texture2D>("Title/OfficialCover");
+            if (cover == null)
+            {
+                Sprite sprite = Resources.Load<Sprite>("Title/OfficialCover");
+                if (sprite != null) cover = sprite.texture;
+            }
+
+            if (cover == null && !reportedMissingCover)
+            {
+                reportedMissingCover = true;
+                Debug.LogWarning(
+                    "[Sisyphus Title] Cover image not found. Copy the " +
+                    "original PNG to Assets/Sisyphus2D/Resources/Title/" +
+                    "OfficialCover.png and wait for Unity to import it. " +
+                    "Pulling this branch downloads the UI code, not the " +
+                    "separately provided binary artwork package.");
+            }
         }
 
         public static void DrawBackground()
@@ -76,6 +101,28 @@ namespace Sisyphus2D
         public static void DrawTitle(System.Action onStart, System.Action onSettings)
         {
             DrawBackground();
+#if UNITY_EDITOR
+            // Fail visibly while authoring instead of silently showing an
+            // empty navy screen when the original binary PNG was not copied.
+            if (!HasCover)
+            {
+                GUIStyle missingStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 16,
+                    wordWrap = true,
+                    alignment = TextAnchor.MiddleLeft
+                };
+                SisyLocalization.SyncGuiStyles(missingStyle);
+                missingStyle.normal.textColor = new Color(1f, 0.89f, 0.67f);
+                GUI.Label(
+                    new Rect(30f, Screen.height * 0.42f,
+                        Screen.width * 0.61f, 114f),
+                    "COVER IMAGE MISSING\n" +
+                    "Place OfficialCover.png in:\n" +
+                    "Assets/Sisyphus2D/Resources/Title/",
+                    missingStyle);
+            }
+#endif
             float scale = Mathf.Clamp(Mathf.Min(
                 Screen.width / 1280f, Screen.height / 720f), 0.72f, 1.35f);
 
