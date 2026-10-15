@@ -180,6 +180,8 @@ namespace Sisyphus2D.Tests
                 Assert.IsFalse(ordinary.IsActive);
                 Assert.IsTrue(effect.IsActive);
                 Assert.AreEqual(0.35f, spawner.BreakCooldownRemaining, 0.03f);
+                Assert.AreEqual(0f, spawner.BreakCooldownProgress, 0.04f,
+                    "The head gauge begins empty after a successful C removal.");
                 Assert.IsFalse(spawner.BreakNearest(player));
                 marker.Refresh();
                 Assert.IsNull(marker.CurrentTarget,
@@ -187,11 +189,34 @@ namespace Sisyphus2D.Tests
 
                 yield return new WaitForSeconds(0.42f);
                 Assert.IsTrue(spawner.BreakReady);
+                Assert.AreEqual(1f, spawner.BreakCooldownProgress, 0.001f,
+                    "The head gauge must reach full as soon as the C key is ready.");
                 marker.Refresh();
                 Assert.AreSame(effect, marker.CurrentTarget);
                 Assert.IsTrue(spawner.BreakNearest(player));
                 Assert.IsFalse(effect.IsActive);
                 Assert.AreEqual(2.1f, spawner.BreakCooldownRemaining, 0.03f);
+                Assert.AreEqual(0f, spawner.BreakCooldownProgress, 0.04f,
+                    "Long special-piece cooldowns use their own full duration.");
+
+                var cameraObject = new GameObject("Overhead cooldown camera");
+                cameraObject.transform.SetParent(environment.transform, false);
+                var cooldownCamera = cameraObject.AddComponent<Camera>();
+                cooldownCamera.orthographic = true;
+                cameraObject.transform.position = new Vector3(0f, 0f, -10f);
+                Physics2D.SyncTransforms();
+
+                Rect overhead = SisyHUD.GetOverheadCooldownBarRect(
+                    cooldownCamera, player.Hitbox.bounds);
+                Bounds playerBounds = player.Hitbox.bounds;
+                Vector3 expectedHead = cooldownCamera.WorldToScreenPoint(
+                    new Vector3(playerBounds.center.x,
+                        playerBounds.max.y + 0.26f,
+                        playerBounds.center.z));
+                Assert.AreEqual(expectedHead.x, overhead.center.x, 0.01f,
+                    "The cooldown bar must be centered above the player.");
+                Assert.AreEqual(Screen.height - expectedHead.y, overhead.center.y,
+                    0.01f, "The bar must follow the player in GUI-space.");
 
                 player.transform.position = new Vector3(
                     0f, config.challengeGoalMeters * config.unitsPerMeter + 1f, 0f);
