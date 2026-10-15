@@ -199,7 +199,8 @@ namespace Sisyphus2D
             if (npc != null && npc.CanInteract)
             {
                 float panelW = Mathf.Min(Screen.width - 30f, 520f);
-                float panelH = 282f;
+                int count = npc.Offers != null ? npc.Offers.Length : 0;
+                float panelH = Mathf.Max(282f, 95f + count * 32f);
                 Rect npcRect = new Rect(
                     (Screen.width - panelW) * 0.5f,
                     Screen.height - panelH - 72f,
@@ -217,7 +218,6 @@ namespace Sisyphus2D
                     "Choose one ability upgrade.",
                     centerStyle);
 
-                int count = npc.Offers != null ? npc.Offers.Length : 0;
                 float buttonY = npcRect.y + 76f;
 
                 for (int i = 0; i < count; i++)
@@ -290,7 +290,7 @@ namespace Sisyphus2D
             float chance = SisyChallengeRules.EffectChance(session.config, current);
             float progress = Mathf.Clamp01(best / Mathf.Max(1f, goal));
 
-            GUI.Box(new Rect(12f, 12f, width, 214f), GUIContent.none);
+            GUI.Box(new Rect(12f, 12f, width, 269f), GUIContent.none);
             GUI.Label(new Rect(24f, 21f, width - 24f, 28f),
                 "HARD CHALLENGE  /  300m", titleStyle);
             GUI.Label(new Rect(24f, 56f, width - 24f, 27f),
@@ -319,6 +319,18 @@ namespace Sisyphus2D
             GUI.Label(new Rect(24f, 183f, width - 24f, 25f),
                 string.Format("SUMMIT PROGRESS   {0:0}%", progress * 100f),
                 smallStyle);
+            float cooldown = spawner.BreakCooldownRemaining;
+            GUI.Label(new Rect(24f, 210f, width - 24f, 24f),
+                cooldown > 0f
+                    ? string.Format("C DELETE   COOLDOWN  {0:0.00}s", cooldown)
+                    : "C DELETE   READY",
+                labelStyle);
+            int cooldownLevel = session.AbilityLevels.breakCooldown;
+            GUI.Label(new Rect(24f, 237f, width - 24f, 23f),
+                string.Format("C COOLDOWN   L{0}  (-{1:0}%)",
+                    cooldownLevel + 1,
+                    (1f - session.PlayerStats.BreakCooldownMultiplier) * 100f),
+                smallStyle);
 
             // Ability levels matter during the climb, but prototype physics
             // debug readouts do not belong in the hard-mode game HUD.
@@ -326,7 +338,7 @@ namespace Sisyphus2D
             {
                 ISisyAbilityLevels lv = session.AbilityLevels;
                 float x = Screen.width - 272f;
-                GUI.Box(new Rect(x, 12f, 260f, 134f), GUIContent.none);
+                GUI.Box(new Rect(x, 12f, 260f, 159f), GUIContent.none);
                 GUI.Label(new Rect(x + 12f, 20f, 236f, 26f),
                     "ABILITY LEVELS", titleStyle);
                 GUI.Label(new Rect(x + 12f, 51f, 240f, 22f),
@@ -340,6 +352,9 @@ namespace Sisyphus2D
                 GUI.Label(new Rect(x + 12f, 107f, 240f, 20f),
                     string.Format("ANCHORED {0}/{1}",
                         spawner.PinnedCount, session.MaxPinned), smallStyle);
+                GUI.Label(new Rect(x + 12f, 132f, 240f, 20f),
+                    string.Format("C COOLDOWN  L{0}",
+                        lv.breakCooldown + 1), smallStyle);
             }
         }
 
