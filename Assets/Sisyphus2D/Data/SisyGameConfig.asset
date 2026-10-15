@@ -106,9 +106,9 @@ MonoBehaviour:
   repulsorSpecialMinRadius: 3
   repulsorSpecialRadius: 8
   repulsorSpecialPulseIntervalSeconds: 1.2
-  repulsorSpecialImpulse: 12.5
+  repulsorSpecialImpulse: 8.75
   repulsorSpecialPlayerImpulseMultiplier: 0.8
-  repulsorSpecialPinnedPushSpeed: 1.8
+  repulsorSpecialPinnedPushSpeed: 1.26
   jesterSpecialMinHeightMeters: 400
   jesterSpecialMinFuseSeconds: 5
   jesterSpecialMaxFuseSeconds: 12
