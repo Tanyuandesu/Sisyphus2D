@@ -148,6 +148,9 @@ namespace Sisyphus2D
                 return;
             }
 
+            if (session.IsChallenge && session.IsPlaying)
+                DrawOverheadBreakCooldown();
+
             if (session.IsResting)
             {
                 float panelW = Mathf.Min(Screen.width - 30f, 480f);
@@ -200,7 +203,8 @@ namespace Sisyphus2D
             {
                 float panelW = Mathf.Min(Screen.width - 30f, 520f);
                 int count = npc.Offers != null ? npc.Offers.Length : 0;
-                float panelH = Mathf.Max(282f, 95f + count * 32f);
+                float panelH = Mathf.Max(282f,
+                    (session.IsChallenge ? 124f : 95f) + count * 32f);
                 Rect npcRect = new Rect(
                     (Screen.width - panelW) * 0.5f,
                     Screen.height - panelH - 72f,
@@ -225,28 +229,34 @@ namespace Sisyphus2D
                     SisyGameplayEffect offer = npc.Offers[i];
                     if (offer == null) continue;
 
-                    string label = SisyOfferPresentation.Label(offer);
-                    if (session.IsChallenge &&
-                        offer.ability == SisyAbilityType.BreakCooldown)
-                    {
-                        int currentTier = session.AbilityLevels.breakCooldown;
-                        int nextTier = Mathf.Min(2, currentTier + 1);
-                        label = nextTier == currentTier
-                            ? "C COOLDOWN  /  MAX LEVEL"
-                            : string.Format("C COOLDOWN  /  L{0}  -{1:0}%",
-                                nextTier + 1,
-                                (1f - session.config.breakCooldownMultipliers.Get(
-                                    nextTier)) * 100f);
-                    }
+                    // Same concise +1 button format for every ability;
+                    // show clear explanations in a dedicated line, not in
+                    // one special-case button.
+                    GUIContent offerContent = new GUIContent(
+                        SisyOfferPresentation.Label(offer),
+                        SisyOfferPresentation.Description(offer.ability));
 
                     if (GUI.Button(
                         new Rect(npcRect.x + 24f, buttonY, panelW - 48f, 28f),
-                        label))
+                        offerContent))
                     {
                         ApplyNpcOffer(i);
                     }
 
                     buttonY += 32f;
+                }
+
+                if (session.IsChallenge)
+                {
+                    // Hover any entry for its explanation. This permanent
+                    // fallback explains the only new ability even before hover.
+                    string explanation = string.IsNullOrEmpty(GUI.tooltip)
+                        ? "C COOLDOWN: wait less between C-key block deletions."
+                        : GUI.tooltip;
+                    GUI.Label(
+                        new Rect(npcRect.x + 16f, buttonY + 4f,
+                            panelW - 32f, 36f),
+                        explanation, smallStyle);
                 }
             }
 
@@ -302,7 +312,7 @@ namespace Sisyphus2D
             float chance = SisyChallengeRules.EffectChance(session.config, current);
             float progress = Mathf.Clamp01(best / Mathf.Max(1f, goal));
 
-            GUI.Box(new Rect(12f, 12f, width, 269f), GUIContent.none);
+            GUI.Box(new Rect(12f, 12f, width, 219f), GUIContent.none);
             GUI.Label(new Rect(24f, 21f, width - 24f, 28f),
                 "HARD CHALLENGE  /  300m", titleStyle);
             GUI.Label(new Rect(24f, 56f, width - 24f, 27f),
@@ -331,18 +341,8 @@ namespace Sisyphus2D
             GUI.Label(new Rect(24f, 183f, width - 24f, 25f),
                 string.Format("SUMMIT PROGRESS   {0:0}%", progress * 100f),
                 smallStyle);
-            float cooldown = spawner.BreakCooldownRemaining;
-            GUI.Label(new Rect(24f, 210f, width - 24f, 24f),
-                cooldown > 0f
-                    ? string.Format("C DELETE   COOLDOWN  {0:0.00}s", cooldown)
-                    : "C DELETE   READY",
-                labelStyle);
-            int cooldownLevel = session.AbilityLevels.breakCooldown;
-            GUI.Label(new Rect(24f, 237f, width - 24f, 23f),
-                string.Format("C COOLDOWN   L{0}  (-{1:0}%)",
-                    cooldownLevel + 1,
-                    (1f - session.PlayerStats.BreakCooldownMultiplier) * 100f),
-                smallStyle);
+            // The live C cooldown gauge now floats above the character's
+            // head instead of consuming space in this fixed corner HUD.
 
             // Ability levels matter during the climb, but prototype physics
             // debug readouts do not belong in the hard-mode game HUD.
@@ -368,6 +368,62 @@ namespace Sisyphus2D
                     string.Format("C COOLDOWN  L{0}",
                         lv.breakCooldown + 1), smallStyle);
             }
+        }
+
+        // Converts the player's collider top to GUI-space so the bar tracks
+        // the actor regardless of height, camera movement or screen resolution.
+        public static Rect GetOverheadCooldownBarRect(
+            Camera camera, Bounds playerBounds)
+        {
+            if (camera == null)
+                return new Rect(0f, 0f, 0f, 0f);
+
+            Vector3 head = new Vector3(
+                playerBounds.center.x, playerBounds.max.y + 0.26f,
+                playerBounds.center.z);
+            Vector3 screen = camera.WorldToScreenPoint(head);
+            return new Rect(screen.x - 27f,
+                Screen.height - screen.y - 4f, 54f, 8f);
+        }
+
+        private void DrawOverheadBreakCooldown()
+        {
+            if (spawner == null || player == null || player.Hitbox == null ||
+                spawner.BreakCooldownRemaining <= 0f)
+                return;
+
+            Camera camera = spawner.gameCamera != null
+                ? spawner.gameCamera : Camera.main;
+            if (camera == null)
+                return;
+
+            Vector3 anchor = new Vector3(
+                player.Hitbox.bounds.center.x,
+                player.Hitbox.bounds.max.y + 0.26f,
+                player.Hitbox.bounds.center.z);
+            Vector3 viewport = camera.WorldToViewportPoint(anchor);
+            if (viewport.z <= 0f ||
+                viewport.x < 0f || viewport.x > 1f ||
+                viewport.y < 0f || viewport.y > 1f)
+                return;
+
+            Rect bar = GetOverheadCooldownBarRect(
+                camera, player.Hitbox.bounds);
+
+            Color previous = GUI.color;
+            GUI.color = new Color(0.05f, 0.12f, 0.17f, 0.85f);
+            GUI.DrawTexture(bar, Texture2D.whiteTexture);
+
+            Rect filled = new Rect(bar.x + 1f, bar.y + 1f,
+                (bar.width - 2f) * spawner.BreakCooldownProgress,
+                bar.height - 2f);
+            if (filled.width > 0f)
+            {
+                GUI.color = new Color(0.36f, 0.88f, 0.92f, 1f);
+                GUI.DrawTexture(filled, Texture2D.whiteTexture);
+            }
+
+            GUI.color = previous;
         }
 
         private void DrawModeSelection()
