@@ -527,6 +527,91 @@ namespace Sisyphus2D.Tests
         }
 
         [UnityTest]
+        public IEnumerator MagnetAndRepulsorBlindBoxRadiusIsUnknownUntilPinned()
+        {
+            var owner = new TestOwner();
+
+            for (int type = 0; type < 2; type++)
+            {
+                bool magnet = type == 0;
+                var go = NewObject(magnet
+                    ? "Blind-box magnet" : "Blind-box repulsor");
+                go.AddComponent<CircleCollider2D>();
+                go.AddComponent<SpriteRenderer>();
+
+                SisyMagnetAnchorFeature gravityFeature = magnet
+                    ? go.AddComponent<SisyMagnetAnchorFeature>() : null;
+                SisyRepulsorAnchorFeature blastFeature = !magnet
+                    ? go.AddComponent<SisyRepulsorAnchorFeature>() : null;
+
+                var piece = go.AddComponent<FallingPiece>();
+                piece.shape = SisyPieceShape.Circle;
+                piece.Rent(owner, piece, 2100 + type, Vector2.zero,
+                    Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+
+                SisyRadialFieldVisuals visuals =
+                    go.GetComponent<SisyRadialFieldVisuals>();
+                Assert.IsNotNull(visuals);
+                Assert.IsTrue(visuals.IsVisible);
+                Assert.IsTrue(visuals.IsPreviewing,
+                    "The airborne field must display an uncertain radius.");
+                Assert.IsEmpty(visuals.RevealedRadiusText,
+                    "Preview must NOT disclose the winning number.");
+
+                float firstPreview = visuals.DisplayRadius;
+                piece.Tick(0.3f, -100f, 100f);
+                float secondPreview = visuals.DisplayRadius;
+                piece.Tick(0.5f, -100f, 100f);
+                float thirdPreview = visuals.DisplayRadius;
+                Assert.That(firstPreview, Is.InRange(3f, 8f));
+                Assert.That(secondPreview, Is.InRange(3f, 8f));
+                Assert.That(thirdPreview, Is.InRange(3f, 8f));
+                Assert.AreNotEqual(firstPreview, secondPreview,
+                    "The falling preview ring should visibly fluctuate.");
+                Assert.AreNotEqual(secondPreview, thirdPreview);
+                Assert.IsFalse(
+                    go.transform.Find("Field / Radius label")
+                        .GetComponent<Renderer>().enabled);
+
+                piece.Pin();
+                Assert.IsFalse(visuals.IsPreviewing);
+                float locked = magnet ? gravityFeature.radius : blastFeature.radius;
+                Assert.That(locked, Is.InRange(3f, 8f));
+                Assert.AreEqual(locked, visuals.DisplayRadius, 0.0001f);
+                Assert.IsTrue(visuals.RevealedRadiusText.EndsWith("m"),
+                    "Actual radius in meters is revealed only on Pin.");
+                Assert.IsTrue(
+                    go.transform.Find("Field / Radius label")
+                        .GetComponent<Renderer>().enabled);
+
+                if (!magnet)
+                    Assert.AreEqual(1.2f, blastFeature.PulseRemaining,
+                        0.0001f);
+                piece.Tick(0.17f, -100f, 100f);
+                Assert.AreEqual(locked, visuals.DisplayRadius, 0.0001f,
+                    "Once pinned, the radius must not animate anymore.");
+                Assert.AreEqual(locked,
+                    magnet ? gravityFeature.radius : blastFeature.radius,
+                    0.0001f);
+
+                piece.ReturnToPool();
+                Assert.IsFalse(visuals.IsVisible);
+                Assert.IsEmpty(visuals.RevealedRadiusText);
+                // Pooled pieces start a fresh unknown preview on re-rent.
+                piece.Rent(owner, piece, 2200 + type, Vector2.zero,
+                    Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+                Assert.IsTrue(visuals.IsPreviewing);
+                Assert.IsEmpty(visuals.RevealedRadiusText);
+                piece.Pin();
+                Assert.That(magnet ? gravityFeature.radius : blastFeature.radius,
+                    Is.InRange(3f, 8f));
+                piece.ReturnToPool();
+            }
+
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator StrongMagnetPullsPlayerAndLooseBlocksAndRecyclesVisuals()
         {
             var playerBody = player.GetComponent<Rigidbody2D>();
