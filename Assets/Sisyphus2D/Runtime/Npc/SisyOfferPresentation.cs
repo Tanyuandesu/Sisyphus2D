@@ -27,6 +27,31 @@ namespace Sisyphus2D
             }
         }
 
+        // Shared plain-language tooltips. Button labels are always identical
+        // in format, while players can inspect each ability's actual purpose.
+        public static string Description(SisyAbilityType ability)
+        {
+            switch (ability)
+            {
+                case SisyAbilityType.SlopeGrip:
+                    return "Jump from steeper surfaces.";
+                case SisyAbilityType.JumpPower:
+                    return "Jump higher.";
+                case SisyAbilityType.AirControl:
+                    return "Steer more easily in the air.";
+                case SisyAbilityType.AnchorCapacity:
+                    return "Keep more blocks pinned at once.";
+                case SisyAbilityType.FastFall:
+                    return "Fall faster while holding S / Down.";
+                case SisyAbilityType.SlowDescent:
+                    return "Descend more slowly while holding Space / W / Up.";
+                case SisyAbilityType.BreakCooldown:
+                    return "Reduce the wait before C can delete another block.";
+                default:
+                    return "Upgrade this ability.";
+            }
+        }
+
         public static string Failure(SisyNpcOfferFailure reason)
         {
             switch (reason)
