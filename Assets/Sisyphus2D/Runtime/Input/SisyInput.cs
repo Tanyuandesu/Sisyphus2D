@@ -64,7 +64,8 @@ namespace Sisyphus2D
         // Also useful for PlayMode tests that simulate individual typed keys.
         public void ReceiveCheatCharacter(char character)
         {
-            if (!CheatInputEnabled || CheatModalOpen) return;
+            if (!CheatInputEnabled || CheatModalOpen || SisySettingsMenu.IsOpen)
+                return;
             // A space pressed while typing belongs to the secret, even if
             // it was the wrong next character and resets phrase matching.
             if (character == ' ' && cheatMatcher.IsTyping)
@@ -115,6 +116,13 @@ namespace Sisyphus2D
 #if ENABLE_INPUT_SYSTEM
             SyncTextInputKeyboard();
             Keyboard kb = Keyboard.current;
+            if (SisySettingsMenu.IsOpen)
+            {
+                if (kb != null && kb.escapeKey.wasPressedThisFrame)
+                    SisySettingsMenu.Close();
+                SuppressGameplayControls();
+                return;
+            }
             if (CheatInputEnabled)
             {
                 // Only pause/resume and text input exist on the system menu.
@@ -147,6 +155,13 @@ namespace Sisyphus2D
             if (kb.f2Key.wasPressedThisFrame) AbilityPresetQueued = 2;
             if (kb.f3Key.wasPressedThisFrame) AbilityPresetQueued = 3;
 #elif ENABLE_LEGACY_INPUT_MANAGER
+            if (SisySettingsMenu.IsOpen)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape))
+                    SisySettingsMenu.Close();
+                SuppressGameplayControls();
+                return;
+            }
             if (CheatInputEnabled)
             {
                 if (!CheatModalOpen)
