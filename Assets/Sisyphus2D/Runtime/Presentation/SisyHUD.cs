@@ -32,18 +32,10 @@ namespace Sisyphus2D
                 return;
             }
 
-            // Secret rewards are modal, independent from proximity to any NPC.
-            if (session.PendingCheatUpgrades > 0)
-            {
-                DrawCheatUpgradeMenu();
+            // The system pause UI is a separate layer and continues to work
+            // even when the gameplay HUD is absent or hidden.
+            if (session.State == SisyRoundState.Paused)
                 return;
-            }
-
-            if (session.IsEnteringCheat)
-            {
-                DrawCheatEntryHint();
-                return;
-            }
 
             ResolveRestStationReference();
             ResolveNpcReference();
@@ -289,28 +281,6 @@ namespace Sisyphus2D
                     centerStyle);
             }
 
-            if (session.State == SisyRoundState.Paused)
-            {
-                float panelW = Mathf.Min(Screen.width - 30f, 440f);
-                Rect rect = new Rect((Screen.width - panelW) * 0.5f,
-                    (Screen.height - 258f) * 0.5f, panelW, 258f);
-
-                GUI.Box(rect, GUIContent.none);
-                GUI.Label(new Rect(rect.x + 15f, rect.y + 20f, panelW - 30f, 60f),
-                    "PAUSED", bigStyle);
-                GUI.Label(new Rect(rect.x + 15f, rect.y + 88f, panelW - 30f, 33f),
-                    "Press P to resume", centerStyle);
-
-                if (GUI.Button(new Rect(rect.x + 24f, rect.y + 151f, panelW * 0.44f, 36f), "RESUME"))
-                    session.TogglePause();
-
-                if (GUI.Button(new Rect(rect.x + panelW * 0.55f, rect.y + 151f, panelW * 0.39f, 36f), "RESTART"))
-                    session.Restart();
-
-                if (GUI.Button(new Rect(rect.x + 24f, rect.y + 201f, panelW - 48f, 35f),
-                    "MODE SELECT"))
-                    session.Restart();
-            }
         }
 
         private void DrawChallengeHUD()
@@ -437,91 +407,6 @@ namespace Sisyphus2D
             }
 
             GUI.color = previous;
-        }
-
-        private void DrawCheatEntryHint()
-        {
-            float width = Mathf.Min(Screen.width - 28f, 450f);
-            Rect rect = new Rect(
-                (Screen.width - width) * 0.5f,
-                (Screen.height - 112f) * 0.5f, width, 112f);
-            GUI.Box(rect, GUIContent.none);
-            GUI.Label(new Rect(rect.x + 12f, rect.y + 10f,
-                    width - 24f, 30f),
-                "SECRET PHRASE", titleStyle);
-            GUI.Label(new Rect(rect.x + 12f, rect.y + 44f,
-                    width - 24f, 28f),
-                string.Format("INPUT  {0}/{1}",
-                    session.input.CheatTypedLength,
-                    SisyCheatPhraseMatcher.Phrase.Length),
-                centerStyle);
-            GUI.Label(new Rect(rect.x + 12f, rect.y + 78f,
-                    width - 24f, 22f),
-                "Finish the phrase, or press ESC to cancel.",
-                smallStyle);
-        }
-
-        private void DrawCheatUpgradeMenu()
-        {
-            int count = session.IsChallenge ? 7 : 6;
-            float width = Mathf.Min(Screen.width - 30f, 520f);
-            float height = 150f + count * 34f;
-            Rect panel = new Rect(
-                (Screen.width - width) * 0.5f,
-                (Screen.height - height) * 0.5f,
-                width, height);
-
-            GUI.Box(panel, GUIContent.none);
-            GUI.Label(new Rect(panel.x + 12f, panel.y + 12f,
-                width - 24f, 33f), "SECRET ABILITY UPGRADE", titleStyle);
-            GUI.Label(new Rect(panel.x + 12f, panel.y + 45f,
-                width - 24f, 26f),
-                string.Format("Choose +1 level  /  Credits remaining: {0}",
-                    session.PendingCheatUpgrades), centerStyle);
-
-            float y = panel.y + 78f;
-            bool hasAvailableAbility = false;
-            for (int i = 0; i < count; i++)
-            {
-                SisyAbilityType ability = (SisyAbilityType)i;
-                bool available = session.AbilityLevels.Get(ability) < 2;
-                if (available) hasAvailableAbility = true;
-                bool previousEnabled = GUI.enabled;
-                GUI.enabled = available;
-
-                GUIContent content = new GUIContent(
-                    SisyOfferPresentation.Label(new SisyGameplayEffect
-                    {
-                        ability = ability, value = 1
-                    }), SisyOfferPresentation.Description(ability));
-
-                if (GUI.Button(new Rect(panel.x + 24f, y,
-                    width - 48f, 28f), content))
-                {
-                    SisyGameplayEffectResult result;
-                    if (session.TrySpendCheatUpgrade(ability, out result))
-                    {
-                        npcMessage = string.Format("{0}: L{1} -> L{2}",
-                            SisyOfferPresentation.AbilityLabel(result.ability),
-                            result.previousLevel + 1, result.newLevel + 1);
-                        npcMessageUntil = Time.unscaledTime + 2.5f;
-                    }
-                }
-
-                GUI.enabled = previousEnabled;
-                y += 34f;
-            }
-
-            GUI.Label(new Rect(panel.x + 16f, y + 4f, width - 32f, 24f),
-                hasAvailableAbility
-                    ? (string.IsNullOrEmpty(GUI.tooltip)
-                        ? "Select an ability. Each completed phrase grants one upgrade."
-                        : GUI.tooltip)
-                    : "Every available ability is already at maximum.",
-                smallStyle);
-            if (GUI.Button(new Rect(panel.x + 24f, y + 33f,
-                width - 48f, 25f), "DISCARD ONE UNUSED CREDIT"))
-                session.DiscardCheatUpgrade();
         }
 
         private void DrawModeSelection()
