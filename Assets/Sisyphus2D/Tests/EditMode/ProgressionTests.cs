@@ -133,9 +133,13 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(22f, config.magnetSpecialAcceleration, 0.0001f);
             Assert.AreEqual(0.75f,
                 config.magnetSpecialPlayerForceMultiplier, 0.0001f);
-            Assert.AreEqual(8.5f, config.repulsorSpecialRadius, 0.0001f);
+            Assert.AreEqual(5.95f, config.repulsorSpecialRadius, 0.0001f);
+            Assert.AreEqual(8.5f * 0.7f,
+                config.repulsorSpecialRadius, 0.0001f);
             Assert.AreEqual(12.5f, config.repulsorSpecialImpulse, 0.0001f);
-            Assert.AreEqual(0.9f,
+            Assert.AreEqual(0.63f,
+                config.repulsorSpecialPulseIntervalSeconds, 0.0001f);
+            Assert.AreEqual(0.9f * 0.7f,
                 config.repulsorSpecialPulseIntervalSeconds, 0.0001f);
             Assert.AreEqual(0.8f,
                 config.repulsorSpecialPlayerImpulseMultiplier, 0.0001f);
@@ -176,13 +180,13 @@ namespace Sisyphus2D.Tests
                     SisyMagnetAnchorFeature.Attenuation(8.5f, 8.5f),
                     0.0001f);
                 Assert.AreEqual(0.5f,
-                    SisyRepulsorAnchorFeature.Attenuation(8.5f, 8.5f),
+                    SisyRepulsorAnchorFeature.Attenuation(5.95f, 5.95f),
                     0.0001f);
                 Assert.AreEqual(1f,
                     SisyMagnetAnchorFeature.Attenuation(0f, 8.5f),
                     0.0001f);
                 Assert.AreEqual(1f,
-                    SisyRepulsorAnchorFeature.Attenuation(0f, 8.5f),
+                    SisyRepulsorAnchorFeature.Attenuation(0f, 5.95f),
                     0.0001f);
             }
             finally
