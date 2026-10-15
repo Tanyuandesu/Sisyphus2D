@@ -67,7 +67,7 @@ namespace Sisyphus2D
             }
 
             CurrentTarget = session != null && session.IsPlaying &&
-                spawner != null && player != null
+                spawner != null && spawner.BreakReady && player != null
                 ? spawner.FindNearestBreakable(player)
                 : null;
 
