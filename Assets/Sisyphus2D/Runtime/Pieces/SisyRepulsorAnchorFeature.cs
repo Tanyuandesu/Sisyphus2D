@@ -8,8 +8,8 @@ namespace Sisyphus2D
     // movable. Settings are identical in Test and Challenge modes.
     public sealed class SisyRepulsorAnchorFeature : SisyPieceFeature
     {
-        // Preview radius fluctuates in flight; the effective radius is
-        // independently rolled and frozen at contact.
+        // No field graphics or active radius before pinning.
+        // The effective radius is rolled and frozen at contact.
         [Min(0.1f)] public float minRadius = 3f;
         [Min(0.1f)] public float maxRadius = 8f;
         [Min(0.1f)] public float radius = 8f;
@@ -30,13 +30,11 @@ namespace Sisyphus2D
             PulseRemaining = 0f;
             flashRemaining = 0f;
             player = null;
-            radius = Mathf.Max(0.1f, maxRadius);
+            radius = 0f;
             visuals = piece != null
                 ? piece.GetComponent<SisyRadialFieldVisuals>() : null;
-            if (piece != null && visuals == null)
-                visuals = piece.gameObject.AddComponent<SisyRadialFieldVisuals>();
-            if (visuals != null) visuals.Preview(
-                piece, minRadius, maxRadius, false);
+            // On pool reuse old visual objects must stay hidden until Pin.
+            if (visuals != null) visuals.Hide();
             SetColor(piece, new Color(0.98f, 0.86f, 0.20f));
         }
 
@@ -70,11 +68,10 @@ namespace Sisyphus2D
 
         public override void OnTick(FallingPiece piece, float dt)
         {
-            if (piece == null || !piece.IsActive || dt <= 0f)
+            if (piece == null || !piece.IsActive || !piece.IsPinned || dt <= 0f)
                 return;
 
             if (visuals != null) visuals.Tick(piece, dt);
-            if (!piece.IsPinned) return;
 
             // Unlike falling-piece impulses, pinned blocks move steadily each
             // frame, not in discrete jumps when the pulse timer expires.
