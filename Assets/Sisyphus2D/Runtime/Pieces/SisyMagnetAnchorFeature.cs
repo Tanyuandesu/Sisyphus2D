@@ -14,6 +14,7 @@ namespace Sisyphus2D
         [Min(0.1f)] public float radius = 8f;
         [Min(0.1f)] public float acceleration = 22f;
         [Min(0.1f)] public float pulseIntervalSeconds = 1.3f;
+        [Min(1)] public int maxPulses = 7;
         [Range(0f, 2f)] public float playerForceMultiplier = 0.75f;
 
         // Converts the existing acceleration tuning to a velocity change
@@ -21,6 +22,8 @@ namespace Sisyphus2D
         // full 1.3 seconds of accumulated acceleration.
         private const float PulseDurationSeconds = 0.2f;
         public float PulseRemaining { get; private set; }
+        public int PulsesFired { get; private set; }
+        public bool IsExhausted { get; private set; }
 
         private readonly Collider2D[] hits = new Collider2D[128];
         private SisyPlayer player;
@@ -29,6 +32,8 @@ namespace Sisyphus2D
         public override void OnRented(FallingPiece piece)
         {
             PulseRemaining = 0f;
+            PulsesFired = 0;
+            IsExhausted = false;
             player = null;
             radius = 0f;
             visuals = piece != null
@@ -49,6 +54,8 @@ namespace Sisyphus2D
             float high = Mathf.Max(low, Mathf.Max(minRadius, maxRadius));
             radius = Random.Range(low, high);
             PulseRemaining = Mathf.Max(0.1f, pulseIntervalSeconds);
+            PulsesFired = 0;
+            IsExhausted = false;
 
             SisySpawner spawner = piece.GetComponentInParent<SisySpawner>();
             player = spawner != null
@@ -71,7 +78,8 @@ namespace Sisyphus2D
 
         public override void OnTick(FallingPiece piece, float dt)
         {
-            if (piece == null || !piece.IsActive || !piece.IsPinned || dt <= 0f)
+            if (piece == null || !piece.IsActive || !piece.IsPinned ||
+                IsExhausted || dt <= 0f)
                 return;
 
             if (visuals != null) visuals.Tick(piece, dt);
@@ -84,7 +92,11 @@ namespace Sisyphus2D
             while (PulseRemaining <= 0f)
                 PulseRemaining += interval;
 
-            if (visuals != null)
+            // Count a pulse even when there are no nearby targets.
+            // The seventh pulse still applies physics; afterwards the
+            // field becomes inert and its entire range display vanishes.
+            PulsesFired++;
+            if (visuals != null && PulsesFired < Mathf.Max(1, maxPulses))
             {
                 visuals.MagnetPulse();
                 visuals.Tick(piece, 0f);
@@ -143,11 +155,29 @@ namespace Sisyphus2D
                         toward / distance * strength);
                 }
             }
+
+            if (PulsesFired >= Mathf.Max(1, maxPulses))
+                Exhaust(piece);
+        }
+
+        private void Exhaust(FallingPiece piece)
+        {
+            IsExhausted = true;
+            PulseRemaining = 0f;
+            radius = 0f;
+            player = null;
+            if (visuals != null) visuals.Hide();
+            // Keep the existing pinned collider, but visibly mute the
+            // spent anchor so it is not mistaken for an active field.
+            SetColor(piece, new Color(0.38f, 0.53f, 0.42f));
         }
 
         public override void OnReturnedToPool(FallingPiece piece)
         {
             PulseRemaining = 0f;
+            PulsesFired = 0;
+            IsExhausted = false;
+            radius = 0f;
             if (visuals != null) visuals.Hide();
             player = null;
         }
