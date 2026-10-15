@@ -94,7 +94,7 @@ namespace Sisyphus2D.Tests
 
             input.ReceiveCheatCharacter('y');
             Assert.IsTrue(input.CheatTyping);
-            // Y does not change the state: it was already paused by P.
+            // Y does not change the state: it was already paused by Esc.
             Assert.AreEqual(SisyRoundState.Paused, session.State);
             foreach (char key in SisyCheatPhraseMatcher.Phrase.Substring(1))
                 input.ReceiveCheatCharacter(key);
@@ -106,9 +106,17 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(0f, Time.timeScale);
             Assert.IsTrue(input.CheatModalOpen);
 
-            // While choosing, a P toggle cannot accidentally resume physics.
+            // Esc or Space is allowed to close the real system pause even
+            // with unspent rewards; the credit remains available next time.
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Playing, session.State);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
             session.TogglePause();
             Assert.AreEqual(SisyRoundState.Paused, session.State);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.IsTrue(input.CheatModalOpen);
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
 
             SisyGameplayEffectResult result;
             Assert.IsFalse(session.TrySpendCheatUpgrade(
@@ -153,6 +161,31 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(1f, Time.timeScale);
             Assert.IsFalse(input.CheatInputEnabled);
             Assert.IsTrue(session.IsPlaying);
+        }
+
+        [UnityTest]
+        public IEnumerator EscResumeCancelsPartialPhraseWithoutGrantingUpgrade()
+        {
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            input.ReceiveCheatCharacter('y');
+            input.ReceiveCheatCharacter('o');
+            Assert.IsTrue(session.IsEnteringCheat);
+
+            // Escape is also valid when the secret was only partly entered.
+            Assert.IsTrue(SisyInput.ShouldTogglePause(true, true, false, true));
+            session.TogglePause();
+            Assert.IsTrue(session.IsPlaying);
+            Assert.IsFalse(input.CheatTyping);
+            Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.AreEqual(1f, Time.timeScale);
+
+            session.TogglePause();
+            Assert.AreEqual(SisyRoundState.Paused, session.State);
+            Assert.IsTrue(input.CheatInputEnabled);
+            Assert.IsFalse(input.CheatTyping);
+            session.TogglePause();
+            yield return null;
         }
 
         [UnityTest] public IEnumerator OneShotRejectsCapAndCannotBeConsumedReentrantly()
