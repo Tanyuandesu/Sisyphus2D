@@ -27,6 +27,12 @@ MonoBehaviour:
   challengeStartingEffectChance: 0.3
   challengeFinalEffectChance: 0.95
   challengeSpecialUnlockMultiplier: 2
+  challengeNormalBreakCooldownSeconds: 0.5
+  challengeEffectBreakCooldownSeconds: 3
+  breakCooldownMultipliers:
+    initial: 1
+    upgraded: 0.7
+    finalValue: 0.3
   wallCheeseNearWallDistance: 2
   wallCheesePunishSeconds: 30
   wallCheesePunchTravelSeconds: 0.65
