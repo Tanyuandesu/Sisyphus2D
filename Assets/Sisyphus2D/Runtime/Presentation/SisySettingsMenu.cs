@@ -68,7 +68,9 @@ namespace Sisyphus2D
             GUI.Label(new Rect(panel.x + 18f, panel.y + 68f,
                 width - 36f, 36f), SisyLocalization.Text("settings_help"), description);
 
-            string[] choices = { "English", "日本語", "繁體中文（方塊字）" };
+            string[] choices = pickerFont != null
+                ? new[] { "English", "日本語", "繁體中文（方塊字）" }
+                : new[] { "English", "Japanese", "Traditional Chinese (Block)" };
             for (int i = 0; i < choices.Length; i++)
             {
                 bool selected = (int)SisyLocalization.Language == i;
@@ -83,8 +85,11 @@ namespace Sisyphus2D
             }
 
             GUI.Label(new Rect(panel.x + 20f, panel.y + 255f,
-                width - 40f, 37f),
-                SisyLocalization.Text("settings_fonts"), description);
+                width - 40f, 40f),
+                SisyLocalization.IsLanguageFontAvailable
+                    ? SisyLocalization.Text("settings_fonts")
+                    : "No usable CJK font. English is shown until a compatible font is installed.",
+                description);
             GUI.Label(new Rect(panel.x + 20f, panel.y + 304f,
                 width - 40f, 23f),
                 SisyLocalization.Text("settings_saved"), description);
