@@ -143,6 +143,9 @@ namespace Sisyphus2D.Tests
                 spawner.session = session;
                 spawner.player = player;
                 session.spawner = spawner;
+                Assert.IsFalse(spawner.BreakNearest(player),
+                    "Pressing C with no target must not trigger a cooldown.");
+                Assert.AreEqual(0f, spawner.BreakCooldownRemaining, 0.0001f);
 
                 FallingPiece MakePinned(string name, SisyPieceRole role, float x, int id)
                 {
