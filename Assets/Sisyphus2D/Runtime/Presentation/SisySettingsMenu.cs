@@ -79,7 +79,7 @@ namespace Sisyphus2D
                     GUI.backgroundColor = new Color(0.45f, 0.88f, 0.74f);
                 if (GUI.Button(new Rect(panel.x + 35f,
                     panel.y + 112f + i * 45f, width - 70f, 38f),
-                    (selected ? "●  " : "○  ") + choices[i], button))
+                    (selected ? "[x]  " : "[ ]  ") + choices[i], button))
                     SisyLocalization.SetLanguage((SisyLanguage)i);
                 GUI.backgroundColor = before;
             }
