@@ -134,6 +134,14 @@ namespace Sisyphus2D
             return true;
         }
 
+        public void DiscardCheatUpgrade()
+        {
+            if (State != SisyRoundState.Playing || PendingCheatUpgrades <= 0)
+                return;
+            PendingCheatUpgrades--;
+            UpdateCheatPause();
+        }
+
         private void UpdateCheatPause()
         {
             if (input != null)
