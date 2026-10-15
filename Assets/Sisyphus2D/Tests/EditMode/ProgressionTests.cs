@@ -124,6 +124,69 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(0.34f, progression.Stats.SlowDescentTerminalMultiplier, 0.0001f);
         }
 
+        [Test]
+        public void EnhancedRadialSpecialFieldsShareOneConfigAcrossModes()
+        {
+            // This config is used by both Test and Challenge, not per-difficulty
+            // versions of the special templates.
+            Assert.AreEqual(8.5f, config.magnetSpecialRadius, 0.0001f);
+            Assert.AreEqual(22f, config.magnetSpecialAcceleration, 0.0001f);
+            Assert.AreEqual(0.75f,
+                config.magnetSpecialPlayerForceMultiplier, 0.0001f);
+            Assert.AreEqual(8.5f, config.repulsorSpecialRadius, 0.0001f);
+            Assert.AreEqual(12.5f, config.repulsorSpecialImpulse, 0.0001f);
+            Assert.AreEqual(0.9f,
+                config.repulsorSpecialPulseIntervalSeconds, 0.0001f);
+            Assert.AreEqual(0.8f,
+                config.repulsorSpecialPlayerImpulseMultiplier, 0.0001f);
+
+            GameObject host = new GameObject("Radial field factory test");
+            try
+            {
+                FallingPiece magnet =
+                    SisySpecialPieceFactory.CreateMagnetAnchorTemplate(
+                        host.transform, config);
+                FallingPiece repulsor =
+                    SisySpecialPieceFactory.CreateRepulsorAnchorTemplate(
+                        host.transform, config);
+
+                var attraction = magnet.GetComponent<SisyMagnetAnchorFeature>();
+                var knockback = repulsor.GetComponent<SisyRepulsorAnchorFeature>();
+                Assert.AreEqual(config.magnetSpecialRadius,
+                    attraction.radius, 0.0001f);
+                Assert.AreEqual(config.magnetSpecialAcceleration,
+                    attraction.acceleration, 0.0001f);
+                Assert.AreEqual(config.magnetSpecialPlayerForceMultiplier,
+                    attraction.playerForceMultiplier, 0.0001f);
+                Assert.AreEqual(config.repulsorSpecialRadius,
+                    knockback.radius, 0.0001f);
+                Assert.AreEqual(config.repulsorSpecialImpulse,
+                    knockback.impulse, 0.0001f);
+                Assert.AreEqual(config.repulsorSpecialPulseIntervalSeconds,
+                    knockback.pulseIntervalSeconds, 0.0001f);
+                Assert.AreEqual(config.repulsorSpecialPlayerImpulseMultiplier,
+                    knockback.playerImpulseMultiplier, 0.0001f);
+
+                // The outer edge remains noticeably responsive.
+                Assert.AreEqual(0.45f,
+                    SisyMagnetAnchorFeature.Attenuation(8.5f, 8.5f),
+                    0.0001f);
+                Assert.AreEqual(0.5f,
+                    SisyRepulsorAnchorFeature.Attenuation(8.5f, 8.5f),
+                    0.0001f);
+                Assert.AreEqual(1f,
+                    SisyMagnetAnchorFeature.Attenuation(0f, 8.5f),
+                    0.0001f);
+                Assert.AreEqual(1f,
+                    SisyRepulsorAnchorFeature.Attenuation(0f, 8.5f),
+                    0.0001f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
         [Test] public void ChallengeCDeleteAbilityReducesBothCooldownsByRequiredTiers()
         {
             Assert.AreEqual(0.5f, config.challengeNormalBreakCooldownSeconds, 0.0001f);
