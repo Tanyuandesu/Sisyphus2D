@@ -109,11 +109,7 @@ namespace Sisyphus2D
         };
 
         private static SisyLanguage currentLanguage = LoadLanguage();
-        private static Font cachedCjkFont;
-        private static SisyLanguage cachedFontLanguage = SisyLanguage.English;
-        private static bool triedCjkFont;
-        private static Font cachedPickerFont;
-        private static bool triedPickerFont;
+
 
         public static SisyLanguage Language { get { return currentLanguage; } }
 
@@ -141,6 +137,9 @@ namespace Sisyphus2D
             string[] values;
             if (!strings.TryGetValue(id, out values))
                 return id; // Missing keys are visible during development.
+            if (currentLanguage != SisyLanguage.English &&
+                !IsLanguageFontAvailable)
+                return values[0];
             return values[(int)currentLanguage];
         }
 
@@ -160,10 +159,16 @@ namespace Sisyphus2D
             return name ?? string.Empty; // Custom proper names are preserved.
         }
 
-        // IMGUI's built-in Latin font cannot draw many kana/kanji. Prefer a
-        // dynamically loaded installed CJK font; optionally support a Font
-        // included at Resources/Fonts/SisyCJK by a future art pipeline.
-        // For Traditional Chinese prefer square-faced bold sans families.
+        // A font name in GetOSInstalledFontNames does NOT guarantee a
+        // renderable face. In particular Unity may return a Font object whose
+        // face fails to load, causing the entire IMGUI to display an internal
+        // "Unable to load font face" message. Validate glyphs before use.
+        private static Font cachedCjkFont;
+        private static SisyLanguage cachedFontLanguage = SisyLanguage.English;
+        private static bool triedCjkFont;
+        private static Font cachedPickerFont;
+        private static bool triedPickerFont;
+
         public static Font ActiveFont
         {
             get
@@ -178,16 +183,14 @@ namespace Sisyphus2D
                 if (!triedCjkFont)
                 {
                     triedCjkFont = true;
-                    cachedCjkFont = Resources.Load<Font>("Fonts/SisyCJK");
-                    if (cachedCjkFont == null)
-                        cachedCjkFont = FindInstalledCjkFont(currentLanguage);
+                    cachedCjkFont = LoadCjkFont(currentLanguage);
                 }
                 return cachedCjkFont;
             }
         }
 
-        // Language labels are multilingual even when the active game language
-        // is English, so the settings panel has an independent CJK font.
+        // The picker mixes all three languages; when English is selected it
+        // must still use a verified font for 日本語 and 繁體中文 labels.
         public static Font LanguagePickerFont
         {
             get
@@ -195,88 +198,154 @@ namespace Sisyphus2D
                 if (!triedPickerFont)
                 {
                     triedPickerFont = true;
-                    cachedPickerFont = Resources.Load<Font>("Fonts/SisyCJK");
-                    if (cachedPickerFont == null)
-                        cachedPickerFont = FindInstalledCjkFont(
-                            SisyLanguage.TraditionalChinese, false);
-                    if (cachedPickerFont == null)
-                        cachedPickerFont = FindInstalledCjkFont(
-                            SisyLanguage.Japanese, false);
+                    cachedPickerFont = LoadCjkFont(
+                        SisyLanguage.TraditionalChinese, true);
                 }
                 return cachedPickerFont;
             }
         }
 
-        private static Font FindInstalledCjkFont(
-            SisyLanguage forLanguage, bool preferPixel = true)
+        private static Font LoadCjkFont(
+            SisyLanguage language, bool needBothScripts = false)
         {
-            string[] preferences = forLanguage == SisyLanguage.Japanese
+            Font packaged = Resources.Load<Font>("Fonts/SisyCJK");
+            if (SupportsText(packaged, language, needBothScripts))
+                return packaged;
+
+            string[] installed;
+            try { installed = Font.GetOSInstalledFontNames(); }
+            catch (System.Exception) { return null; }
+            if (installed == null || installed.Length == 0) return null;
+
+            // Put commonly reliable native system fonts first; Noto Sans TC
+            // is intentionally late because some Unity installations report
+            // it as installed but fail to load its actual font face.
+            string[] candidates = language == SisyLanguage.Japanese
                 ? new[]
                 {
-                    "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic",
-                    "Yu Gothic UI", "Meiryo", "Hiragino Kaku Gothic ProN",
-                    "Hiragino Sans", "MS Gothic", "Arial Unicode MS"
+                    "Yu Gothic", "Meiryo", "Hiragino Sans",
+                    "Hiragino Kaku Gothic ProN", "MS Gothic",
+                    "Noto Sans CJK JP", "Noto Sans JP",
+                    "Microsoft JhengHei", "Arial Unicode MS"
                 }
                 : new[]
-                {
-                    "Noto Sans CJK TC", "Noto Sans TC", "Source Han Sans TC",
-                    "Microsoft JhengHei", "Microsoft JhengHei UI",
-                    "PingFang TC", "Heiti TC", "Noto Sans CJK SC",
-                    "Yu Gothic", "Yu Gothic UI", "Meiryo",
-                    "Hiragino Sans", "MS Gothic", "Arial Unicode MS"
-                };
-
-            string[] installed = Font.GetOSInstalledFontNames();
-            if (installed == null || installed.Length == 0)
-                return null;
-
-            // Optional traditional-Chinese pixel/square families are preferred
-            // for actual game text when installed; the mixed-language picker
-            // uses broadly compatible CJK sans fonts instead.
-            if (preferPixel && forLanguage == SisyLanguage.TraditionalChinese)
-            {
-                string[] squareFamilies =
                 {
                     "俐方體11號", "Cubic 11",
                     "Fusion Pixel 12px Traditional Chinese",
                     "Fusion Pixel 10px Traditional Chinese",
-                    "Noto Sans Mono CJK TC"
+                    "Microsoft JhengHei", "Microsoft JhengHei UI",
+                    "PingFang TC", "Heiti TC", "Noto Sans Mono CJK TC",
+                    "Noto Sans CJK TC", "Source Han Sans TC",
+                    "Yu Gothic", "Meiryo", "Hiragino Sans",
+                    "Noto Sans TC", "Arial Unicode MS"
                 };
-                foreach (string desired in squareFamilies)
-                    foreach (string family in installed)
-                        if (string.Equals(desired, family,
-                            StringComparison.OrdinalIgnoreCase))
-                            return Font.CreateDynamicFontFromOSFont(family, 22);
-            }
 
-            foreach (string desired in preferences)
+            for (int i = 0; i < candidates.Length; i++)
             {
-                foreach (string family in installed)
+                for (int j = 0; j < installed.Length; j++)
                 {
-                    if (string.Equals(desired, family,
-                        StringComparison.OrdinalIgnoreCase))
-                        return Font.CreateDynamicFontFromOSFont(family, 22);
+                    if (!string.Equals(candidates[i], installed[j],
+                        System.StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    Font trial = TryCreateUsableFont(
+                        installed[j], language, needBothScripts);
+                    if (trial != null) return trial;
                 }
             }
-            // Fall back to the first installed CJK family where available.
-            foreach (string family in installed)
-                if (family.IndexOf("CJK", StringComparison.OrdinalIgnoreCase) >= 0)
-                    return Font.CreateDynamicFontFromOSFont(family, 22);
+
+            // Additional real font names may be present on Linux/other OSes.
+            // Each candidate is still validated, not blindly assigned.
+            for (int j = 0; j < installed.Length; j++)
+            {
+                string family = installed[j];
+                if (family.IndexOf("CJK",
+                        System.StringComparison.OrdinalIgnoreCase) < 0 &&
+                    family.IndexOf("Han",
+                        System.StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+                Font trial = TryCreateUsableFont(
+                    family, language, needBothScripts);
+                if (trial != null) return trial;
+            }
+
             return null;
         }
 
-        // Called every GUI pass, not just in Awake: changing languages
-        // updates already constructed HUD and system-menu GUIStyles.
+        private static Font TryCreateUsableFont(
+            string family, SisyLanguage language, bool needBothScripts)
+        {
+            Font candidate = null;
+            try
+            {
+                candidate = Font.CreateDynamicFontFromOSFont(family, 22);
+                if (SupportsText(candidate, language, needBothScripts))
+                    return candidate;
+            }
+            catch (System.Exception)
+            {
+                // The face may exist in the OS font list but be unavailable
+                // to Unity's legacy IMGUI renderer.
+            }
+            if (candidate != null)
+                Object.Destroy(candidate);
+            return null;
+        }
+
+        // Validate both the OS font mapping and real glyph texture generation,
+        // not merely the existence of a Font object with the requested name.
+        private static bool SupportsText(
+            Font font, SisyLanguage language, bool needBothScripts)
+        {
+            if (font == null) return false;
+            string sample = language == SisyLanguage.Japanese
+                ? "日本語設定A0" : "繁體中文設定A0";
+            if (needBothScripts) sample = "日本語繁體中文設定A0";
+            try
+            {
+                for (int i = 0; i < sample.Length; i++)
+                    if (!font.HasCharacter(sample[i])) return false;
+
+                if (font.dynamic)
+                {
+                    font.RequestCharactersInTexture(
+                        sample, 22, FontStyle.Normal);
+                    CharacterInfo info;
+                    for (int i = 0; i < sample.Length; i++)
+                        if (!font.GetCharacterInfo(
+                            sample[i], out info, 22, FontStyle.Normal))
+                            return false;
+                }
+                return true;
+            }
+            catch (System.Exception)
+            {
+                return false;
+            }
+        }
+
+        // If this platform cannot supply a usable CJK font, do not render
+        // kanji in Unity's Latin IMGUI font or, worse, a broken OS Font.
+        // Preserve the user's selection but temporarily show legible English.
+        public static bool IsLanguageFontAvailable
+        {
+            get { return currentLanguage == SisyLanguage.English ||
+                         ActiveFont != null; }
+        }
+
         public static void SyncGuiStyles(params GUIStyle[] styles)
         {
-            Font font = ActiveFont;
-            GUI.skin.label.font = font;
-            GUI.skin.button.font = font;
-            GUI.skin.box.font = font;
+            Font safeFont = ActiveFont;
+            // Explicitly clear font references on a failed CJK lookup. IMGUI
+            // will use its working built-in font rather than a bad font face.
+            GUI.skin.font = safeFont;
+            GUI.skin.label.font = safeFont;
+            GUI.skin.button.font = safeFont;
+            GUI.skin.box.font = safeFont;
             if (styles == null) return;
             foreach (GUIStyle style in styles)
                 if (style != null)
-                    style.font = font;
+                    style.font = safeFont;
         }
     }
 }
