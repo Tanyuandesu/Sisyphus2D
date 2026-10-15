@@ -26,9 +26,10 @@ namespace Sisyphus2D
         private readonly SisyCheatPhraseMatcher cheatMatcher =
             new SisyCheatPhraseMatcher();
         private int cheatCompletionsQueued;
+        private int pauseCharacterCapturedFrame = -1;
 
-        // The session enables typing only during gameplay, never on the
-        // mode-select screen or while a reward is awaiting selection.
+        // The system enables phrase capture only while the Pause menu is open.
+        // Normal gameplay keys must not activate or suppress anything via Y.
         public bool CheatInputEnabled { get; set; }
         public bool CheatModalOpen { get; set; }
         public bool CheatTyping { get { return cheatMatcher.IsTyping; } }
@@ -64,6 +65,10 @@ namespace Sisyphus2D
         public void ReceiveCheatCharacter(char character)
         {
             if (!CheatInputEnabled || CheatModalOpen) return;
+            // In the phrase "...sisyphus", P is text and must not resume.
+            if (cheatMatcher.IsTyping &&
+                char.ToLowerInvariant(character) == 'p')
+                pauseCharacterCapturedFrame = Time.frameCount;
             if (cheatMatcher.Feed(character, Time.unscaledTime))
                 cheatCompletionsQueued++;
         }
@@ -75,7 +80,12 @@ namespace Sisyphus2D
             return count;
         }
 
-        public void ResetCheatEntry() { cheatMatcher.Reset(); }
+        public void ResetCheatEntry()
+        {
+            cheatMatcher.Reset();
+            cheatCompletionsQueued = 0;
+            pauseCharacterCapturedFrame = -1;
+        }
 
         private void SuppressGameplayControls()
         {
@@ -93,12 +103,20 @@ namespace Sisyphus2D
 #if ENABLE_INPUT_SYSTEM
             SyncTextInputKeyboard();
             Keyboard kb = Keyboard.current;
-            if (CheatTyping && kb != null &&
-                kb.escapeKey.wasPressedThisFrame)
-                ResetCheatEntry();
-            if (CheatTyping || CheatModalOpen || cheatCompletionsQueued > 0)
+            if (CheatInputEnabled)
             {
+                // Only pause/resume and text input exist on the system menu.
+                // No gameplay shortcuts (R, C, movement, debug) can leak in.
+                bool cancel = CheatTyping && kb != null &&
+                    kb.escapeKey.wasPressedThisFrame;
+                if (cancel) ResetCheatEntry();
+                bool resume = kb != null &&
+                    kb.pKey.wasPressedThisFrame &&
+                    !CheatTyping && !CheatModalOpen &&
+                    cheatCompletionsQueued == 0 &&
+                    pauseCharacterCapturedFrame != Time.frameCount;
                 SuppressGameplayControls();
+                if (resume) PauseQueued = true;
                 return;
             }
             if (kb == null) { Horizontal = 0f; FastFallHeld = false; SlowDescentHeld = false; UpHeld = false; TestPiecePassthroughHeld = false; return; }
@@ -120,17 +138,23 @@ namespace Sisyphus2D
             if (kb.f2Key.wasPressedThisFrame) AbilityPresetQueued = 2;
             if (kb.f3Key.wasPressedThisFrame) AbilityPresetQueued = 3;
 #elif ENABLE_LEGACY_INPUT_MANAGER
-            if (CheatInputEnabled && !CheatModalOpen)
+            if (CheatInputEnabled)
             {
-                string typed = Input.inputString;
-                for (int i = 0; i < typed.Length; i++)
-                    ReceiveCheatCharacter(typed[i]);
-            }
-            if (CheatTyping && Input.GetKeyDown(KeyCode.Escape))
-                ResetCheatEntry();
-            if (CheatTyping || CheatModalOpen || cheatCompletionsQueued > 0)
-            {
+                if (!CheatModalOpen)
+                {
+                    string typed = Input.inputString;
+                    for (int i = 0; i < typed.Length; i++)
+                        ReceiveCheatCharacter(typed[i]);
+                }
+                bool cancel = CheatTyping &&
+                    Input.GetKeyDown(KeyCode.Escape);
+                if (cancel) ResetCheatEntry();
+                bool resume = Input.GetKeyDown(KeyCode.P) &&
+                    !CheatTyping && !CheatModalOpen &&
+                    cheatCompletionsQueued == 0 &&
+                    pauseCharacterCapturedFrame != Time.frameCount;
                 SuppressGameplayControls();
+                if (resume) PauseQueued = true;
                 return;
             }
             Horizontal = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1f : 0f)
