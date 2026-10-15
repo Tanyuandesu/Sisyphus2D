@@ -12,10 +12,28 @@ Copy the **original user-supplied artwork** to this exact location:
 Assets/Sisyphus2D/Resources/Title/OfficialCover.png
 ```
 
-The original uploaded PNG is **1448 x 1086**. The code loads it at runtime via
-`Resources.Load<Texture2D>("Title/OfficialCover")` and displays it as a
-full-screen image using `ScaleMode.ScaleAndCrop`, preserving the original
-proportions. No generated image or outside asset is substituted.
+The original uploaded PNG is **1448 x 1086**. Unity loads the image from
+`Resources/Title/OfficialCover` as either **Texture2D or Sprite**, and the UI
+draws the full-screen image with `ScaleMode.ScaleAndCrop`, preserving the
+original proportions. No generated image or outside asset is substituted.
+
+**If the title displays only a dark navy background**, that is the explicit
+fallback for a **missing image**, not an opacity or camera error. Download
+`OfficialTitleCover_UnityImport.zip` from the chat, unzip it **into the Unity
+project root** (the folder containing `Assets`, `Packages`, `ProjectSettings`),
+and verify this exact file exists:
+
+```text
+Assets/Sisyphus2D/Resources/Title/OfficialCover.png
+```
+
+After Unity imports the image, the title checks Resources again once per second
+and can begin showing the artwork without restarting the Editor. The Console
+prints a one-time warning containing the expected path if it is missing.
+You can also download `OfficialCover.png` alone and copy that file to the
+same folder. **Git pull does not download the attachment ZIP from this chat.**
+If you want it available on every checkout/machine, add and commit the PNG
+(with its Unity-generated `.meta` file) to this branch locally.
 
 **Binary art note:** This GitHub coding connector can commit text but cannot
 read/upload the uploaded PNG bytes directly. The accompanying
