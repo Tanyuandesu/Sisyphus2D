@@ -14,9 +14,9 @@ namespace Sisyphus2D
         [Min(0.1f)] public float maxRadius = 8f;
         [Min(0.1f)] public float radius = 8f;
         [Min(0.1f)] public float pulseIntervalSeconds = 1.2f;
-        [Min(0.1f)] public float impulse = 12.5f;
+        [Min(0.1f)] public float impulse = 8.75f;
         [Range(0f, 2f)] public float playerImpulseMultiplier = 0.8f;
-        [Min(0f)] public float pinnedPushSpeed = 1.8f;
+        [Min(0f)] public float pinnedPushSpeed = 1.26f;
 
         public float PulseRemaining { get; private set; }
 
