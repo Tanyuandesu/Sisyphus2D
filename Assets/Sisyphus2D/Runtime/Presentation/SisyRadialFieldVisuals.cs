@@ -10,7 +10,6 @@ namespace Sisyphus2D
         private const int RingSegments = 64;
         private const int MoteCount = 12;
         private const float ShockwaveSeconds = 0.48f;
-        private const float MagnetSweepSeconds = 1.4f;
 
         private static Material sharedLineMaterial;
 
@@ -49,10 +48,9 @@ namespace Sisyphus2D
 
             activeField = true;
             radiusRing.enabled = true;
-            // Both types share the SAME constant-radius indicator and the
-            // same animated ring renderer. Magnet sweeps inward continuously;
-            // Repulsor expands outward only on a pulse.
-            shockwaveRing.enabled = isMagnet;
+            // Both share a constant field boundary; animated inner rings are
+            // shown only when the matching physics pulse actually fires.
+            shockwaveRing.enabled = false;
 
             Color tint = isMagnet
                 ? new Color(0.48f, 1f, 0.55f, 0.58f)
@@ -86,6 +84,13 @@ namespace Sisyphus2D
             shockwaveRing.enabled = true;
         }
 
+        public void MagnetPulse()
+        {
+            if (!activeField || !isMagnet || shockwaveRing == null) return;
+            magnetSweepElapsed = 0f;
+            shockwaveRing.enabled = true;
+        }
+
         public void Tick(FallingPiece piece, float dt)
         {
             if (!activeField || piece == null || !piece.IsPinned)
@@ -102,18 +107,21 @@ namespace Sisyphus2D
 
             if (isMagnet)
             {
-                // Repeat a visible inward sweep inside the exact gameplay
-                // radius, using the same animated circle as Repulsor's wave.
-                magnetSweepElapsed = Mathf.Repeat(
-                    magnetSweepElapsed + Mathf.Max(0f, dt),
-                    MagnetSweepSeconds);
-                float sweep = magnetSweepElapsed / MagnetSweepSeconds;
-                DrawRing(shockwaveRing, center,
-                    Mathf.Lerp(radius, 0.22f, sweep));
-                Color sweepColor = new Color(0.52f, 1f, 0.62f,
-                    0.75f * (1f - sweep));
-                shockwaveRing.startColor = sweepColor;
-                shockwaveRing.endColor = sweepColor;
+                // Draw the inward wave only after the Magnet feature has
+                // triggered its 1.3-second physics pulse.
+                if (shockwaveRing != null && shockwaveRing.enabled)
+                {
+                    magnetSweepElapsed += Mathf.Max(0f, dt);
+                    float sweep = Mathf.Clamp01(
+                        magnetSweepElapsed / ShockwaveSeconds);
+                    DrawRing(shockwaveRing, center,
+                        Mathf.Lerp(radius, 0.22f, sweep));
+                    Color sweepColor = new Color(0.52f, 1f, 0.62f,
+                        0.75f * (1f - sweep));
+                    shockwaveRing.startColor = sweepColor;
+                    shockwaveRing.endColor = sweepColor;
+                    if (sweep >= 1f) shockwaveRing.enabled = false;
+                }
 
                 // Reusable sprites travel inward to visibly show field direction.
                 for (int i = 0; i < MoteCount; i++)
