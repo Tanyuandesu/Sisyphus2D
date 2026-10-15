@@ -191,6 +191,9 @@ namespace Sisyphus2D
         [Tooltip("Seconds between Magnet attraction pulses, shared by Test and Challenge modes.")]
         [Min(0.1f)] public float magnetSpecialPulseIntervalSeconds = 1.3f;
 
+        [Tooltip("How many Magnet or Repulsor pulses a pinned field may emit before becoming inert.")]
+        [Min(1)] public int radialSpecialMaxPulses = 7;
+
         [Tooltip("Player attraction as a fraction of the magnet acceleration (same in all modes).")]
         [Range(0f, 2f)] public float magnetSpecialPlayerForceMultiplier = 0.75f;
 
@@ -203,13 +206,13 @@ namespace Sisyphus2D
         [Min(0.1f)] public float repulsorSpecialPulseIntervalSeconds = 1.2f;
 
         [Tooltip("Velocity impulse applied away from a Repulsor Anchor to nearby falling pieces.")]
-        [Min(0.1f)] public float repulsorSpecialImpulse = 8.75f;
+        [Min(0.1f)] public float repulsorSpecialImpulse = 9.625f;
 
         [Tooltip("Player knockback as a fraction of the block impulse (same in all modes).")]
         [Range(0f, 2f)] public float repulsorSpecialPlayerImpulseMultiplier = 0.8f;
 
         [Tooltip("Pinned pieces drift outward continuously while inside a Repulsor field (world units per second). Identical in both modes.")]
-        [Min(0f)] public float repulsorSpecialPinnedPushSpeed = 1.26f;
+        [Min(0f)] public float repulsorSpecialPinnedPushSpeed = 1.386f;
 
         [Tooltip("Minimum player height at which autonomous Jester Bombs may enter the Special pool.")]
         [Min(1f)] public float jesterSpecialMinHeightMeters = 400f;
