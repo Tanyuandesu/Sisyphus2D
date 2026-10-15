@@ -79,6 +79,9 @@ namespace Sisyphus2D.Tests
             input.ReceiveCheatCharacter('y');
             Assert.IsTrue(input.CheatTyping);
             Assert.IsFalse(session.IsPlaying);
+            yield return null;
+            Assert.AreEqual(0f, Time.timeScale,
+                "Typing the secret should pause physics before other gameplay letters.");
             foreach (char key in SisyCheatPhraseMatcher.Phrase.Substring(1))
                 input.ReceiveCheatCharacter(key);
 
