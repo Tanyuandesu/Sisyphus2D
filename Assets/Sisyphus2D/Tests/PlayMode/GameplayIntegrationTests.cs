@@ -235,20 +235,27 @@ namespace Sisyphus2D.Tests
             indicator.player = player;
             indicator.Refresh();
 
-            SpriteRenderer dot = indicator.GetComponent<SpriteRenderer>();
-            Assert.IsTrue(dot.enabled, "An eligible pinned piece should show a white dot.");
+            TextMesh letter = indicator.GetComponent<TextMesh>();
+            MeshRenderer letterRenderer = indicator.GetComponent<MeshRenderer>();
+            Assert.IsNotNull(letter);
+            Assert.IsNotNull(letterRenderer);
+            Assert.IsTrue(letterRenderer.enabled,
+                "An eligible pinned piece should show a white C.");
+            Assert.AreEqual("C", letter.text);
+            Assert.AreEqual(TextAnchor.MiddleCenter, letter.anchor);
+            Assert.AreEqual(TextAlignment.Center, letter.alignment);
+            Assert.AreEqual(Color.white, letter.color);
             Assert.AreSame(closer, spawner.FindNearestBreakable(player));
             Assert.AreSame(closer, indicator.CurrentTarget,
                 "Preview must select the exact piece C will delete.");
             Assert.Less(
                 Vector2.Distance(indicator.transform.position,
                     closer.Hitbox.bounds.center), 0.001f);
-            Assert.AreEqual(Color.white, dot.color);
             // A pause/modal screen must not keep showing an actionable target.
             session.TogglePause();
             indicator.Refresh();
             Assert.IsNull(indicator.CurrentTarget);
-            Assert.IsFalse(dot.enabled);
+            Assert.IsFalse(letterRenderer.enabled);
             session.TogglePause();
             indicator.Refresh();
             Assert.AreSame(closer, indicator.CurrentTarget);
@@ -256,14 +263,14 @@ namespace Sisyphus2D.Tests
             Assert.IsTrue(spawner.BreakNearest(player));
             Assert.IsFalse(closer.IsActive);
             indicator.Refresh();
-            Assert.IsTrue(dot.enabled);
+            Assert.IsTrue(letterRenderer.enabled);
             Assert.AreSame(farther, indicator.CurrentTarget);
             Assert.AreSame(farther, spawner.FindNearestBreakable(player));
 
             Assert.IsTrue(spawner.BreakNearest(player));
             indicator.Refresh();
             Assert.IsNull(indicator.CurrentTarget);
-            Assert.IsFalse(dot.enabled);
+            Assert.IsFalse(letterRenderer.enabled);
             Assert.IsFalse(spawner.BreakNearest(player));
             yield return null;
         }
