@@ -182,6 +182,33 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(0.7f, progression.Stats.BreakCooldownMultiplier, 0.0001f);
         }
 
+        [Test] public void NpcAbilityDescriptionsStayReadableAndButtonsStayUniform()
+        {
+            foreach (SisyAbilityType ability in System.Enum.GetValues(
+                typeof(SisyAbilityType)))
+            {
+                string explanation = SisyOfferPresentation.Description(ability);
+                Assert.IsFalse(string.IsNullOrEmpty(explanation),
+                    "Every ability must have a short explanation: " + ability);
+                Assert.AreEqual(
+                    SisyOfferPresentation.AbilityLabel(ability) + "  +1",
+                    SisyOfferPresentation.Label(new SisyGameplayEffect
+                    {
+                        ability = ability, value = 1
+                    }),
+                    "The C upgrade should not be the only one with a custom button label.");
+            }
+
+            Assert.That(
+                SisyOfferPresentation.Description(SisyAbilityType.BreakCooldown),
+                Does.Contain("C"));
+            Assert.AreEqual("C COOLDOWN  +1",
+                SisyOfferPresentation.Label(new SisyGameplayEffect
+                {
+                    ability = SisyAbilityType.BreakCooldown
+                }));
+        }
+
         [Test] public void OfferLabelsReflectOperationAndAmount()
         {
             Assert.AreEqual("JUMP POWER  +2", SisyOfferPresentation.Label(new SisyGameplayEffect {
