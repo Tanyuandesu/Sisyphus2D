@@ -37,7 +37,7 @@ namespace Sisyphus2D
                 return;
 
             GameObject go = new GameObject(
-                "C BREAK TARGET / white center dot");
+                "C BREAK TARGET / white uppercase C");
             SisyBreakTargetIndicator indicator =
                 go.AddComponent<SisyBreakTargetIndicator>();
             indicator.session = session;
