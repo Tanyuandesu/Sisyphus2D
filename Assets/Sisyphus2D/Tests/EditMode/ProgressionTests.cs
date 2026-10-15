@@ -138,13 +138,19 @@ namespace Sisyphus2D.Tests
                 config.magnetSpecialPlayerForceMultiplier, 0.0001f);
             Assert.AreEqual(3f, config.repulsorSpecialMinRadius, 0.0001f);
             Assert.AreEqual(8f, config.repulsorSpecialRadius, 0.0001f);
-            Assert.AreEqual(12.5f, config.repulsorSpecialImpulse, 0.0001f);
+            Assert.AreEqual(8.75f, config.repulsorSpecialImpulse, 0.0001f);
+            Assert.AreEqual(12.5f * 0.7f, config.repulsorSpecialImpulse, 0.0001f);
+            Assert.AreEqual(7f,
+                config.repulsorSpecialImpulse *
+                config.repulsorSpecialPlayerImpulseMultiplier, 0.0001f);
             Assert.AreEqual(1.2f,
                 config.repulsorSpecialPulseIntervalSeconds, 0.0001f);
             Assert.AreEqual(0.8f,
                 config.repulsorSpecialPlayerImpulseMultiplier, 0.0001f);
-            Assert.AreEqual(1.8f, config.repulsorSpecialPinnedPushSpeed,
+            Assert.AreEqual(1.26f, config.repulsorSpecialPinnedPushSpeed,
                 0.0001f);
+            Assert.AreEqual(1.8f * 0.7f,
+                config.repulsorSpecialPinnedPushSpeed, 0.0001f);
 
             GameObject host = new GameObject("Radial field factory test");
             try
