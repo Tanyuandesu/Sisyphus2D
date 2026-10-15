@@ -100,9 +100,11 @@ MonoBehaviour:
   phaseSpecialIntangibleSeconds: 1.5
   magnetSpecialRadius: 8.5
   magnetSpecialAcceleration: 22
+  magnetSpecialPlayerForceMultiplier: 0.75
   repulsorSpecialRadius: 8.5
   repulsorSpecialPulseIntervalSeconds: 0.9
   repulsorSpecialImpulse: 12.5
+  repulsorSpecialPlayerImpulseMultiplier: 0.8
   jesterSpecialMinHeightMeters: 400
   jesterSpecialMinFuseSeconds: 5
   jesterSpecialMaxFuseSeconds: 12
