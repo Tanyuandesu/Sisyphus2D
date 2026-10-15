@@ -111,6 +111,8 @@ namespace Sisyphus2D
         private static Font cachedCjkFont;
         private static SisyLanguage cachedFontLanguage = SisyLanguage.English;
         private static bool triedCjkFont;
+        private static Font cachedPickerFont;
+        private static bool triedPickerFont;
 
         public static SisyLanguage Language { get { return currentLanguage; } }
 
@@ -174,15 +176,36 @@ namespace Sisyphus2D
                     triedCjkFont = true;
                     cachedCjkFont = Resources.Load<Font>("Fonts/SisyCJK");
                     if (cachedCjkFont == null)
-                        cachedCjkFont = FindInstalledCjkFont();
+                        cachedCjkFont = FindInstalledCjkFont(currentLanguage);
                 }
                 return cachedCjkFont;
             }
         }
 
-        private static Font FindInstalledCjkFont()
+        // Language labels are multilingual even when the active game language
+        // is English, so the settings panel has an independent CJK font.
+        public static Font LanguagePickerFont
         {
-            string[] preferences = currentLanguage == SisyLanguage.Japanese
+            get
+            {
+                if (!triedPickerFont)
+                {
+                    triedPickerFont = true;
+                    cachedPickerFont = Resources.Load<Font>("Fonts/SisyCJK");
+                    if (cachedPickerFont == null)
+                        cachedPickerFont = FindInstalledCjkFont(
+                            SisyLanguage.TraditionalChinese);
+                    if (cachedPickerFont == null)
+                        cachedPickerFont = FindInstalledCjkFont(
+                            SisyLanguage.Japanese);
+                }
+                return cachedPickerFont;
+            }
+        }
+
+        private static Font FindInstalledCjkFont(SisyLanguage forLanguage)
+        {
+            string[] preferences = forLanguage == SisyLanguage.Japanese
                 ? new[]
                 {
                     "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic",
@@ -194,7 +217,8 @@ namespace Sisyphus2D
                     "Noto Sans CJK TC", "Noto Sans TC", "Source Han Sans TC",
                     "Microsoft JhengHei", "Microsoft JhengHei UI",
                     "PingFang TC", "Heiti TC", "Noto Sans CJK SC",
-                    "Arial Unicode MS"
+                    "Yu Gothic", "Yu Gothic UI", "Meiryo",
+                    "Hiragino Sans", "MS Gothic", "Arial Unicode MS"
                 };
 
             string[] installed = Font.GetOSInstalledFontNames();
@@ -212,23 +236,6 @@ namespace Sisyphus2D
                 if (family.IndexOf("CJK", StringComparison.OrdinalIgnoreCase) >= 0)
                     return Font.CreateDynamicFontFromOSFont(family, 22);
             return null;
-        }
-
-        public static void ApplyGuiFont(params GUIStyle[] styles)
-        {
-            Font font = ActiveFont;
-            if (font == null) return;
-            GUI.skin.label.font = font;
-            GUI.skin.button.font = font;
-            GUI.skin.box.font = font;
-            if (styles == null) return;
-            foreach (GUIStyle style in styles)
-            {
-                if (style == null) continue;
-                style.font = font;
-                if (currentLanguage == SisyLanguage.TraditionalChinese)
-                    style.fontStyle = FontStyle.Bold;
-            }
         }
 
         // Called every GUI pass, not just in Awake: changing languages
