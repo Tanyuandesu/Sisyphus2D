@@ -33,6 +33,9 @@ namespace Sisyphus2D
         public event Action Jumped;
         private bool landingNeedsFreshJump;
         private int landingFrame = -1;
+        // Applied after normal movement so the magnetic pull cannot be
+        // overwritten by the player's next horizontal-control calculation.
+        private Vector2 pendingMagneticVelocity;
 
         public BoxCollider2D Hitbox { get { return hitbox; } }
 
@@ -218,9 +221,30 @@ namespace Sisyphus2D
             float maxFall = config.normalTerminalSpeed * terminalMultiplier;
             v.y = Mathf.Max(v.y, -maxFall);
 
+            v += pendingMagneticVelocity;
+            pendingMagneticVelocity = Vector2.zero;
             body.linearVelocity = v;
         }
 
+        // Continuous radial fields add their velocity change after movement
+        // input is resolved. This preserves regular run/jump controls.
+        public void ApplyMagneticFieldVelocity(Vector2 delta)
+        {
+            if (body == null || !body.simulated || !isActiveAndEnabled)
+                return;
+            pendingMagneticVelocity += delta;
+        }
+
+        // Discrete outward pulses visibly throw the player rather than
+        // having the next FixedUpdate immediately erase horizontal motion.
+        public void ApplyRepulsorPulse(Vector2 delta)
+        {
+            if (body == null || !body.simulated || !isActiveAndEnabled)
+                return;
+            ApplyExternalVelocity(delta);
+            ExternalHorizontalControlLockRemaining = Mathf.Max(
+                ExternalHorizontalControlLockRemaining, 0.32f);
+        }
 
         public void LaunchUpToHeightMeters(float heightMeters)
         {
