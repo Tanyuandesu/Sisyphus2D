@@ -25,6 +25,48 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void OverheadCooldownBarIgnoresSubpixelJitterButTracksMovement()
+        {
+            Vector2 previous = new Vector2(100f, 200f);
+
+            // Tiny collider/camera disagreements should not vibrate the 8px bar.
+            Vector2 jitter = SisyHUD.StabilizeOverheadCooldownPosition(
+                previous, new Vector2(100.4f, 199.6f), 1f / 60f);
+            Assert.AreEqual(previous, jitter);
+
+            Vector2 moved = SisyHUD.StabilizeOverheadCooldownPosition(
+                previous, new Vector2(120f, 210f), 1f / 60f);
+            Assert.Greater(moved.x, previous.x);
+            Assert.Less(moved.x, 120f);
+            Assert.Greater(moved.y, previous.y);
+            Assert.Less(moved.y, 210f);
+            Assert.AreEqual(previous,
+                SisyHUD.StabilizeOverheadCooldownPosition(
+                    previous, new Vector2(120f, 210f), 0f));
+        }
+
+        [Test]
+        public void OverheadCooldownBarSmoothingIsFrameRateIndependentAndSnapsOnTeleport()
+        {
+            Vector2 start = new Vector2(60f, 160f);
+            Vector2 target = new Vector2(90f, 185f);
+            Vector2 singleFrame = SisyHUD.StabilizeOverheadCooldownPosition(
+                start, target, 0.04f);
+            Vector2 halfFrame = SisyHUD.StabilizeOverheadCooldownPosition(
+                start, target, 0.02f);
+            halfFrame = SisyHUD.StabilizeOverheadCooldownPosition(
+                halfFrame, target, 0.02f);
+            Assert.AreEqual(singleFrame.x, halfFrame.x, 0.001f);
+            Assert.AreEqual(singleFrame.y, halfFrame.y, 0.001f);
+
+            Vector2 teleport = new Vector2(500f, 150f);
+            Assert.AreEqual(teleport,
+                SisyHUD.StabilizeOverheadCooldownPosition(
+                    start, teleport, 1f / 60f),
+                "Teleporting or cutting the camera must not drag the HUD bar.");
+        }
+
+        [Test]
         public void UnityLegacyRuntimeFontIsAvailableForImGuiFallback()
         {
             // In Unity 6, Arial.ttf is no longer a supported built-in name.
