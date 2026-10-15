@@ -22,6 +22,7 @@ namespace Sisyphus2D
                 case SisyAbilityType.AnchorCapacity: return "ANCHOR CAPACITY";
                 case SisyAbilityType.FastFall: return "FAST FALL";
                 case SisyAbilityType.SlowDescent: return "SLOW DESCENT";
+                case SisyAbilityType.BreakCooldown: return "C COOLDOWN";
                 default: return ability.ToString().ToUpperInvariant();
             }
         }
