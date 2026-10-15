@@ -290,7 +290,7 @@ namespace Sisyphus2D
                 // to Unity's legacy IMGUI renderer.
             }
             if (candidate != null)
-                Object.Destroy(candidate);
+                UnityEngine.Object.Destroy(candidate);
             return null;
         }
 
