@@ -526,6 +526,110 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator StrongMagnetPullsPlayerAndLooseBlocksAndRecyclesVisuals()
+        {
+            var playerBody = player.GetComponent<Rigidbody2D>();
+            player.transform.position = new Vector3(6f, 0f, 0f);
+            playerBody.position = player.transform.position;
+            playerBody.linearVelocity = Vector2.zero;
+            playerBody.simulated = true;
+
+            var owner = new TestOwner();
+            var anchorObject = NewObject("Enhanced magnet");
+            anchorObject.AddComponent<CircleCollider2D>();
+            anchorObject.AddComponent<SpriteRenderer>();
+            var feature = anchorObject.AddComponent<SisyMagnetAnchorFeature>();
+            feature.radius = 8.5f;
+            feature.acceleration = 22f;
+            var magnet = anchorObject.AddComponent<FallingPiece>();
+            magnet.shape = SisyPieceShape.Circle;
+            magnet.Rent(owner, magnet, 1601, Vector2.zero, Vector2.one,
+                0f, Vector2.zero, 0f, 21f, 30f);
+            magnet.Pin();
+
+            var visuals = magnet.GetComponent<SisyRadialFieldVisuals>();
+            Assert.IsNotNull(visuals);
+            Assert.IsTrue(visuals.IsVisible);
+            Assert.IsNotNull(anchorObject.transform.Find("Field / Range"));
+            Assert.IsNotNull(anchorObject.transform.Find("Field / Inward mote 0"));
+
+            var targetObject = NewObject("Magnet loose target");
+            targetObject.AddComponent<BoxCollider2D>();
+            targetObject.AddComponent<SpriteRenderer>();
+            var loose = targetObject.AddComponent<FallingPiece>();
+            loose.Rent(owner, loose, 1602, new Vector2(3f, 2f), Vector2.one,
+                0f, Vector2.zero, 0f, 21f, 30f);
+
+            Physics2D.SyncTransforms();
+            magnet.Tick(0.1f, -100f, 100f);
+            Assert.Less(loose.GetComponent<Rigidbody2D>().linearVelocity.x,
+                -0.1f, "The stronger field should pull nearby loose blocks.");
+
+            Call(player, "FixedUpdate");
+            Assert.Less(playerBody.linearVelocity.x, -0.1f,
+                "Magnet attraction must survive player input physics.");
+            Call(player, "FixedUpdate");
+            Assert.Less(playerBody.linearVelocity.x, -0.1f,
+                "Magnetic drift should persist instead of resetting.");
+
+            magnet.ReturnToPool();
+            Assert.IsFalse(visuals.IsVisible,
+                "Pooled anchors must not leave behind visible field rings.");
+            playerBody.simulated = false;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator StrongRepulsorClearsLooseBlocksKnocksPlayerAndDrawsWave()
+        {
+            var playerBody = player.GetComponent<Rigidbody2D>();
+            player.transform.position = new Vector3(6f, 0f, 0f);
+            playerBody.position = player.transform.position;
+            playerBody.linearVelocity = Vector2.zero;
+            playerBody.simulated = true;
+
+            var owner = new TestOwner();
+            var anchorObject = NewObject("Enhanced repulsor");
+            anchorObject.AddComponent<BoxCollider2D>();
+            anchorObject.AddComponent<SpriteRenderer>();
+            var feature = anchorObject.AddComponent<SisyRepulsorAnchorFeature>();
+            feature.radius = 8.5f;
+            feature.impulse = 12.5f;
+            feature.pulseIntervalSeconds = 0.9f;
+            var repulsor = anchorObject.AddComponent<FallingPiece>();
+            repulsor.Rent(owner, repulsor, 1701, Vector2.zero, Vector2.one,
+                0f, Vector2.zero, 0f, 21f, 30f);
+            repulsor.Pin();
+
+            var targetObject = NewObject("Repulsor loose target");
+            targetObject.AddComponent<BoxCollider2D>();
+            targetObject.AddComponent<SpriteRenderer>();
+            var loose = targetObject.AddComponent<FallingPiece>();
+            loose.Rent(owner, loose, 1702, new Vector2(3f, 2f), Vector2.one,
+                0f, Vector2.zero, 0f, 21f, 30f);
+
+            Physics2D.SyncTransforms();
+            repulsor.Tick(0.91f, -100f, 100f);
+            Assert.Greater(loose.GetComponent<Rigidbody2D>().linearVelocity.x,
+                0.1f, "Pulse must clear loose blocks outward.");
+            Assert.Greater(playerBody.linearVelocity.x, 0.1f,
+                "Pulse must throw a nearby player outward.");
+            Assert.Greater(player.ExternalHorizontalControlLockRemaining, 0f,
+                "The immediate knockback must survive the next control tick.");
+
+            var visuals = repulsor.GetComponent<SisyRadialFieldVisuals>();
+            Assert.IsNotNull(visuals);
+            Assert.IsTrue(visuals.IsVisible);
+            Transform wave = anchorObject.transform.Find("Field / Shockwave");
+            Assert.IsNotNull(wave);
+            Assert.IsTrue(wave.GetComponent<LineRenderer>().enabled);
+            repulsor.ReturnToPool();
+            Assert.IsFalse(visuals.IsVisible);
+            playerBody.simulated = false;
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator MagnetAnchorPullsOnlyNearbyFallingPieces()
         {
             var owner = new TestOwner();
