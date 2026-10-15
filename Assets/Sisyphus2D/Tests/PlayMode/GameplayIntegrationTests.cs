@@ -551,7 +551,16 @@ namespace Sisyphus2D.Tests
             var visuals = magnet.GetComponent<SisyRadialFieldVisuals>();
             Assert.IsNotNull(visuals);
             Assert.IsTrue(visuals.IsVisible);
-            Assert.IsNotNull(anchorObject.transform.Find("Field / Range"));
+            Transform magnetRange = anchorObject.transform.Find("Field / Range");
+            Transform magnetSweep = anchorObject.transform.Find("Field / Shockwave");
+            Assert.IsNotNull(magnetRange);
+            Assert.IsNotNull(magnetSweep);
+            Assert.IsTrue(magnetRange.GetComponent<LineRenderer>().enabled,
+                "Magnet must display the same always-on range circle as Repulsor.");
+            Assert.IsTrue(magnetSweep.GetComponent<LineRenderer>().enabled,
+                "Magnet must also animate an inward sweep circle.");
+            Assert.AreEqual(8.5f, visuals.DisplayRadius, 0.0001f);
+            Assert.IsTrue(visuals.IsMagnet);
             Assert.IsNotNull(anchorObject.transform.Find("Field / Inward mote 0"));
 
             var targetObject = NewObject("Magnet loose target");
@@ -584,7 +593,7 @@ namespace Sisyphus2D.Tests
         public IEnumerator StrongRepulsorClearsLooseBlocksKnocksPlayerAndDrawsWave()
         {
             var playerBody = player.GetComponent<Rigidbody2D>();
-            player.transform.position = new Vector3(6f, 0f, 0f);
+            player.transform.position = new Vector3(4.5f, 0f, 0f);
             playerBody.position = player.transform.position;
             playerBody.linearVelocity = Vector2.zero;
             playerBody.simulated = true;
@@ -594,9 +603,9 @@ namespace Sisyphus2D.Tests
             anchorObject.AddComponent<BoxCollider2D>();
             anchorObject.AddComponent<SpriteRenderer>();
             var feature = anchorObject.AddComponent<SisyRepulsorAnchorFeature>();
-            feature.radius = 8.5f;
+            feature.radius = 5.95f;
             feature.impulse = 12.5f;
-            feature.pulseIntervalSeconds = 0.9f;
+            feature.pulseIntervalSeconds = 0.63f;
             var repulsor = anchorObject.AddComponent<FallingPiece>();
             repulsor.Rent(owner, repulsor, 1701, Vector2.zero, Vector2.one,
                 0f, Vector2.zero, 0f, 21f, 30f);
@@ -610,7 +619,7 @@ namespace Sisyphus2D.Tests
                 0f, Vector2.zero, 0f, 21f, 30f);
 
             Physics2D.SyncTransforms();
-            repulsor.Tick(0.91f, -100f, 100f);
+            repulsor.Tick(0.64f, -100f, 100f);
             Assert.Greater(loose.GetComponent<Rigidbody2D>().linearVelocity.x,
                 0.1f, "Pulse must clear loose blocks outward.");
             Assert.Greater(playerBody.linearVelocity.x, 0.1f,
@@ -621,6 +630,18 @@ namespace Sisyphus2D.Tests
             var visuals = repulsor.GetComponent<SisyRadialFieldVisuals>();
             Assert.IsNotNull(visuals);
             Assert.IsTrue(visuals.IsVisible);
+            Assert.AreEqual(5.95f, visuals.DisplayRadius, 0.0001f);
+            Assert.IsFalse(visuals.IsMagnet);
+            Transform range = anchorObject.transform.Find("Field / Range");
+            Assert.IsNotNull(range);
+            LineRenderer circle = range.GetComponent<LineRenderer>();
+            Assert.IsTrue(circle.enabled);
+            // The physical range shrinks by 30% at both the lower and
+            // upper limits of each axis; verify world-space ring geometry.
+            Assert.AreEqual(5.95f, circle.GetPosition(0).x, 0.001f);
+            Assert.AreEqual(-5.95f, circle.GetPosition(32).x, 0.001f);
+            Assert.AreEqual(5.95f, circle.GetPosition(16).y, 0.001f);
+            Assert.AreEqual(-5.95f, circle.GetPosition(48).y, 0.001f);
             Transform wave = anchorObject.transform.Find("Field / Shockwave");
             Assert.IsNotNull(wave);
             Assert.IsTrue(wave.GetComponent<LineRenderer>().enabled);
@@ -693,9 +714,9 @@ namespace Sisyphus2D.Tests
                 if (repulsor)
                 {
                     var feature = go.AddComponent<SisyRepulsorAnchorFeature>();
-                    feature.radius = 8.5f;
+                    feature.radius = 5.95f;
                     feature.pinnedPushSpeed = 1.8f;
-                    feature.pulseIntervalSeconds = 0.9f;
+                    feature.pulseIntervalSeconds = 0.63f;
                 }
 
                 var piece = go.AddComponent<FallingPiece>();
@@ -737,7 +758,7 @@ namespace Sisyphus2D.Tests
             Assert.Less(firstLeftX, -3f);
             Assert.Less(firstRightX - 3f, 0.25f,
                 "Continuous push should be gradual, not an impulse jump.");
-            Assert.AreEqual(0.8f, feature.PulseRemaining, 0.0001f,
+            Assert.AreEqual(0.53f, feature.PulseRemaining, 0.0001f,
                 "Pinned drift must work before any outward pulse occurs.");
 
             source.Tick(0.1f, -100f, 100f);
