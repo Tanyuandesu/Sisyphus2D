@@ -21,10 +21,6 @@ namespace Sisyphus2D
         private readonly SpriteRenderer[] motes = new SpriteRenderer[MoteCount];
 
         private float radius;
-        private float previewMinRadius;
-        private float previewMaxRadius;
-        private float previewPhase;
-        private bool previewing;
         private float shockwaveElapsed = ShockwaveSeconds;
         private float magnetSweepElapsed;
         private bool isMagnet;
@@ -33,52 +29,20 @@ namespace Sisyphus2D
         public bool IsVisible { get { return activeField; } }
         public float DisplayRadius { get { return radius; } }
         public bool IsMagnet { get { return isMagnet; } }
-        public bool IsPreviewing { get { return activeField && previewing; } }
         public string RevealedRadiusText
         {
-            get { return activeField && !previewing && radiusLabel != null
+            get { return activeField && radiusLabel != null
                 ? radiusLabel.text : string.Empty; }
         }
 
-        // A falling anchor reveals no real radius. Its range indicator
-        // oscillates between the configured bounds, but the actual radius
-        // is independently rolled by the feature ONLY when it gets pinned.
-        public void Preview(FallingPiece piece, float minRadius,
-            float maxRadius, bool magnet)
-        {
-            if (piece == null) return;
-            previewMinRadius = Mathf.Max(0.1f, Mathf.Min(minRadius, maxRadius));
-            previewMaxRadius = Mathf.Max(previewMinRadius,
-                Mathf.Max(minRadius, maxRadius));
-            previewPhase = 0f;
-            radius = (previewMinRadius + previewMaxRadius) * 0.5f;
-            isMagnet = magnet;
-            previewing = true;
-            activeField = true;
-            shockwaveElapsed = ShockwaveSeconds;
-            EnsureVisuals();
-
-            radiusRing.enabled = true;
-            shockwaveRing.enabled = false;
-            Color tint = magnet
-                ? new Color(0.48f, 1f, 0.55f, 0.33f)
-                : new Color(1f, 0.92f, 0.30f, 0.33f);
-            radiusRing.startColor = tint;
-            radiusRing.endColor = tint;
-            if (radiusLabelRenderer != null) radiusLabelRenderer.enabled = false;
-            for (int i = 0; i < MoteCount; i++)
-                if (motes[i] != null) motes[i].enabled = false;
-
-            Tick(piece, 0f);
-        }
-
+        // The visual is only allocated and shown after the piece is pinned.
+        // Falling pieces have no radius overlay, particles or numeric label.
         public void Show(FallingPiece piece, float worldRadius, bool magnet)
         {
             if (piece == null) return;
 
             radius = Mathf.Max(0.1f, worldRadius);
             isMagnet = magnet;
-            previewing = false;
             shockwaveElapsed = ShockwaveSeconds;
             magnetSweepElapsed = 0f;
             EnsureVisuals();
@@ -124,23 +88,13 @@ namespace Sisyphus2D
 
         public void Tick(FallingPiece piece, float dt)
         {
-            if (!activeField || piece == null)
+            if (!activeField || piece == null || !piece.IsPinned)
                 return;
 
             Vector2 center = piece.Hitbox != null
                 ? (Vector2)piece.Hitbox.bounds.center
                 : (Vector2)piece.transform.position;
 
-            if (previewing)
-            {
-                previewPhase += Mathf.Max(0f, dt) * 2.8f;
-                float t = 0.5f + 0.5f * Mathf.Sin(previewPhase);
-                radius = Mathf.Lerp(previewMinRadius, previewMaxRadius, t);
-                DrawRing(radiusRing, center, radius);
-                return;
-            }
-
-            if (!piece.IsPinned) return;
             DrawRing(radiusRing, center, radius);
             if (radiusLabel != null)
                 radiusLabel.transform.position =
@@ -204,7 +158,8 @@ namespace Sisyphus2D
         public void Hide()
         {
             activeField = false;
-            previewing = false;
+            radius = 0f;
+            if (radiusLabel != null) radiusLabel.text = string.Empty;
             shockwaveElapsed = ShockwaveSeconds;
             magnetSweepElapsed = 0f;
             if (radiusRing != null) radiusRing.enabled = false;
