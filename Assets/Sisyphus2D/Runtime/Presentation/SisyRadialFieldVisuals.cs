@@ -16,9 +16,15 @@ namespace Sisyphus2D
 
         private LineRenderer radiusRing;
         private LineRenderer shockwaveRing;
+        private TextMesh radiusLabel;
+        private Renderer radiusLabelRenderer;
         private readonly SpriteRenderer[] motes = new SpriteRenderer[MoteCount];
 
         private float radius;
+        private float previewMinRadius;
+        private float previewMaxRadius;
+        private float previewPhase;
+        private bool previewing;
         private float shockwaveElapsed = ShockwaveSeconds;
         private float magnetSweepElapsed;
         private bool isMagnet;
@@ -27,6 +33,44 @@ namespace Sisyphus2D
         public bool IsVisible { get { return activeField; } }
         public float DisplayRadius { get { return radius; } }
         public bool IsMagnet { get { return isMagnet; } }
+        public bool IsPreviewing { get { return activeField && previewing; } }
+        public string RevealedRadiusText
+        {
+            get { return activeField && !previewing && radiusLabel != null
+                ? radiusLabel.text : string.Empty; }
+        }
+
+        // A falling anchor reveals no real radius. Its range indicator
+        // oscillates between the configured bounds, but the actual radius
+        // is independently rolled by the feature ONLY when it gets pinned.
+        public void Preview(FallingPiece piece, float minRadius,
+            float maxRadius, bool magnet)
+        {
+            if (piece == null) return;
+            previewMinRadius = Mathf.Max(0.1f, Mathf.Min(minRadius, maxRadius));
+            previewMaxRadius = Mathf.Max(previewMinRadius,
+                Mathf.Max(minRadius, maxRadius));
+            previewPhase = 0f;
+            radius = (previewMinRadius + previewMaxRadius) * 0.5f;
+            isMagnet = magnet;
+            previewing = true;
+            activeField = true;
+            shockwaveElapsed = ShockwaveSeconds;
+            EnsureVisuals();
+
+            radiusRing.enabled = true;
+            shockwaveRing.enabled = false;
+            Color tint = magnet
+                ? new Color(0.48f, 1f, 0.55f, 0.33f)
+                : new Color(1f, 0.92f, 0.30f, 0.33f);
+            radiusRing.startColor = tint;
+            radiusRing.endColor = tint;
+            if (radiusLabelRenderer != null) radiusLabelRenderer.enabled = false;
+            for (int i = 0; i < MoteCount; i++)
+                if (motes[i] != null) motes[i].enabled = false;
+
+            Tick(piece, 0f);
+        }
 
         public void Show(FallingPiece piece, float worldRadius, bool magnet)
         {
@@ -34,6 +78,7 @@ namespace Sisyphus2D
 
             radius = Mathf.Max(0.1f, worldRadius);
             isMagnet = magnet;
+            previewing = false;
             shockwaveElapsed = ShockwaveSeconds;
             magnetSweepElapsed = 0f;
             EnsureVisuals();
@@ -50,6 +95,16 @@ namespace Sisyphus2D
                 : new Color(1f, 0.92f, 0.30f, 0.58f);
             radiusRing.startColor = tint;
             radiusRing.endColor = tint;
+
+            // The exact radius is revealed only once the physical field locks.
+            if (radiusLabel != null)
+            {
+                radiusLabel.text = radius.ToString("0.0") + "m";
+                radiusLabel.color = isMagnet
+                    ? new Color(0.72f, 1f, 0.76f)
+                    : new Color(1f, 0.97f, 0.59f);
+            }
+            if (radiusLabelRenderer != null) radiusLabelRenderer.enabled = true;
 
             for (int i = 0; i < MoteCount; i++)
             {
@@ -69,14 +124,27 @@ namespace Sisyphus2D
 
         public void Tick(FallingPiece piece, float dt)
         {
-            if (!activeField || piece == null || !piece.IsPinned)
+            if (!activeField || piece == null)
                 return;
 
             Vector2 center = piece.Hitbox != null
                 ? (Vector2)piece.Hitbox.bounds.center
                 : (Vector2)piece.transform.position;
 
+            if (previewing)
+            {
+                previewPhase += Mathf.Max(0f, dt) * 2.8f;
+                float t = 0.5f + 0.5f * Mathf.Sin(previewPhase);
+                radius = Mathf.Lerp(previewMinRadius, previewMaxRadius, t);
+                DrawRing(radiusRing, center, radius);
+                return;
+            }
+
+            if (!piece.IsPinned) return;
             DrawRing(radiusRing, center, radius);
+            if (radiusLabel != null)
+                radiusLabel.transform.position =
+                    new Vector3(center.x, center.y + 0.90f, -0.31f);
 
             if (isMagnet)
             {
@@ -136,10 +204,12 @@ namespace Sisyphus2D
         public void Hide()
         {
             activeField = false;
+            previewing = false;
             shockwaveElapsed = ShockwaveSeconds;
             magnetSweepElapsed = 0f;
             if (radiusRing != null) radiusRing.enabled = false;
             if (shockwaveRing != null) shockwaveRing.enabled = false;
+            if (radiusLabelRenderer != null) radiusLabelRenderer.enabled = false;
             for (int i = 0; i < MoteCount; i++)
                 if (motes[i] != null) motes[i].enabled = false;
         }
@@ -151,6 +221,21 @@ namespace Sisyphus2D
             radiusRing = CreateRing("Field / Range", 0.045f);
             shockwaveRing = CreateRing("Field / Shockwave", 0.12f);
             shockwaveRing.enabled = false;
+
+            GameObject labelObject = new GameObject("Field / Radius label");
+            labelObject.transform.SetParent(transform, false);
+            radiusLabel = labelObject.AddComponent<TextMesh>();
+            radiusLabel.anchor = TextAnchor.MiddleCenter;
+            radiusLabel.alignment = TextAlignment.Center;
+            radiusLabel.fontSize = 48;
+            radiusLabel.characterSize = 0.09f;
+            radiusLabel.text = string.Empty;
+            radiusLabelRenderer = radiusLabel.GetComponent<Renderer>();
+            if (radiusLabelRenderer != null)
+            {
+                radiusLabelRenderer.sortingOrder = 12;
+                radiusLabelRenderer.enabled = false;
+            }
 
             for (int i = 0; i < MoteCount; i++)
             {
