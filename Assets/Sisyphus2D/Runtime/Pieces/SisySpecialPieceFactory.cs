@@ -167,10 +167,13 @@ namespace Sisyphus2D
             SisyMagnetAnchorFeature feature = root.AddComponent<SisyMagnetAnchorFeature>();
             feature.radius = config != null
                 ? config.magnetSpecialRadius
-                : 5f;
+                : 8.5f;
             feature.acceleration = config != null
                 ? config.magnetSpecialAcceleration
-                : 7f;
+                : 22f;
+            feature.playerForceMultiplier = config != null
+                ? config.magnetSpecialPlayerForceMultiplier
+                : 0.75f;
 
             FallingPiece piece = root.AddComponent<FallingPiece>();
             piece.shape = SisyPieceShape.Circle;
@@ -284,13 +287,16 @@ namespace Sisyphus2D
             SisyRepulsorAnchorFeature feature = root.AddComponent<SisyRepulsorAnchorFeature>();
             feature.radius = config != null
                 ? config.repulsorSpecialRadius
-                : 5f;
+                : 8.5f;
             feature.pulseIntervalSeconds = config != null
                 ? config.repulsorSpecialPulseIntervalSeconds
-                : 1.2f;
+                : 0.9f;
             feature.impulse = config != null
                 ? config.repulsorSpecialImpulse
-                : 4.5f;
+                : 12.5f;
+            feature.playerImpulseMultiplier = config != null
+                ? config.repulsorSpecialPlayerImpulseMultiplier
+                : 0.8f;
 
             FallingPiece piece = root.AddComponent<FallingPiece>();
             piece.shape = SisyPieceShape.Square;
