@@ -17,7 +17,7 @@ namespace Sisyphus2D
             SisyLocalization.SyncGuiStyles();
 
             float width = Mathf.Min(Screen.width - 30f, 510f);
-            const float height = 350f;
+            const float height = 414f;
             Rect panel = new Rect(
                 (Screen.width - width) * 0.5f,
                 (Screen.height - height) * 0.5f,
@@ -45,6 +45,17 @@ namespace Sisyphus2D
                 fontStyle = FontStyle.Bold
             };
             SisyLocalization.SyncGuiStyles(title, description, button);
+            // Draw all three native language names with CJK glyph support
+            // even when the currently selected language is English.
+            Font pickerFont = SisyLocalization.LanguagePickerFont;
+            if (pickerFont != null)
+            {
+                title.font = pickerFont;
+                description.font = pickerFont;
+                button.font = pickerFont;
+                GUI.skin.label.font = pickerFont;
+                GUI.skin.button.font = pickerFont;
+            }
             if (SisyLocalization.Language == SisyLanguage.TraditionalChinese)
             {
                 title.fontStyle = FontStyle.Bold;
@@ -56,7 +67,7 @@ namespace Sisyphus2D
             GUI.Label(new Rect(panel.x + 18f, panel.y + 68f,
                 width - 36f, 36f), SisyLocalization.Text("settings_help"), description);
 
-            string[] choices = { "English", "日本語", "繁體中文  ■" };
+            string[] choices = { "English", "日本語", "繁體中文（方塊字）" };
             for (int i = 0; i < choices.Length; i++)
             {
                 bool selected = (int)SisyLocalization.Language == i;
@@ -70,12 +81,15 @@ namespace Sisyphus2D
                 GUI.backgroundColor = before;
             }
 
-            GUI.Label(new Rect(panel.x + 20f, panel.y + 252f,
-                width - 40f, 36f),
+            GUI.Label(new Rect(panel.x + 20f, panel.y + 255f,
+                width - 40f, 37f),
+                SisyLocalization.Text("settings_fonts"), description);
+            GUI.Label(new Rect(panel.x + 20f, panel.y + 304f,
+                width - 40f, 23f),
                 SisyLocalization.Text("settings_saved"), description);
 
-            if (GUI.Button(new Rect(panel.x + 35f, panel.y + 299f,
-                width - 70f, 37f), SisyLocalization.Text("back"), button))
+            if (GUI.Button(new Rect(panel.x + 35f, panel.y + 352f,
+                width - 70f, 40f), SisyLocalization.Text("back"), button))
                 Close();
         }
     }
