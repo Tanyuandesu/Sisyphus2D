@@ -107,6 +107,20 @@ namespace Sisyphus2D.Tests
                 Assert.AreEqual(
                     SisyNpcOfferFailure.Consumed, initialFailure);
 
+                // Secret phrase works in Hard as well, even without any
+                // nearby NPC. Only one upgrade credit is spent per phrase.
+                foreach (char character in SisyCheatPhraseMatcher.Phrase)
+                    input.ReceiveCheatCharacter(character);
+                yield return null;
+                Assert.AreEqual(1, session.PendingCheatUpgrades);
+                Assert.AreEqual(0f, Time.timeScale);
+                SisyGameplayEffectResult secretResult;
+                Assert.IsTrue(session.TrySpendCheatUpgrade(
+                    SisyAbilityType.JumpPower, out secretResult));
+                Assert.AreEqual(1, session.AbilityLevels.jumpPower);
+                Assert.AreEqual(0, session.PendingCheatUpgrades);
+                Assert.AreEqual(1f, Time.timeScale);
+
                 SisyRestStation[] stations =
                     Object.FindObjectsByType<SisyRestStation>(FindObjectsSortMode.None);
                 Assert.AreEqual(5, stations.Length);
