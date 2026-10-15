@@ -270,12 +270,10 @@ namespace Sisyphus2D
 
         public void TogglePause()
         {
-            // A reward must be spent or discarded before resuming.
-            // While entering a phrase, P is part of the text, not resume.
-            if (State == SisyRoundState.Paused &&
-                (IsEnteringCheat || PendingCheatUpgrades > 0))
-                return;
-
+            // Esc always closes the system pause menu, even with an unfinished
+            // phrase or unspent credits. An unspent credit is preserved until
+            // the next pause instead of being silently lost.
+            // Space resumes only while not typing, enforced in SisyInput.
             if (State == SisyRoundState.Playing)
                 State = SisyRoundState.Paused;
             else if (State == SisyRoundState.Paused)
