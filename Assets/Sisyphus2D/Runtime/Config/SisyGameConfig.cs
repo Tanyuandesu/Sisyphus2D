@@ -50,6 +50,16 @@ namespace Sisyphus2D
         [Tooltip("Hard-mode special template unlocks are compressed to fit 300m. 2x maps 400/500m to 200/250m.")]
         [Min(1f)] public float challengeSpecialUnlockMultiplier = 2f;
 
+        [Header("Hard challenge / C deletion cooldown")]
+        [Tooltip("C cooldown after deleting a pinned normal piece in hard mode.")]
+        [Min(0f)] public float challengeNormalBreakCooldownSeconds = 0.5f;
+
+        [Tooltip("C cooldown after deleting a pinned Functional or Special piece in hard mode.")]
+        [Min(0f)] public float challengeEffectBreakCooldownSeconds = 3f;
+
+        [Tooltip("Multipliers for C cooldown at ability Lv1/Lv2/Lv3: 100%, 70%, 30%.")]
+        public SisyFloatTier breakCooldownMultipliers = new SisyFloatTier(1f, 0.7f, 0.3f);
+
         [Header("Anti-cheese: side wall camping")]
         [Tooltip("Distance inward from either side wall that counts as the wall-camping strip.")]
         [Min(0.1f)] public float wallCheeseNearWallDistance = 2f;
