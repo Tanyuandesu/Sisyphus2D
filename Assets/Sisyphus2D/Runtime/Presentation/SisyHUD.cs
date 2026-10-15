@@ -143,8 +143,8 @@ namespace Sisyphus2D
             GUI.Box(new Rect(12f, Screen.height - 47f, stripW, 35f), GUIContent.none);
             GUI.Label(new Rect(22f, Screen.height - 42f, stripW - 22f, 26f),
                 session.IsChallenge
-                    ? "A/D MOVE   SPACE/W/UP JUMP + SLOW DESCENT   S/DOWN FAST FALL   C BREAK NEAREST   P PAUSE   R RESTART"
-                    : "A/D MOVE   SPACE/W/UP JUMP + HOLD SLOW DESCENT   S/DOWN FAST FALL   SHIFT PASS PIECES   C BREAK   F1/F2/F3 ABILITY TEST   P PAUSE   R RESTART",
+                    ? "A/D MOVE   SPACE/W/UP JUMP + SLOW DESCENT   S/DOWN FAST FALL   C BREAK NEAREST   ESC PAUSE   R RESTART"
+                    : "A/D MOVE   SPACE/W/UP JUMP + HOLD SLOW DESCENT   S/DOWN FAST FALL   SHIFT PASS PIECES   C BREAK   F1/F2/F3 ABILITY TEST   ESC PAUSE   R RESTART",
                 smallStyle);
 
             if (session.IsCompleted)
