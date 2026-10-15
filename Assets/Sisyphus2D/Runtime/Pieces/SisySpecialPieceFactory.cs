@@ -165,9 +165,13 @@ namespace Sisyphus2D
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
 
             SisyMagnetAnchorFeature feature = root.AddComponent<SisyMagnetAnchorFeature>();
-            feature.radius = config != null
+            feature.minRadius = config != null
+                ? config.magnetSpecialMinRadius
+                : 3f;
+            feature.maxRadius = config != null
                 ? config.magnetSpecialRadius
-                : 8.5f;
+                : 8f;
+            feature.radius = feature.maxRadius;
             feature.acceleration = config != null
                 ? config.magnetSpecialAcceleration
                 : 22f;
@@ -285,12 +289,16 @@ namespace Sisyphus2D
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
 
             SisyRepulsorAnchorFeature feature = root.AddComponent<SisyRepulsorAnchorFeature>();
-            feature.radius = config != null
+            feature.minRadius = config != null
+                ? config.repulsorSpecialMinRadius
+                : 3f;
+            feature.maxRadius = config != null
                 ? config.repulsorSpecialRadius
-                : 5.95f;
+                : 8f;
+            feature.radius = feature.maxRadius;
             feature.pulseIntervalSeconds = config != null
                 ? config.repulsorSpecialPulseIntervalSeconds
-                : 0.63f;
+                : 1.2f;
             feature.impulse = config != null
                 ? config.repulsorSpecialImpulse
                 : 12.5f;
