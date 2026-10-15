@@ -287,10 +287,10 @@ namespace Sisyphus2D
             SisyRepulsorAnchorFeature feature = root.AddComponent<SisyRepulsorAnchorFeature>();
             feature.radius = config != null
                 ? config.repulsorSpecialRadius
-                : 8.5f;
+                : 5.95f;
             feature.pulseIntervalSeconds = config != null
                 ? config.repulsorSpecialPulseIntervalSeconds
-                : 0.9f;
+                : 0.63f;
             feature.impulse = config != null
                 ? config.repulsorSpecialImpulse
                 : 12.5f;
