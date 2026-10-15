@@ -245,7 +245,7 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(TextAnchor.MiddleCenter, letter.anchor);
             Assert.AreEqual(TextAlignment.Center, letter.alignment);
             Assert.AreEqual(Color.white, letter.color);
-            Assert.AreEqual(0.12f, letter.characterSize, 0.0001f,
+            Assert.AreEqual(0.07f, letter.characterSize, 0.0001f,
                 "C marker should stay smaller than the prototype player head.");
             Assert.AreSame(closer, spawner.FindNearestBreakable(player));
             Assert.AreSame(closer, indicator.CurrentTarget,
