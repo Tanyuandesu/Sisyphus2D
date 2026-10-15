@@ -14,11 +14,14 @@ namespace Sisyphus2D
         [Min(0.1f)] public float maxRadius = 8f;
         [Min(0.1f)] public float radius = 8f;
         [Min(0.1f)] public float pulseIntervalSeconds = 1.2f;
-        [Min(0.1f)] public float impulse = 8.75f;
+        [Min(0.1f)] public float impulse = 9.625f;
         [Range(0f, 2f)] public float playerImpulseMultiplier = 0.8f;
-        [Min(0f)] public float pinnedPushSpeed = 1.26f;
+        [Min(0f)] public float pinnedPushSpeed = 1.386f;
+        [Min(1)] public int maxPulses = 7;
 
         public float PulseRemaining { get; private set; }
+        public int PulsesFired { get; private set; }
+        public bool IsExhausted { get; private set; }
 
         private readonly Collider2D[] hits = new Collider2D[128];
         private float flashRemaining;
@@ -28,6 +31,8 @@ namespace Sisyphus2D
         public override void OnRented(FallingPiece piece)
         {
             PulseRemaining = 0f;
+            PulsesFired = 0;
+            IsExhausted = false;
             flashRemaining = 0f;
             player = null;
             radius = 0f;
@@ -41,6 +46,8 @@ namespace Sisyphus2D
         public override void OnPinned(FallingPiece piece)
         {
             PulseRemaining = Mathf.Max(0.1f, pulseIntervalSeconds);
+            PulsesFired = 0;
+            IsExhausted = false;
             flashRemaining = 0f;
             SetColor(piece, new Color(1f, 0.92f, 0.28f));
             if (piece == null) return;
@@ -68,7 +75,8 @@ namespace Sisyphus2D
 
         public override void OnTick(FallingPiece piece, float dt)
         {
-            if (piece == null || !piece.IsActive || !piece.IsPinned || dt <= 0f)
+            if (piece == null || !piece.IsActive || !piece.IsPinned ||
+                IsExhausted || dt <= 0f)
                 return;
 
             if (visuals != null) visuals.Tick(piece, dt);
@@ -92,7 +100,16 @@ namespace Sisyphus2D
             while (PulseRemaining <= 0f)
                 PulseRemaining += interval;
 
+            // Seventh pulse still affects loose blocks and the player.
+            // After that, even the continuous pinned-block drift stops.
+            PulsesFired++;
             EmitPulse(piece);
+            if (PulsesFired >= Mathf.Max(1, maxPulses))
+            {
+                Exhaust(piece);
+                return;
+            }
+
             flashRemaining = 0.12f;
             SetColor(piece, new Color(1f, 1f, 0.78f));
             if (visuals != null)
@@ -102,10 +119,25 @@ namespace Sisyphus2D
             }
         }
 
+        private void Exhaust(FallingPiece piece)
+        {
+            IsExhausted = true;
+            PulseRemaining = 0f;
+            flashRemaining = 0f;
+            radius = 0f;
+            player = null;
+            if (visuals != null) visuals.Hide();
+            // Preserve the pinned block, but show it has no active field.
+            SetColor(piece, new Color(0.56f, 0.52f, 0.34f));
+        }
+
         public override void OnReturnedToPool(FallingPiece piece)
         {
             PulseRemaining = 0f;
+            PulsesFired = 0;
+            IsExhausted = false;
             flashRemaining = 0f;
+            radius = 0f;
             player = null;
             if (visuals != null) visuals.Hide();
         }
