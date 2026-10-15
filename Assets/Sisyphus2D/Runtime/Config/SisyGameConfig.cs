@@ -201,6 +201,9 @@ namespace Sisyphus2D
         [Tooltip("Player knockback as a fraction of the block impulse (same in all modes).")]
         [Range(0f, 2f)] public float repulsorSpecialPlayerImpulseMultiplier = 0.8f;
 
+        [Tooltip("Pinned pieces drift outward continuously while inside a Repulsor field (world units per second). Identical in both modes.")]
+        [Min(0f)] public float repulsorSpecialPinnedPushSpeed = 1.8f;
+
         [Tooltip("Minimum player height at which autonomous Jester Bombs may enter the Special pool.")]
         [Min(1f)] public float jesterSpecialMinHeightMeters = 400f;
 
