@@ -11,8 +11,9 @@ namespace Sisyphus2D
         public SisySpawner spawner;
         public SisyPlayer player;
 
-        [Range(0.12f, 0.55f)]
-        public float letterSize = 0.27f;
+        [Tooltip("Compact target mark, roughly smaller than the prototype character's head.")]
+        [Range(0.05f, 0.25f)]
+        public float letterSize = 0.12f;
 
         public FallingPiece CurrentTarget { get; private set; }
 
@@ -30,7 +31,7 @@ namespace Sisyphus2D
             label.fontSize = 64;
             label.anchor = TextAnchor.MiddleCenter;
             label.alignment = TextAlignment.Center;
-            label.characterSize = Mathf.Clamp(letterSize, 0.12f, 0.55f);
+            label.characterSize = Mathf.Clamp(letterSize, 0.05f, 0.25f);
 
             // Older manually-authored indicators may still have a dot renderer.
             // Never show both the obsolete dot and the new letter.
@@ -80,7 +81,7 @@ namespace Sisyphus2D
             Vector3 center = CurrentTarget.Hitbox.bounds.center;
             transform.position = new Vector3(center.x, center.y, -0.5f);
             transform.localScale = Vector3.one;
-            label.characterSize = Mathf.Clamp(letterSize, 0.12f, 0.55f);
+            label.characterSize = Mathf.Clamp(letterSize, 0.05f, 0.25f);
 
             SpriteRenderer pieceRenderer = CurrentTarget.visual != null
                 ? CurrentTarget.visual
