@@ -25,6 +25,24 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void UnityLegacyRuntimeFontIsAvailableForImGuiFallback()
+        {
+            // In Unity 6, Arial.ttf is no longer a supported built-in name.
+            // An explicit, valid fallback prevents all UI labels/buttons
+            // from rendering engine error text when CJK fonts fail.
+            Font fallback = Resources.GetBuiltinResource<Font>(
+                "LegacyRuntime.ttf");
+            Assert.IsNotNull(fallback,
+                "The Unity 6 Latin fallback must exist.");
+            Assert.IsTrue(fallback.HasCharacter('A'));
+            Assert.IsTrue(fallback.HasCharacter('0'));
+            SisyLocalization.SetLanguage(SisyLanguage.English, false);
+            Assert.IsTrue(SisyLocalization.IsLanguageFontAvailable);
+            Assert.AreEqual("SETTINGS  /  LANGUAGE",
+                SisyLocalization.Text("settings_title"));
+        }
+
+        [Test]
         public void ThreeLanguagesUpdateExistingMenusNpcAbilitiesAndMessages()
         {
             SisyLanguage[] languages =
