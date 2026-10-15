@@ -107,8 +107,18 @@ namespace Sisyphus2D.Tests
                 Assert.AreEqual(
                     SisyNpcOfferFailure.Consumed, initialFailure);
 
-                // Secret phrase works in Hard as well, even without any
-                // nearby NPC. Only one upgrade credit is spent per phrase.
+                // Hard also accepts secrets only inside the system pause.
+                // No physical NPC proximity is required.
+                foreach (char character in SisyCheatPhraseMatcher.Phrase)
+                    input.ReceiveCheatCharacter(character);
+                yield return null;
+                Assert.AreEqual(0, session.PendingCheatUpgrades);
+                Assert.AreEqual(1f, Time.timeScale);
+                Assert.AreEqual(SisyRoundState.Playing, session.State);
+
+                session.TogglePause();
+                Assert.AreEqual(SisyRoundState.Paused, session.State);
+                Assert.AreEqual(0f, Time.timeScale);
                 foreach (char character in SisyCheatPhraseMatcher.Phrase)
                     input.ReceiveCheatCharacter(character);
                 yield return null;
@@ -119,6 +129,10 @@ namespace Sisyphus2D.Tests
                     SisyAbilityType.JumpPower, out secretResult));
                 Assert.AreEqual(1, session.AbilityLevels.jumpPower);
                 Assert.AreEqual(0, session.PendingCheatUpgrades);
+                Assert.AreEqual(SisyRoundState.Paused, session.State);
+                Assert.AreEqual(0f, Time.timeScale);
+                session.TogglePause();
+                Assert.AreEqual(SisyRoundState.Playing, session.State);
                 Assert.AreEqual(1f, Time.timeScale);
 
                 SisyRestStation[] stations =
