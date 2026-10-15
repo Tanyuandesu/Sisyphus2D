@@ -7,7 +7,7 @@ namespace Sisyphus2D
         public static string Label(SisyGameplayEffect effect)
         {
             string value = effect.operation == SisyGameplayEffectOperation.SetAbilityLevel
-                ? "SET L" + (Mathf.Clamp(effect.value, 0, 2) + 1)
+                ? SisyLocalization.Format("upgrade_set", Mathf.Clamp(effect.value, 0, 2) + 1)
                 : "+" + System.Math.Max(1, effect.value);
             return AbilityLabel(effect.ability) + "  " + value;
         }
@@ -16,13 +16,13 @@ namespace Sisyphus2D
         {
             switch (ability)
             {
-                case SisyAbilityType.SlopeGrip: return "SLOPE GRIP";
-                case SisyAbilityType.JumpPower: return "JUMP POWER";
-                case SisyAbilityType.AirControl: return "AIR CONTROL";
-                case SisyAbilityType.AnchorCapacity: return "ANCHOR CAPACITY";
-                case SisyAbilityType.FastFall: return "FAST FALL";
-                case SisyAbilityType.SlowDescent: return "SLOW DESCENT";
-                case SisyAbilityType.BreakCooldown: return "C COOLDOWN";
+                case SisyAbilityType.SlopeGrip: return SisyLocalization.Text("ability_grip");
+                case SisyAbilityType.JumpPower: return SisyLocalization.Text("ability_jump");
+                case SisyAbilityType.AirControl: return SisyLocalization.Text("ability_air");
+                case SisyAbilityType.AnchorCapacity: return SisyLocalization.Text("ability_anchor");
+                case SisyAbilityType.FastFall: return SisyLocalization.Text("ability_fast");
+                case SisyAbilityType.SlowDescent: return SisyLocalization.Text("ability_slow");
+                case SisyAbilityType.BreakCooldown: return SisyLocalization.Text("ability_break");
                 default: return ability.ToString().ToUpperInvariant();
             }
         }
@@ -34,21 +34,21 @@ namespace Sisyphus2D
             switch (ability)
             {
                 case SisyAbilityType.SlopeGrip:
-                    return "Jump from steeper surfaces.";
+                    return SisyLocalization.Text("desc_grip");
                 case SisyAbilityType.JumpPower:
-                    return "Jump higher.";
+                    return SisyLocalization.Text("desc_jump");
                 case SisyAbilityType.AirControl:
-                    return "Steer more easily in the air.";
+                    return SisyLocalization.Text("desc_air");
                 case SisyAbilityType.AnchorCapacity:
-                    return "Keep more blocks pinned at once.";
+                    return SisyLocalization.Text("desc_anchor");
                 case SisyAbilityType.FastFall:
-                    return "Fall faster while holding S / Down.";
+                    return SisyLocalization.Text("desc_fast");
                 case SisyAbilityType.SlowDescent:
-                    return "Descend more slowly while holding Space / W / Up.";
+                    return SisyLocalization.Text("desc_slow");
                 case SisyAbilityType.BreakCooldown:
-                    return "Reduce the wait before C can delete another block.";
+                    return SisyLocalization.Text("desc_break");
                 default:
-                    return "Upgrade this ability.";
+                    return SisyLocalization.Text("desc_default");
             }
         }
 
@@ -56,13 +56,13 @@ namespace Sisyphus2D
         {
             switch (reason)
             {
-                case SisyNpcOfferFailure.Paused: return "Resume the game to interact.";
-                case SisyNpcOfferFailure.RequiresRest: return "Available during rest.";
-                case SisyNpcOfferFailure.Consumed: return "Upgrade already chosen.";
-                case SisyNpcOfferFailure.TooFar: return "Move closer to the NPC.";
-                case SisyNpcOfferFailure.InvalidOffer: return "This offer is unavailable.";
-                case SisyNpcOfferFailure.NoChange: return "This offer would not change your ability level.";
-                default: return "This NPC is unavailable.";
+                case SisyNpcOfferFailure.Paused: return SisyLocalization.Text("fail_paused");
+                case SisyNpcOfferFailure.RequiresRest: return SisyLocalization.Text("fail_requires_rest");
+                case SisyNpcOfferFailure.Consumed: return SisyLocalization.Text("fail_consumed");
+                case SisyNpcOfferFailure.TooFar: return SisyLocalization.Text("fail_far");
+                case SisyNpcOfferFailure.InvalidOffer: return SisyLocalization.Text("fail_invalid");
+                case SisyNpcOfferFailure.NoChange: return SisyLocalization.Text("fail_nochange");
+                default: return SisyLocalization.Text("fail_unavailable");
             }
         }
     }
