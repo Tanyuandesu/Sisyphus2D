@@ -20,12 +20,20 @@ namespace Sisyphus2D
                 return;
 
             EnsureStyles();
+            SisyLocalization.SyncGuiStyles(
+                titleStyle, headingStyle, descriptionStyle, buttonStyle);
 
             Color previousColor = GUI.color;
             GUI.color = new Color(0.025f, 0.065f, 0.10f, 0.80f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height),
                 Texture2D.whiteTexture);
             GUI.color = previousColor;
+
+            if (SisySettingsMenu.IsOpen)
+            {
+                SisySettingsMenu.Draw();
+                return;
+            }
 
             if (session.PendingCheatUpgrades > 0)
                 DrawUpgradeChoice();
@@ -36,47 +44,51 @@ namespace Sisyphus2D
         private void DrawPauseControls()
         {
             float width = Mathf.Min(Screen.width - 30f, 445f);
-            const float height = 346f;
+            const float height = 420f;
             Rect panel = new Rect(
                 (Screen.width - width) * 0.5f,
                 (Screen.height - height) * 0.5f, width, height);
 
             GUI.Box(panel, GUIContent.none);
             GUI.Label(new Rect(panel.x + 16f, panel.y + 16f,
-                width - 32f, 46f), "PAUSED", titleStyle);
+                width - 32f, 46f), SisyLocalization.Text("paused"), titleStyle);
             GUI.Label(new Rect(panel.x + 16f, panel.y + 65f,
                 width - 32f, 25f),
-                "SYSTEM MENU  /  GAME TIME STOPPED", headingStyle);
+                SisyLocalization.Text("pause_info"), headingStyle);
 
             if (GUI.Button(new Rect(panel.x + 28f, panel.y + 108f,
-                width - 56f, 42f), "RESUME  /  ESC OR SPACE", buttonStyle))
+                width - 56f, 42f), SisyLocalization.Text("resume"), buttonStyle))
                 session.TogglePause();
 
             if (GUI.Button(new Rect(panel.x + 28f, panel.y + 159f,
-                width - 56f, 37f), "RESTART", buttonStyle))
+                width - 56f, 37f), SisyLocalization.Text("restart"), buttonStyle))
                 session.Restart();
 
             if (GUI.Button(new Rect(panel.x + 28f, panel.y + 205f,
-                width - 56f, 37f), "MODE SELECT", buttonStyle))
+                width - 56f, 37f), SisyLocalization.Text("mode_select"), buttonStyle))
                 session.Restart();
+
+            if (GUI.Button(new Rect(panel.x + 28f, panel.y + 250f,
+                width - 56f, 37f), SisyLocalization.Text("settings"), buttonStyle))
+                SisySettingsMenu.Open();
 
             if (session.IsEnteringCheat)
             {
-                GUI.Label(new Rect(panel.x + 16f, panel.y + 254f,
+                GUI.Label(new Rect(panel.x + 16f, panel.y + 304f,
                     width - 32f, 27f),
-                    string.Format("SECRET INPUT  {0}/{1}",
+                    SisyLocalization.Format("secret_input",
                         session.input.CheatTypedLength,
                         SisyCheatPhraseMatcher.Phrase.Length), headingStyle);
-                GUI.Label(new Rect(panel.x + 16f, panel.y + 287f,
+                GUI.Label(new Rect(panel.x + 16f, panel.y + 338f,
                     width - 32f, 42f),
-                    "Space enters the phrase. Esc resumes the game.",
+                    SisyLocalization.Text("secret_typing"),
                     descriptionStyle);
             }
             else
             {
-                GUI.Label(new Rect(panel.x + 16f, panel.y + 260f,
+                GUI.Label(new Rect(panel.x + 16f, panel.y + 310f,
                     width - 32f, 55f),
-                    "Type the secret phrase here while paused.\nEsc or Space resumes gameplay.",
+                    SisyLocalization.Text("secret_idle"),
                     descriptionStyle);
             }
         }
@@ -93,10 +105,10 @@ namespace Sisyphus2D
             GUI.Box(panel, GUIContent.none);
             GUI.Label(new Rect(panel.x + 14f, panel.y + 10f,
                 width - 28f, 36f),
-                "SECRET ABILITY UPGRADE", headingStyle);
+                SisyLocalization.Text("secret_upgrade"), headingStyle);
             GUI.Label(new Rect(panel.x + 14f, panel.y + 48f,
                 width - 28f, 26f),
-                string.Format("Choose one +1 level  /  Remaining credits: {0}",
+                SisyLocalization.Format("secret_credits",
                     session.PendingCheatUpgrades), descriptionStyle);
 
             float y = panel.y + 79f;
@@ -128,11 +140,11 @@ namespace Sisyphus2D
             GUI.Label(new Rect(panel.x + 16f, y + 2f,
                 width - 32f, 21f),
                 string.IsNullOrEmpty(GUI.tooltip)
-                    ? "Max-level abilities cannot be upgraded."
+                    ? SisyLocalization.Text("max_level")
                     : GUI.tooltip, descriptionStyle);
 
             if (GUI.Button(new Rect(panel.x + 25f, y + 29f,
-                width - 50f, 29f), "DISCARD ONE UNUSED CREDIT", buttonStyle))
+                width - 50f, 29f), SisyLocalization.Text("discard"), buttonStyle))
                 session.DiscardCheatUpgrade();
         }
 
@@ -154,7 +166,8 @@ namespace Sisyphus2D
             descriptionStyle = new GUIStyle(titleStyle)
             {
                 fontSize = 13,
-                fontStyle = FontStyle.Normal
+                fontStyle = FontStyle.Normal,
+                wordWrap = true
             };
             buttonStyle = new GUIStyle(GUI.skin.button)
             {
