@@ -58,7 +58,12 @@ namespace Sisyphus2D
         public void SetDebugTier(int level)
         {
             foreach (SisyAbilityType ability in Enum.GetValues(typeof(SisyAbilityType)))
+            {
+                // Keep existing test-mode F1/F2/F3 presets scoped to the six
+                // original abilities; the new C cooldown ability is hard-only.
+                if (ability == SisyAbilityType.BreakCooldown) continue;
                 SetLevel(ability, level);
+            }
         }
 
         private void Rebuild()
