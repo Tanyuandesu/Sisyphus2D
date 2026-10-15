@@ -26,6 +26,7 @@ namespace Sisyphus2D
         private readonly SisyCheatPhraseMatcher cheatMatcher =
             new SisyCheatPhraseMatcher();
         private int cheatCompletionsQueued;
+        private int spaceTypedAsPhraseFrame = -1;
 
         // The system enables phrase capture only while the Pause menu is open.
         // Normal gameplay keys must not activate or suppress anything via Y.
@@ -64,6 +65,10 @@ namespace Sisyphus2D
         public void ReceiveCheatCharacter(char character)
         {
             if (!CheatInputEnabled || CheatModalOpen) return;
+            // A space pressed while typing belongs to the secret, even if
+            // it was the wrong next character and resets phrase matching.
+            if (character == ' ' && cheatMatcher.IsTyping)
+                spaceTypedAsPhraseFrame = Time.frameCount;
             if (cheatMatcher.Feed(character, Time.unscaledTime))
                 cheatCompletionsQueued++;
         }
@@ -79,6 +84,7 @@ namespace Sisyphus2D
         {
             cheatMatcher.Reset();
             cheatCompletionsQueued = 0;
+            spaceTypedAsPhraseFrame = -1;
         }
 
         // Esc pauses or resumes. Space resumes only in the system menu
@@ -86,10 +92,11 @@ namespace Sisyphus2D
         // This shared rule is used by both keyboard backends.
         public static bool ShouldTogglePause(
             bool paused, bool escapePressed, bool spacePressed,
-            bool typingPhrase)
+            bool typingPhrase, bool spaceUsedByPhrase = false)
         {
             return escapePressed ||
-                (paused && spacePressed && !typingPhrase);
+                (paused && spacePressed && !typingPhrase &&
+                    !spaceUsedByPhrase);
         }
 
         private void SuppressGameplayControls()
@@ -114,7 +121,8 @@ namespace Sisyphus2D
                 // No gameplay shortcuts (R, C, movement, debug) can leak in.
                 bool resume = kb != null && ShouldTogglePause(
                     true, kb.escapeKey.wasPressedThisFrame,
-                    kb.spaceKey.wasPressedThisFrame, CheatTyping);
+                    kb.spaceKey.wasPressedThisFrame, CheatTyping,
+                    spaceTypedAsPhraseFrame == Time.frameCount);
                 SuppressGameplayControls();
                 if (resume) PauseQueued = true;
                 return;
@@ -149,7 +157,8 @@ namespace Sisyphus2D
                 }
                 bool resume = ShouldTogglePause(
                     true, Input.GetKeyDown(KeyCode.Escape),
-                    Input.GetKeyDown(KeyCode.Space), CheatTyping);
+                    Input.GetKeyDown(KeyCode.Space), CheatTyping,
+                    spaceTypedAsPhraseFrame == Time.frameCount);
                 SuppressGameplayControls();
                 if (resume) PauseQueued = true;
                 return;
