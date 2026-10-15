@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Sisyphus2D
 {
     // Accepts a typed secret phrase, one printable character at a time.
-    // The initial Y arms input capture; incorrect characters or a long pause
-    // safely return the player to normal controls.
+    // Called only by the system pause menu. Y starts matching the phrase,
+    // but never pauses the game; mistakes and timeouts reset this text buffer.
     public sealed class SisyCheatPhraseMatcher
     {
         public const string Phrase = "you are the stone of sisyphus";
