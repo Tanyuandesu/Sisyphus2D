@@ -160,7 +160,11 @@ namespace Sisyphus2D
             State = SisyRoundState.Completed;
             Time.timeScale = 0f;
             if (input != null)
+            {
+                input.CheatInputEnabled = false;
+                input.ResetCheatEntry();
                 input.ClearActionEdges();
+            }
         }
 
         void Update()
@@ -275,6 +279,9 @@ namespace Sisyphus2D
 
         public void TogglePause()
         {
+            // Cheat entry and its upgrade choice own the current modal pause.
+            if (IsEnteringCheat || PendingCheatUpgrades > 0) return;
+
             if (State == SisyRoundState.Playing)
                 State = SisyRoundState.Paused;
             else if (State == SisyRoundState.Paused)
@@ -282,6 +289,11 @@ namespace Sisyphus2D
             else
                 return;
             Time.timeScale = State == SisyRoundState.Paused ? 0f : 1f;
+            if (input != null)
+            {
+                input.CheatInputEnabled = State == SisyRoundState.Playing;
+                if (!input.CheatInputEnabled) input.ResetCheatEntry();
+            }
         }
 
         public void Restart()
