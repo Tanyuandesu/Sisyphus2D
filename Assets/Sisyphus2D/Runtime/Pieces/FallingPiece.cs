@@ -165,6 +165,18 @@ namespace Sisyphus2D
             Body.position = position;
         }
 
+        // A pinned piece remains pinned while a Repulsor slowly displaces its
+        // physics pose. Static and Kinematic platforms both support positioning
+        // without turning them back into falling Dynamic bodies.
+        public void DisplacePinned(Vector2 delta)
+        {
+            if (!IsActive || !IsPinned || Body == null ||
+                delta.sqrMagnitude <= 0f)
+                return;
+
+            Body.position += delta;
+        }
+
         public void ApplyFallingVelocityDelta(Vector2 delta)
         {
             if (!IsActive || IsPinned || Body == null ||
