@@ -27,6 +27,11 @@ namespace Sisyphus2D
             CreateStyles();
             SisyLocalization.SyncGuiStyles(labelStyle, titleStyle,
                 bigStyle, smallStyle, centerStyle);
+            bool squareText = SisyLocalization.Language ==
+                SisyLanguage.TraditionalChinese;
+            labelStyle.fontStyle = squareText ? FontStyle.Bold : FontStyle.Normal;
+            smallStyle.fontStyle = squareText ? FontStyle.Bold : FontStyle.Normal;
+            centerStyle.fontStyle = squareText ? FontStyle.Bold : FontStyle.Normal;
 
             if (session.State == SisyRoundState.ChoosingMode)
             {
