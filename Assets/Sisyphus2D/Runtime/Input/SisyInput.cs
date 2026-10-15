@@ -26,7 +26,6 @@ namespace Sisyphus2D
         private readonly SisyCheatPhraseMatcher cheatMatcher =
             new SisyCheatPhraseMatcher();
         private int cheatCompletionsQueued;
-        private int pauseCharacterCapturedFrame = -1;
 
         // The system enables phrase capture only while the Pause menu is open.
         // Normal gameplay keys must not activate or suppress anything via Y.
@@ -65,10 +64,6 @@ namespace Sisyphus2D
         public void ReceiveCheatCharacter(char character)
         {
             if (!CheatInputEnabled || CheatModalOpen) return;
-            // In the phrase "...sisyphus", P is text and must not resume.
-            if (cheatMatcher.IsTyping &&
-                char.ToLowerInvariant(character) == 'p')
-                pauseCharacterCapturedFrame = Time.frameCount;
             if (cheatMatcher.Feed(character, Time.unscaledTime))
                 cheatCompletionsQueued++;
         }
@@ -84,7 +79,17 @@ namespace Sisyphus2D
         {
             cheatMatcher.Reset();
             cheatCompletionsQueued = 0;
-            pauseCharacterCapturedFrame = -1;
+        }
+
+        // Esc pauses or resumes. Space resumes only in the system menu
+        // when not typing the secret phrase; its internal spaces stay text.
+        // This shared rule is used by both keyboard backends.
+        public static bool ShouldTogglePause(
+            bool paused, bool escapePressed, bool spacePressed,
+            bool typingPhrase)
+        {
+            return escapePressed ||
+                (paused && spacePressed && !typingPhrase);
         }
 
         private void SuppressGameplayControls()
@@ -107,14 +112,9 @@ namespace Sisyphus2D
             {
                 // Only pause/resume and text input exist on the system menu.
                 // No gameplay shortcuts (R, C, movement, debug) can leak in.
-                bool cancel = CheatTyping && kb != null &&
-                    kb.escapeKey.wasPressedThisFrame;
-                if (cancel) ResetCheatEntry();
-                bool resume = kb != null &&
-                    kb.pKey.wasPressedThisFrame &&
-                    !CheatTyping && !CheatModalOpen &&
-                    cheatCompletionsQueued == 0 &&
-                    pauseCharacterCapturedFrame != Time.frameCount;
+                bool resume = kb != null && ShouldTogglePause(
+                    true, kb.escapeKey.wasPressedThisFrame,
+                    kb.spaceKey.wasPressedThisFrame, CheatTyping);
                 SuppressGameplayControls();
                 if (resume) PauseQueued = true;
                 return;
@@ -128,7 +128,8 @@ namespace Sisyphus2D
             TestPiecePassthroughHeld = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
             JumpQueued |= kb.spaceKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame;
             BreakQueued |= kb.cKey.wasPressedThisFrame;
-            PauseQueued |= kb.pKey.wasPressedThisFrame;
+            PauseQueued |= ShouldTogglePause(
+                false, kb.escapeKey.wasPressedThisFrame, false, false);
             ResetQueued |= kb.rKey.wasPressedThisFrame;
             RainQueued |= kb.bKey.wasPressedThisFrame;
             BurstQueued |= kb.nKey.wasPressedThisFrame;
@@ -146,13 +147,9 @@ namespace Sisyphus2D
                     for (int i = 0; i < typed.Length; i++)
                         ReceiveCheatCharacter(typed[i]);
                 }
-                bool cancel = CheatTyping &&
-                    Input.GetKeyDown(KeyCode.Escape);
-                if (cancel) ResetCheatEntry();
-                bool resume = Input.GetKeyDown(KeyCode.P) &&
-                    !CheatTyping && !CheatModalOpen &&
-                    cheatCompletionsQueued == 0 &&
-                    pauseCharacterCapturedFrame != Time.frameCount;
+                bool resume = ShouldTogglePause(
+                    true, Input.GetKeyDown(KeyCode.Escape),
+                    Input.GetKeyDown(KeyCode.Space), CheatTyping);
                 SuppressGameplayControls();
                 if (resume) PauseQueued = true;
                 return;
@@ -165,7 +162,8 @@ namespace Sisyphus2D
             TestPiecePassthroughHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             JumpQueued |= Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow);
             BreakQueued |= Input.GetKeyDown(KeyCode.C);
-            PauseQueued |= Input.GetKeyDown(KeyCode.P);
+            PauseQueued |= ShouldTogglePause(
+                false, Input.GetKeyDown(KeyCode.Escape), false, false);
             ResetQueued |= Input.GetKeyDown(KeyCode.R);
             RainQueued |= Input.GetKeyDown(KeyCode.B);
             BurstQueued |= Input.GetKeyDown(KeyCode.N);
