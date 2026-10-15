@@ -226,6 +226,18 @@ namespace Sisyphus2D
                     if (offer == null) continue;
 
                     string label = SisyOfferPresentation.Label(offer);
+                    if (session.IsChallenge &&
+                        offer.ability == SisyAbilityType.BreakCooldown)
+                    {
+                        int currentTier = session.AbilityLevels.breakCooldown;
+                        int nextTier = Mathf.Min(2, currentTier + 1);
+                        label = nextTier == currentTier
+                            ? "C COOLDOWN  /  MAX LEVEL"
+                            : string.Format("C COOLDOWN  /  L{0}  -{1:0}%",
+                                nextTier + 1,
+                                (1f - session.config.breakCooldownMultipliers.Get(
+                                    nextTier)) * 100f);
+                    }
 
                     if (GUI.Button(
                         new Rect(npcRect.x + 24f, buttonY, panelW - 48f, 28f),
