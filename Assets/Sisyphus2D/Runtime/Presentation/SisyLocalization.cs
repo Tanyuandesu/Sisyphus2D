@@ -335,18 +335,42 @@ namespace Sisyphus2D
                          ActiveFont != null; }
         }
 
+        private static Font defaultGuiFont;
+
+        // Never set GUI.skin fonts to null: Unity 6 can then issue
+        // "Can't Generate Mesh, No Font Asset has been assigned" and hide
+        // ordinary English labels as well. Use the bundled legacy runtime
+        // Latin face whenever no verified CJK font is available.
+        private static Font SafeFallbackFont
+        {
+            get
+            {
+                if (defaultGuiFont == null)
+                {
+                    defaultGuiFont = Resources.GetBuiltinResource<Font>(
+                        "LegacyRuntime.ttf");
+                }
+                return defaultGuiFont;
+            }
+        }
+
         public static void SyncGuiStyles(params GUIStyle[] styles)
         {
-            Font safeFont = ActiveFont;
-            // Explicitly clear font references on a failed CJK lookup. IMGUI
-            // will use its working built-in font rather than a bad font face.
-            GUI.skin.font = safeFont;
-            GUI.skin.label.font = safeFont;
-            GUI.skin.button.font = safeFont;
-            GUI.skin.box.font = safeFont;
+            Font safeFont = ActiveFont ?? SafeFallbackFont;
+            // A valid non-null font is assigned to the entire IMGUI skin and
+            // to cached component GUIStyles together. Previously assigning
+            // null destroyed the Latin fallback for both labels and buttons.
+            if (safeFont != null)
+            {
+                GUI.skin.font = safeFont;
+                GUI.skin.label.font = safeFont;
+                GUI.skin.button.font = safeFont;
+                GUI.skin.box.font = safeFont;
+            }
+
             if (styles == null) return;
             foreach (GUIStyle style in styles)
-                if (style != null)
+                if (style != null && safeFont != null)
                     style.font = safeFont;
         }
     }
