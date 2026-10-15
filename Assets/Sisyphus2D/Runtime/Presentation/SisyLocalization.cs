@@ -198,16 +198,17 @@ namespace Sisyphus2D
                     cachedPickerFont = Resources.Load<Font>("Fonts/SisyCJK");
                     if (cachedPickerFont == null)
                         cachedPickerFont = FindInstalledCjkFont(
-                            SisyLanguage.TraditionalChinese);
+                            SisyLanguage.TraditionalChinese, false);
                     if (cachedPickerFont == null)
                         cachedPickerFont = FindInstalledCjkFont(
-                            SisyLanguage.Japanese);
+                            SisyLanguage.Japanese, false);
                 }
                 return cachedPickerFont;
             }
         }
 
-        private static Font FindInstalledCjkFont(SisyLanguage forLanguage)
+        private static Font FindInstalledCjkFont(
+            SisyLanguage forLanguage, bool preferPixel = true)
         {
             string[] preferences = forLanguage == SisyLanguage.Japanese
                 ? new[]
@@ -226,6 +227,28 @@ namespace Sisyphus2D
                 };
 
             string[] installed = Font.GetOSInstalledFontNames();
+            if (installed == null || installed.Length == 0)
+                return null;
+
+            // Optional traditional-Chinese pixel/square families are preferred
+            // for actual game text when installed; the mixed-language picker
+            // uses broadly compatible CJK sans fonts instead.
+            if (preferPixel && forLanguage == SisyLanguage.TraditionalChinese)
+            {
+                string[] squareFamilies =
+                {
+                    "俐方體11號", "Cubic 11",
+                    "Fusion Pixel 12px Traditional Chinese",
+                    "Fusion Pixel 10px Traditional Chinese",
+                    "Noto Sans Mono CJK TC"
+                };
+                foreach (string desired in squareFamilies)
+                    foreach (string family in installed)
+                        if (string.Equals(desired, family,
+                            StringComparison.OrdinalIgnoreCase))
+                            return Font.CreateDynamicFontFromOSFont(family, 22);
+            }
+
             foreach (string desired in preferences)
             {
                 foreach (string family in installed)
