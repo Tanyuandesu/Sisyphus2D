@@ -36,6 +36,7 @@ namespace Sisyphus2D
         // Applied after normal movement so the magnetic pull cannot be
         // overwritten by the player's next horizontal-control calculation.
         private Vector2 pendingMagneticVelocity;
+        private float magneticHorizontalVelocity;
 
         public BoxCollider2D Hitbox { get { return hitbox; } }
 
@@ -116,6 +117,10 @@ namespace Sisyphus2D
             jumpBufferRemaining = Mathf.Max(0f, jumpBufferRemaining - dt);
 
             Vector2 v = body.linearVelocity;
+            // Horizontal control remains responsive, while persistent field
+            // drift is independently integrated instead of being reset by
+            // v.x = RunSpeed on the next physics tick.
+            v.x -= magneticHorizontalVelocity;
 
             if (ExternalHorizontalControlLockRemaining <= 0f)
             {
@@ -221,7 +226,12 @@ namespace Sisyphus2D
             float maxFall = config.normalTerminalSpeed * terminalMultiplier;
             v.y = Mathf.Max(v.y, -maxFall);
 
-            v += pendingMagneticVelocity;
+            magneticHorizontalVelocity = Mathf.Clamp(
+                Mathf.MoveTowards(magneticHorizontalVelocity,
+                    0f, dt * 4f) + pendingMagneticVelocity.x,
+                -9f, 9f);
+            v.x += magneticHorizontalVelocity;
+            v.y += pendingMagneticVelocity.y;
             pendingMagneticVelocity = Vector2.zero;
             body.linearVelocity = v;
         }
@@ -241,6 +251,10 @@ namespace Sisyphus2D
         {
             if (body == null || !body.simulated || !isActiveAndEnabled)
                 return;
+            // A pulse overrides lingering magnetic drift so the kick
+            // is immediately visible instead of being counteracted.
+            magneticHorizontalVelocity = 0f;
+            pendingMagneticVelocity = Vector2.zero;
             ApplyExternalVelocity(delta);
             ExternalHorizontalControlLockRemaining = Mathf.Max(
                 ExternalHorizontalControlLockRemaining, 0.32f);
