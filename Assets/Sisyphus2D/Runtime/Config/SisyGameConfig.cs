@@ -186,6 +186,9 @@ namespace Sisyphus2D
         [Tooltip("Acceleration applied toward a pinned Magnet Anchor to nearby falling pieces.")]
         [Min(0.1f)] public float magnetSpecialAcceleration = 22f;
 
+        [Tooltip("Player attraction as a fraction of the magnet acceleration (same in all modes).")]
+        [Range(0f, 2f)] public float magnetSpecialPlayerForceMultiplier = 0.75f;
+
         [Tooltip("World-space pulse radius of a pinned Repulsor Anchor.")]
         [Min(0.1f)] public float repulsorSpecialRadius = 8.5f;
 
@@ -194,6 +197,9 @@ namespace Sisyphus2D
 
         [Tooltip("Velocity impulse applied away from a Repulsor Anchor to nearby falling pieces.")]
         [Min(0.1f)] public float repulsorSpecialImpulse = 12.5f;
+
+        [Tooltip("Player knockback as a fraction of the block impulse (same in all modes).")]
+        [Range(0f, 2f)] public float repulsorSpecialPlayerImpulseMultiplier = 0.8f;
 
         [Tooltip("Minimum player height at which autonomous Jester Bombs may enter the Special pool.")]
         [Min(1f)] public float jesterSpecialMinHeightMeters = 400f;
