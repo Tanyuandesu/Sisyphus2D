@@ -720,7 +720,7 @@ namespace Sisyphus2D.Tests
             var feature = anchorObject.AddComponent<SisyRepulsorAnchorFeature>();
             feature.minRadius = 6f;
             feature.maxRadius = 6f;
-            feature.impulse = 12.5f;
+            feature.impulse = 8.75f;
             feature.pulseIntervalSeconds = 1.2f;
             var repulsor = anchorObject.AddComponent<FallingPiece>();
             repulsor.Rent(owner, repulsor, 1701, Vector2.zero, Vector2.one,
@@ -833,7 +833,7 @@ namespace Sisyphus2D.Tests
                     var feature = go.AddComponent<SisyRepulsorAnchorFeature>();
                     feature.minRadius = 6f;
                     feature.maxRadius = 6f;
-                    feature.pinnedPushSpeed = 1.8f;
+                    feature.pinnedPushSpeed = 1.26f;
                     feature.pulseIntervalSeconds = 1.2f;
                 }
 
@@ -867,7 +867,7 @@ namespace Sisyphus2D.Tests
 
             source.Pin();
             var feature = source.GetComponent<SisyRepulsorAnchorFeature>();
-            Assert.AreEqual(1.8f, feature.pinnedPushSpeed, 0.0001f);
+            Assert.AreEqual(1.26f, feature.pinnedPushSpeed, 0.0001f);
 
             source.Tick(0.1f, -100f, 100f);
             float firstRightX = rightBody.position.x;
