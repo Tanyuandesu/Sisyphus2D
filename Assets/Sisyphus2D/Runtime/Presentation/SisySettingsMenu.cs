@@ -59,6 +59,7 @@ namespace Sisyphus2D
             if (SisyLocalization.Language == SisyLanguage.TraditionalChinese)
             {
                 title.fontStyle = FontStyle.Bold;
+                description.fontStyle = FontStyle.Bold;
                 button.fontStyle = FontStyle.Bold;
             }
 
