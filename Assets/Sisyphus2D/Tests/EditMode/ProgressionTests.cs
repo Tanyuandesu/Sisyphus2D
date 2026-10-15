@@ -67,6 +67,92 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void OfficialTitleShowsFirstAndModesOnlyAfterClickingStart()
+        {
+            GameObject host = new GameObject("Formal title flow test");
+            try
+            {
+                SisyHUD hud = host.AddComponent<SisyHUD>();
+                Assert.IsTrue(hud.IsShowingTitle,
+                    "Startup enters the cover instead of mode selection.");
+
+                hud.OpenModeSelection();
+                Assert.IsFalse(hud.IsShowingTitle,
+                    "Start opens the existing mode selector.");
+
+                hud.ReturnToTitle();
+                Assert.IsTrue(hud.IsShowingTitle,
+                    "Back restores the cover without restarting gameplay.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void OfficialTitleButtonsStayOnRightAndDoNotObscureLeftSideArtwork()
+        {
+            Rect start = SisyTitleScreen.ButtonRect(1448, 1086, 0);
+            Rect settings = SisyTitleScreen.ButtonRect(1448, 1086, 1);
+            Rect logo = SisyTitleScreen.TitleRect(1448, 1086);
+
+            Assert.Greater(start.xMin, 1448f * 0.65f,
+                "The main menu must not obscure the left-side hero and cat.");
+            Assert.Greater(settings.xMin, 1448f * 0.65f);
+            Assert.Greater(settings.yMin, start.yMax);
+            Assert.LessOrEqual(settings.xMax, 1448f);
+            Assert.LessOrEqual(settings.yMax, 1086f);
+            Assert.Greater(logo.xMin, 1448f * 0.38f);
+            Assert.Less(logo.yMax, start.yMin);
+            Assert.AreEqual(start.width, settings.width, 0.001f);
+        }
+
+        [Test]
+        public void OfficialTitleLayoutAdaptsToWideAndCompactScreens()
+        {
+            foreach (Vector2Int resolution in new[]
+            {
+                new Vector2Int(1280, 720),
+                new Vector2Int(1920, 1080),
+                new Vector2Int(960, 720)
+            })
+            {
+                Rect start = SisyTitleScreen.ButtonRect(
+                    resolution.x, resolution.y, 0);
+                Rect settings = SisyTitleScreen.ButtonRect(
+                    resolution.x, resolution.y, 1);
+                Assert.Greater(start.xMin, resolution.x * 0.60f);
+                Assert.LessOrEqual(settings.xMax, resolution.x);
+                Assert.LessOrEqual(settings.yMax, resolution.y);
+                Assert.GreaterOrEqual(start.yMin, 0f);
+                Assert.Greater(settings.yMin, start.yMax);
+            }
+        }
+
+        [Test]
+        public void OfficialTitleLabelsSwitchWithLanguage()
+        {
+            SisyLanguage[] languages =
+            {
+                SisyLanguage.English,
+                SisyLanguage.Japanese,
+                SisyLanguage.TraditionalChinese
+            };
+            for (int i = 0; i < languages.Length; i++)
+            {
+                SisyLocalization.SetLanguage(languages[i], false);
+                string name = SisyLocalization.Text("title_name");
+                string startLabel = SisyLocalization.Text("title_start");
+                Assert.IsNotEmpty(name);
+                Assert.IsNotEmpty(startLabel);
+                Assert.AreNotEqual("title_start", startLabel);
+                Assert.AreNotEqual("title_name", name);
+                Assert.IsNotEmpty(SisyLocalization.Text("settings"));
+            }
+        }
+
+        [Test]
         public void UnityLegacyRuntimeFontIsAvailableForImGuiFallback()
         {
             // In Unity 6, Arial.ttf is no longer a supported built-in name.

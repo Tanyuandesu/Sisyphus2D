@@ -14,6 +14,8 @@ namespace Sisyphus2D
         private static readonly Dictionary<string, string[]> strings =
             new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
+            { "title_name", new[] { "THE STONE OF SISYPHUS", "シーシュポスの石", "西西弗斯的石頭" } },
+            { "title_start", new[] { "START", "スタート", "開始" } },
             { "menu_choose", new[] { "CHOOSE YOUR CLIMB", "挑戦するモードを選択", "選擇攀登模式" } },
             { "menu_test", new[] { "TEST MODE  /  ENDLESS", "テストモード ／ エンドレス", "測試模式／無盡" } },
             { "menu_test_desc", new[] { "Original world, NPC upgrades and debug tools.", "従来の世界、NPC強化、デバッグ機能あり", "原版世界、NPC強化與測試功能" } },
