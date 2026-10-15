@@ -20,7 +20,21 @@ namespace Sisyphus2D
         public bool IsChallenge { get { return Mode == SisyGameMode.Challenge; } }
         public bool IsCompleted { get { return State == SisyRoundState.Completed; } }
         public float GoalMeters { get { return IsChallenge && config != null ? config.challengeGoalMeters : 0f; } }
-        public bool IsPlaying { get { return State == SisyRoundState.Playing; } }
+        public bool IsPlaying
+        {
+            get
+            {
+                return State == SisyRoundState.Playing &&
+                    PendingCheatUpgrades == 0 &&
+                    (input == null || !input.CheatTyping);
+            }
+        }
+        public int PendingCheatUpgrades { get; private set; }
+        public bool IsEnteringCheat
+        {
+            get { return input != null && input.CheatTyping &&
+                State == SisyRoundState.Playing; }
+        }
         public bool IsHard { get; private set; }
         public bool IsResting { get; private set; }
         public bool FirstRestReached { get; private set; }
@@ -84,7 +98,50 @@ namespace Sisyphus2D
             State = SisyRoundState.Playing;
             Time.timeScale = 1f;
             if (input != null)
+            {
+                input.CheatInputEnabled = true;
+                input.CheatModalOpen = false;
+                input.ResetCheatEntry();
                 input.ClearActionEdges();
+            }
+        }
+
+        // Cheat rewards use exactly the normal progression pipeline.
+        // Each completed phrase earns one choice, and a failed/max-level
+        // selection never consumes it.
+        public bool TrySpendCheatUpgrade(
+            SisyAbilityType ability, out SisyGameplayEffectResult result)
+        {
+            result = new SisyGameplayEffectResult();
+            if (State != SisyRoundState.Playing ||
+                PendingCheatUpgrades <= 0 ||
+                input != null && input.CheatTyping ||
+                !Enum.IsDefined(typeof(SisyAbilityType), ability) ||
+                !IsChallenge && ability == SisyAbilityType.BreakCooldown)
+                return false;
+
+            result = ApplyGameplayEffect(new SisyGameplayEffect
+            {
+                id = "sisyphus_secret_cheat",
+                ability = ability,
+                operation = SisyGameplayEffectOperation.UpgradeAbility,
+                value = 1
+            });
+            if (!result.Changed) return false;
+
+            PendingCheatUpgrades--;
+            UpdateCheatPause();
+            return true;
+        }
+
+        private void UpdateCheatPause()
+        {
+            if (input != null)
+                input.CheatModalOpen = PendingCheatUpgrades > 0;
+
+            if (State == SisyRoundState.Playing)
+                Time.timeScale = PendingCheatUpgrades > 0 ||
+                    input != null && input.CheatTyping ? 0f : 1f;
         }
 
         private void CompleteChallenge()
@@ -101,6 +158,21 @@ namespace Sisyphus2D
         void Update()
         {
             if (input == null || config == null) return;
+
+            if (State == SisyRoundState.Playing)
+            {
+                int earned = input.TakeCheatCompletions();
+                if (earned > 0)
+                    PendingCheatUpgrades = (int)Math.Min(int.MaxValue,
+                        (long)PendingCheatUpgrades + earned);
+
+                UpdateCheatPause();
+                if (PendingCheatUpgrades > 0 || input.CheatTyping)
+                {
+                    input.ClearActionEdges();
+                    return;
+                }
+            }
 
             if (input.TakeReset() && State != SisyRoundState.ChoosingMode)
             {
