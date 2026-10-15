@@ -476,6 +476,19 @@ namespace Sisyphus2D
             return choice;
         }
 
+        // Shared cooldown formula: Normal 0.5s; Functional/Special 3s,
+        // then the hard-only ability multiplies the result by 1/0.7/0.3.
+        public static float CalculateBreakCooldownSeconds(
+            SisyGameConfig config, SisyPieceRole role, float multiplier)
+        {
+            if (config == null) return 0f;
+            float baseSeconds = role == SisyPieceRole.Normal
+                ? config.challengeNormalBreakCooldownSeconds
+                : config.challengeEffectBreakCooldownSeconds;
+            return Mathf.Max(0f, baseSeconds) *
+                Mathf.Clamp(multiplier, 0f, 1f);
+        }
+
         public bool BreakNearest(SisyPlayer playerTarget)
         {
             if (!BreakReady)
@@ -492,15 +505,12 @@ namespace Sisyphus2D
             if (session != null && session.IsChallenge &&
                 session.config != null)
             {
-                float baseSeconds = removedRole == SisyPieceRole.Normal
-                    ? session.config.challengeNormalBreakCooldownSeconds
-                    : session.config.challengeEffectBreakCooldownSeconds;
                 float multiplier = session.PlayerStats != null
                     ? session.PlayerStats.BreakCooldownMultiplier
                     : 1f;
                 nextBreakAllowedAt = Time.time +
-                    Mathf.Max(0f, baseSeconds) *
-                    Mathf.Clamp(multiplier, 0f, 1f);
+                    CalculateBreakCooldownSeconds(
+                        session.config, removedRole, multiplier);
             }
 
             return true;
