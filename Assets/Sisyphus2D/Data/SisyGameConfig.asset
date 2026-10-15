@@ -101,6 +101,7 @@ MonoBehaviour:
   magnetSpecialMinRadius: 3
   magnetSpecialRadius: 8
   magnetSpecialAcceleration: 22
+  magnetSpecialPulseIntervalSeconds: 1.3
   magnetSpecialPlayerForceMultiplier: 0.75
   repulsorSpecialMinRadius: 3
   repulsorSpecialRadius: 8
