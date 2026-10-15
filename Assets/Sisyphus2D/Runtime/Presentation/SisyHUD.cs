@@ -14,6 +14,13 @@ namespace Sisyphus2D
         private string npcMessage;
         private float npcMessageUntil;
 
+        // The application opens on its formal cover. Mode selection is a
+        // separate second step, not the initial application screen.
+        private bool showingTitle = true;
+        public bool IsShowingTitle { get { return showingTitle; } }
+        public void OpenModeSelection() { showingTitle = false; }
+        public void ReturnToTitle() { showingTitle = true; }
+
         private GUIStyle labelStyle;
         private GUIStyle titleStyle;
         private GUIStyle bigStyle;
@@ -46,9 +53,29 @@ namespace Sisyphus2D
             if (session.State == SisyRoundState.ChoosingMode)
             {
                 if (SisySettingsMenu.IsOpen)
+                {
+                    SisyTitleScreen.DrawBackground();
                     SisySettingsMenu.Draw();
+                }
+                else if (showingTitle)
+                {
+                    SisyTitleScreen.DrawTitle(
+                        OpenModeSelection, SisySettingsMenu.Open);
+                }
                 else
+                {
                     DrawModeSelection();
+                    // Esc returns to the formal cover without starting
+                    // any game mode. Back also has a visible button.
+                    Event keyEvent = Event.current;
+                    if (keyEvent != null &&
+                        keyEvent.type == EventType.KeyDown &&
+                        keyEvent.keyCode == KeyCode.Escape)
+                    {
+                        ReturnToTitle();
+                        keyEvent.Use();
+                    }
+                }
                 return;
             }
 
@@ -501,7 +528,12 @@ namespace Sisyphus2D
 
         private void DrawModeSelection()
         {
-            GUI.Box(new Rect(0f, 0f, Screen.width, Screen.height), GUIContent.none);
+            SisyTitleScreen.DrawBackground();
+            Color oldBackground = GUI.color;
+            GUI.color = new Color(0.012f, 0.033f, 0.071f, 0.48f);
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height),
+                Texture2D.whiteTexture);
+            GUI.color = oldBackground;
 
             float width = Mathf.Min(Screen.width - 28f, 540f);
             float height = 394f;
@@ -533,8 +565,8 @@ namespace Sisyphus2D
                 centerStyle);
 
             if (GUI.Button(new Rect(panel.x + 30f, panel.y + 334f,
-                width - 60f, 42f), SisyLocalization.Text("settings")))
-                SisySettingsMenu.Open();
+                width - 60f, 42f), SisyLocalization.Text("back")))
+                ReturnToTitle();
         }
 
         private void DrawChallengeVictory()
