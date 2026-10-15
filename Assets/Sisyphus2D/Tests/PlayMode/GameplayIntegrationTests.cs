@@ -70,6 +70,62 @@ namespace Sisyphus2D.Tests
             return npc;
         }
 
+        [UnityTest] public IEnumerator SecretPhraseGrantsRepeatableChoicesInTestMode()
+        {
+            Assert.IsTrue(session.IsPlaying);
+            Assert.AreEqual(0, session.PendingCheatUpgrades);
+
+            // The first Y arms capture, including normal gameplay letter keys.
+            input.ReceiveCheatCharacter('y');
+            Assert.IsTrue(input.CheatTyping);
+            Assert.IsFalse(session.IsPlaying);
+            foreach (char key in SisyCheatPhraseMatcher.Phrase.Substring(1))
+                input.ReceiveCheatCharacter(key);
+
+            yield return null;
+
+            Assert.IsFalse(input.CheatTyping);
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.IsTrue(input.CheatModalOpen);
+
+            SisyGameplayEffectResult result;
+            Assert.IsFalse(session.TrySpendCheatUpgrade(
+                SisyAbilityType.BreakCooldown, out result),
+                "Hard-only C cooldown is not a Test-mode cheat option.");
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
+
+            Assert.IsTrue(session.TrySpendCheatUpgrade(
+                SisyAbilityType.JumpPower, out result));
+            Assert.AreEqual(1, session.AbilityLevels.jumpPower);
+            Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsTrue(session.IsPlaying);
+
+            foreach (char key in SisyCheatPhraseMatcher.Phrase)
+                input.ReceiveCheatCharacter(key);
+            yield return null;
+
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
+            Assert.IsTrue(session.TrySpendCheatUpgrade(
+                SisyAbilityType.JumpPower, out result));
+            Assert.AreEqual(2, session.AbilityLevels.jumpPower);
+            Assert.AreEqual(0, session.PendingCheatUpgrades);
+
+            // A max-tier choice cannot consume a credit. Discard always
+            // lets the player return to play after all abilities are maxed.
+            foreach (char key in SisyCheatPhraseMatcher.Phrase)
+                input.ReceiveCheatCharacter(key);
+            yield return null;
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
+            Assert.IsFalse(session.TrySpendCheatUpgrade(
+                SisyAbilityType.JumpPower, out result));
+            Assert.AreEqual(1, session.PendingCheatUpgrades);
+            session.DiscardCheatUpgrade();
+            Assert.AreEqual(0, session.PendingCheatUpgrades);
+            Assert.IsTrue(session.IsPlaying);
+        }
+
         [UnityTest] public IEnumerator OneShotRejectsCapAndCannotBeConsumedReentrantly()
         {
             var npc = Npc(0);
