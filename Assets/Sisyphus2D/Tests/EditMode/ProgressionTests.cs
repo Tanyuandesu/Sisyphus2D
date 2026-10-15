@@ -67,6 +67,30 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void OfficialTitleShowsFirstAndModesOnlyAfterClickingStart()
+        {
+            GameObject host = new GameObject("Formal title flow test");
+            try
+            {
+                SisyHUD hud = host.AddComponent<SisyHUD>();
+                Assert.IsTrue(hud.IsShowingTitle,
+                    "Startup enters the cover instead of mode selection.");
+
+                hud.OpenModeSelection();
+                Assert.IsFalse(hud.IsShowingTitle,
+                    "Start opens the existing mode selector.");
+
+                hud.ReturnToTitle();
+                Assert.IsTrue(hud.IsShowingTitle,
+                    "Back restores the cover without restarting gameplay.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
         public void OfficialTitleButtonsStayOnRightAndDoNotObscureLeftSideArtwork()
         {
             Rect start = SisyTitleScreen.ButtonRect(1448, 1086, 0);
