@@ -57,6 +57,7 @@ namespace Sisyphus2D
         private float nextSpawn = 0.4f;
         private int nextId;
         private float nextBreakAllowedAt;
+        private float lastBreakCooldownSeconds;
 
         // Only the finite hard challenge has a C cooldown. Scaled game time
         // automatically freezes cooldown while the game is paused.
@@ -70,6 +71,19 @@ namespace Sisyphus2D
             }
         }
         public bool BreakReady { get { return BreakCooldownRemaining <= 0f; } }
+
+        // 0 = just deleted, 1 = ready again. Uses the very same scaled clock
+        // and duration that enforce the C key's hard-mode cooldown.
+        public float BreakCooldownProgress
+        {
+            get
+            {
+                if (BreakCooldownRemaining <= 0f || lastBreakCooldownSeconds <= 0f)
+                    return 1f;
+                return Mathf.Clamp01(1f -
+                    BreakCooldownRemaining / lastBreakCooldownSeconds);
+            }
+        }
 
         private SisyGameSession observedSession;
         private SisyRestStation[] restStations;
@@ -508,9 +522,9 @@ namespace Sisyphus2D
                 float multiplier = session.PlayerStats != null
                     ? session.PlayerStats.BreakCooldownMultiplier
                     : 1f;
-                nextBreakAllowedAt = Time.time +
-                    CalculateBreakCooldownSeconds(
-                        session.config, removedRole, multiplier);
+                lastBreakCooldownSeconds = CalculateBreakCooldownSeconds(
+                    session.config, removedRole, multiplier);
+                nextBreakAllowedAt = Time.time + lastBreakCooldownSeconds;
             }
 
             return true;
