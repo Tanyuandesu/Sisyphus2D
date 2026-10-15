@@ -679,6 +679,89 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator RepulsorGraduallyPushesPinnedPiecesWithoutUnpinning()
+        {
+            var owner = new TestOwner();
+
+            FallingPiece MakePiece(string name, Vector2 location, bool repulsor)
+            {
+                var go = NewObject(name);
+                go.transform.position = location;
+                go.AddComponent<BoxCollider2D>();
+                go.AddComponent<SpriteRenderer>();
+                if (repulsor)
+                {
+                    var feature = go.AddComponent<SisyRepulsorAnchorFeature>();
+                    feature.radius = 8.5f;
+                    feature.pinnedPushSpeed = 1.8f;
+                    feature.pulseIntervalSeconds = 0.9f;
+                }
+
+                var piece = go.AddComponent<FallingPiece>();
+                piece.Rent(owner, piece, Random.Range(1, 100000),
+                    location, Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+                return piece;
+            }
+
+            // First prove unpinned Repulsors have no push field.
+            FallingPiece source = MakePiece(
+                "Pinned drift Repulsor", Vector2.zero, true);
+            FallingPiece right = MakePiece(
+                "Pinned block right", new Vector2(3f, 0f), false);
+            FallingPiece left = MakePiece(
+                "Pinned block left", new Vector2(-3f, 0f), false);
+            FallingPiece far = MakePiece(
+                "Pinned block outside field", new Vector2(12f, 0f), false);
+            right.Pin();
+            left.Pin();
+            far.Pin();
+
+            Rigidbody2D rightBody = right.GetComponent<Rigidbody2D>();
+            Rigidbody2D leftBody = left.GetComponent<Rigidbody2D>();
+            Rigidbody2D farBody = far.GetComponent<Rigidbody2D>();
+
+            Physics2D.SyncTransforms();
+            source.Tick(0.1f, -100f, 100f);
+            Assert.AreEqual(3f, rightBody.position.x, 0.0001f,
+                "No repulsion until the source itself is pinned.");
+
+            source.Pin();
+            var feature = source.GetComponent<SisyRepulsorAnchorFeature>();
+            Assert.AreEqual(1.8f, feature.pinnedPushSpeed, 0.0001f);
+
+            source.Tick(0.1f, -100f, 100f);
+            float firstRightX = rightBody.position.x;
+            float firstLeftX = leftBody.position.x;
+            Assert.Greater(firstRightX, 3f);
+            Assert.Less(firstLeftX, -3f);
+            Assert.Less(firstRightX - 3f, 0.25f,
+                "Continuous push should be gradual, not an impulse jump.");
+            Assert.AreEqual(0.8f, feature.PulseRemaining, 0.0001f,
+                "Pinned drift must work before any outward pulse occurs.");
+
+            source.Tick(0.1f, -100f, 100f);
+            Assert.Greater(rightBody.position.x, firstRightX,
+                "Each tick should push the right piece farther outward.");
+            Assert.Less(leftBody.position.x, firstLeftX,
+                "Each tick should push the left piece farther outward.");
+            Assert.AreEqual(12f, farBody.position.x, 0.0001f,
+                "Outside the field radius remains unchanged.");
+            Assert.AreEqual(Vector2.zero, rightBody.linearVelocity);
+            Assert.AreEqual(Vector2.zero, leftBody.linearVelocity);
+            Assert.IsTrue(right.IsPinned);
+            Assert.IsTrue(left.IsPinned);
+            Assert.IsTrue(far.IsPinned);
+            Assert.AreEqual(RigidbodyType2D.Static, rightBody.bodyType);
+            Assert.AreEqual(RigidbodyType2D.Static, leftBody.bodyType);
+            Assert.AreEqual(Vector2.zero,
+                source.GetComponent<Rigidbody2D>().position,
+                "The Repulsor must not push itself.");
+
+            source.ReturnToPool();
+            yield return null;
+        }
+
         [UnityTest] public IEnumerator RepulsorAnchorPulsesOnlyNearbyFallingPieces()
         {
             var owner = new TestOwner();
