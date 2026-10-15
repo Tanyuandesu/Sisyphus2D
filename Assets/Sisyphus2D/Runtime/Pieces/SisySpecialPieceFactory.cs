@@ -178,6 +178,9 @@ namespace Sisyphus2D
             feature.pulseIntervalSeconds = config != null
                 ? config.magnetSpecialPulseIntervalSeconds
                 : 1.3f;
+            feature.maxPulses = config != null
+                ? config.radialSpecialMaxPulses
+                : 7;
             feature.playerForceMultiplier = config != null
                 ? config.magnetSpecialPlayerForceMultiplier
                 : 0.75f;
@@ -302,15 +305,18 @@ namespace Sisyphus2D
             feature.pulseIntervalSeconds = config != null
                 ? config.repulsorSpecialPulseIntervalSeconds
                 : 1.2f;
+            feature.maxPulses = config != null
+                ? config.radialSpecialMaxPulses
+                : 7;
             feature.impulse = config != null
                 ? config.repulsorSpecialImpulse
-                : 8.75f;
+                : 9.625f;
             feature.playerImpulseMultiplier = config != null
                 ? config.repulsorSpecialPlayerImpulseMultiplier
                 : 0.8f;
             feature.pinnedPushSpeed = config != null
                 ? config.repulsorSpecialPinnedPushSpeed
-                : 1.26f;
+                : 1.386f;
 
             FallingPiece piece = root.AddComponent<FallingPiece>();
             piece.shape = SisyPieceShape.Square;
