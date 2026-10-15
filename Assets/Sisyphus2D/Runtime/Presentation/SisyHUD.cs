@@ -32,6 +32,19 @@ namespace Sisyphus2D
                 return;
             }
 
+            // Secret rewards are modal, independent from proximity to any NPC.
+            if (session.PendingCheatUpgrades > 0)
+            {
+                DrawCheatUpgradeMenu();
+                return;
+            }
+
+            if (session.IsEnteringCheat)
+            {
+                DrawCheatEntryHint();
+                return;
+            }
+
             ResolveRestStationReference();
             ResolveNpcReference();
 
@@ -424,6 +437,91 @@ namespace Sisyphus2D
             }
 
             GUI.color = previous;
+        }
+
+        private void DrawCheatEntryHint()
+        {
+            float width = Mathf.Min(Screen.width - 28f, 450f);
+            Rect rect = new Rect(
+                (Screen.width - width) * 0.5f,
+                (Screen.height - 112f) * 0.5f, width, 112f);
+            GUI.Box(rect, GUIContent.none);
+            GUI.Label(new Rect(rect.x + 12f, rect.y + 10f,
+                    width - 24f, 30f),
+                "SECRET PHRASE", titleStyle);
+            GUI.Label(new Rect(rect.x + 12f, rect.y + 44f,
+                    width - 24f, 28f),
+                string.Format("INPUT  {0}/{1}",
+                    session.input.CheatTypedLength,
+                    SisyCheatPhraseMatcher.Phrase.Length),
+                centerStyle);
+            GUI.Label(new Rect(rect.x + 12f, rect.y + 78f,
+                    width - 24f, 22f),
+                "Finish the phrase, or press ESC to cancel.",
+                smallStyle);
+        }
+
+        private void DrawCheatUpgradeMenu()
+        {
+            int count = session.IsChallenge ? 7 : 6;
+            float width = Mathf.Min(Screen.width - 30f, 520f);
+            float height = 150f + count * 34f;
+            Rect panel = new Rect(
+                (Screen.width - width) * 0.5f,
+                (Screen.height - height) * 0.5f,
+                width, height);
+
+            GUI.Box(panel, GUIContent.none);
+            GUI.Label(new Rect(panel.x + 12f, panel.y + 12f,
+                width - 24f, 33f), "SECRET ABILITY UPGRADE", titleStyle);
+            GUI.Label(new Rect(panel.x + 12f, panel.y + 45f,
+                width - 24f, 26f),
+                string.Format("Choose +1 level  /  Credits remaining: {0}",
+                    session.PendingCheatUpgrades), centerStyle);
+
+            float y = panel.y + 78f;
+            bool hasAvailableAbility = false;
+            for (int i = 0; i < count; i++)
+            {
+                SisyAbilityType ability = (SisyAbilityType)i;
+                bool available = session.AbilityLevels.Get(ability) < 2;
+                if (available) hasAvailableAbility = true;
+                bool previousEnabled = GUI.enabled;
+                GUI.enabled = available;
+
+                GUIContent content = new GUIContent(
+                    SisyOfferPresentation.Label(new SisyGameplayEffect
+                    {
+                        ability = ability, value = 1
+                    }), SisyOfferPresentation.Description(ability));
+
+                if (GUI.Button(new Rect(panel.x + 24f, y,
+                    width - 48f, 28f), content))
+                {
+                    SisyGameplayEffectResult result;
+                    if (session.TrySpendCheatUpgrade(ability, out result))
+                    {
+                        npcMessage = string.Format("{0}: L{1} -> L{2}",
+                            SisyOfferPresentation.AbilityLabel(result.ability),
+                            result.previousLevel + 1, result.newLevel + 1);
+                        npcMessageUntil = Time.unscaledTime + 2.5f;
+                    }
+                }
+
+                GUI.enabled = previousEnabled;
+                y += 34f;
+            }
+
+            GUI.Label(new Rect(panel.x + 16f, y + 4f, width - 32f, 24f),
+                hasAvailableAbility
+                    ? (string.IsNullOrEmpty(GUI.tooltip)
+                        ? "Select an ability. Each completed phrase grants one upgrade."
+                        : GUI.tooltip)
+                    : "Every available ability is already at maximum.",
+                smallStyle);
+            if (GUI.Button(new Rect(panel.x + 24f, y + 33f,
+                width - 48f, 25f), "DISCARD ONE UNUSED CREDIT"))
+                session.DiscardCheatUpgrade();
         }
 
         private void DrawModeSelection()
