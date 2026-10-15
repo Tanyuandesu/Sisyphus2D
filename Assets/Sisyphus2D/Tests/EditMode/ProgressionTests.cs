@@ -129,17 +129,15 @@ namespace Sisyphus2D.Tests
         {
             // This config is used by both Test and Challenge, not per-difficulty
             // versions of the special templates.
-            Assert.AreEqual(8.5f, config.magnetSpecialRadius, 0.0001f);
+            Assert.AreEqual(3f, config.magnetSpecialMinRadius, 0.0001f);
+            Assert.AreEqual(8f, config.magnetSpecialRadius, 0.0001f);
             Assert.AreEqual(22f, config.magnetSpecialAcceleration, 0.0001f);
             Assert.AreEqual(0.75f,
                 config.magnetSpecialPlayerForceMultiplier, 0.0001f);
-            Assert.AreEqual(5.95f, config.repulsorSpecialRadius, 0.0001f);
-            Assert.AreEqual(8.5f * 0.7f,
-                config.repulsorSpecialRadius, 0.0001f);
+            Assert.AreEqual(3f, config.repulsorSpecialMinRadius, 0.0001f);
+            Assert.AreEqual(8f, config.repulsorSpecialRadius, 0.0001f);
             Assert.AreEqual(12.5f, config.repulsorSpecialImpulse, 0.0001f);
-            Assert.AreEqual(0.63f,
-                config.repulsorSpecialPulseIntervalSeconds, 0.0001f);
-            Assert.AreEqual(0.9f * 0.7f,
+            Assert.AreEqual(1.2f,
                 config.repulsorSpecialPulseIntervalSeconds, 0.0001f);
             Assert.AreEqual(0.8f,
                 config.repulsorSpecialPlayerImpulseMultiplier, 0.0001f);
@@ -158,12 +156,20 @@ namespace Sisyphus2D.Tests
 
                 var attraction = magnet.GetComponent<SisyMagnetAnchorFeature>();
                 var knockback = repulsor.GetComponent<SisyRepulsorAnchorFeature>();
+                Assert.AreEqual(config.magnetSpecialMinRadius,
+                    attraction.minRadius, 0.0001f);
+                Assert.AreEqual(config.magnetSpecialRadius,
+                    attraction.maxRadius, 0.0001f);
                 Assert.AreEqual(config.magnetSpecialRadius,
                     attraction.radius, 0.0001f);
                 Assert.AreEqual(config.magnetSpecialAcceleration,
                     attraction.acceleration, 0.0001f);
                 Assert.AreEqual(config.magnetSpecialPlayerForceMultiplier,
                     attraction.playerForceMultiplier, 0.0001f);
+                Assert.AreEqual(config.repulsorSpecialMinRadius,
+                    knockback.minRadius, 0.0001f);
+                Assert.AreEqual(config.repulsorSpecialRadius,
+                    knockback.maxRadius, 0.0001f);
                 Assert.AreEqual(config.repulsorSpecialRadius,
                     knockback.radius, 0.0001f);
                 Assert.AreEqual(config.repulsorSpecialImpulse,
@@ -177,16 +183,16 @@ namespace Sisyphus2D.Tests
 
                 // The outer edge remains noticeably responsive.
                 Assert.AreEqual(0.45f,
-                    SisyMagnetAnchorFeature.Attenuation(8.5f, 8.5f),
+                    SisyMagnetAnchorFeature.Attenuation(8f, 8f),
                     0.0001f);
                 Assert.AreEqual(0.5f,
-                    SisyRepulsorAnchorFeature.Attenuation(5.95f, 5.95f),
+                    SisyRepulsorAnchorFeature.Attenuation(8f, 8f),
                     0.0001f);
                 Assert.AreEqual(1f,
-                    SisyMagnetAnchorFeature.Attenuation(0f, 8.5f),
+                    SisyMagnetAnchorFeature.Attenuation(0f, 8f),
                     0.0001f);
                 Assert.AreEqual(1f,
-                    SisyRepulsorAnchorFeature.Attenuation(0f, 5.95f),
+                    SisyRepulsorAnchorFeature.Attenuation(0f, 8f),
                     0.0001f);
             }
             finally
