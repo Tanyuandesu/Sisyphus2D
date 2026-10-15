@@ -134,22 +134,24 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(22f, config.magnetSpecialAcceleration, 0.0001f);
             Assert.AreEqual(1.3f,
                 config.magnetSpecialPulseIntervalSeconds, 0.0001f);
+            Assert.AreEqual(7, config.radialSpecialMaxPulses);
             Assert.AreEqual(0.75f,
                 config.magnetSpecialPlayerForceMultiplier, 0.0001f);
             Assert.AreEqual(3f, config.repulsorSpecialMinRadius, 0.0001f);
             Assert.AreEqual(8f, config.repulsorSpecialRadius, 0.0001f);
-            Assert.AreEqual(8.75f, config.repulsorSpecialImpulse, 0.0001f);
-            Assert.AreEqual(12.5f * 0.7f, config.repulsorSpecialImpulse, 0.0001f);
-            Assert.AreEqual(7f,
+            Assert.AreEqual(9.625f, config.repulsorSpecialImpulse, 0.0001f);
+            Assert.AreEqual(8.75f * 1.1f,
+                config.repulsorSpecialImpulse, 0.0001f);
+            Assert.AreEqual(7.7f,
                 config.repulsorSpecialImpulse *
                 config.repulsorSpecialPlayerImpulseMultiplier, 0.0001f);
             Assert.AreEqual(1.2f,
                 config.repulsorSpecialPulseIntervalSeconds, 0.0001f);
             Assert.AreEqual(0.8f,
                 config.repulsorSpecialPlayerImpulseMultiplier, 0.0001f);
-            Assert.AreEqual(1.26f, config.repulsorSpecialPinnedPushSpeed,
+            Assert.AreEqual(1.386f, config.repulsorSpecialPinnedPushSpeed,
                 0.0001f);
-            Assert.AreEqual(1.8f * 0.7f,
+            Assert.AreEqual(1.26f * 1.1f,
                 config.repulsorSpecialPinnedPushSpeed, 0.0001f);
 
             GameObject host = new GameObject("Radial field factory test");
@@ -174,6 +176,8 @@ namespace Sisyphus2D.Tests
                     attraction.acceleration, 0.0001f);
                 Assert.AreEqual(config.magnetSpecialPulseIntervalSeconds,
                     attraction.pulseIntervalSeconds, 0.0001f);
+                Assert.AreEqual(config.radialSpecialMaxPulses,
+                    attraction.maxPulses);
                 Assert.AreEqual(config.magnetSpecialPlayerForceMultiplier,
                     attraction.playerForceMultiplier, 0.0001f);
                 Assert.AreEqual(config.repulsorSpecialMinRadius,
@@ -186,6 +190,8 @@ namespace Sisyphus2D.Tests
                     knockback.impulse, 0.0001f);
                 Assert.AreEqual(config.repulsorSpecialPulseIntervalSeconds,
                     knockback.pulseIntervalSeconds, 0.0001f);
+                Assert.AreEqual(config.radialSpecialMaxPulses,
+                    knockback.maxPulses);
                 Assert.AreEqual(config.repulsorSpecialPlayerImpulseMultiplier,
                     knockback.playerImpulseMultiplier, 0.0001f);
                 Assert.AreEqual(config.repulsorSpecialPinnedPushSpeed,
