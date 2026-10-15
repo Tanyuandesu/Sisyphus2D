@@ -23,10 +23,81 @@ namespace Sisyphus2D
         public int DifficultyQueued { get; private set; }
         public int AbilityPresetQueued { get; private set; }
 
+        private readonly SisyCheatPhraseMatcher cheatMatcher =
+            new SisyCheatPhraseMatcher();
+        private int cheatCompletionsQueued;
+
+        // The session enables typing only during gameplay, never on the
+        // mode-select screen or while a reward is awaiting selection.
+        public bool CheatInputEnabled { get; set; }
+        public bool CheatModalOpen { get; set; }
+        public bool CheatTyping { get { return cheatMatcher.IsTyping; } }
+        public int CheatTypedLength { get { return cheatMatcher.CharactersEntered; } }
+
+#if ENABLE_INPUT_SYSTEM
+        private Keyboard subscribedKeyboard;
+
+        void OnEnable() { SyncTextInputKeyboard(); }
+
+        void OnDisable()
+        {
+            if (subscribedKeyboard != null)
+                subscribedKeyboard.onTextInput -= ReceiveCheatCharacter;
+            subscribedKeyboard = null;
+            ResetCheatEntry();
+        }
+
+        private void SyncTextInputKeyboard()
+        {
+            Keyboard current = Keyboard.current;
+            if (subscribedKeyboard == current) return;
+
+            if (subscribedKeyboard != null)
+                subscribedKeyboard.onTextInput -= ReceiveCheatCharacter;
+            subscribedKeyboard = current;
+            if (subscribedKeyboard != null)
+                subscribedKeyboard.onTextInput += ReceiveCheatCharacter;
+        }
+#endif
+
+        // Also useful for PlayMode tests that simulate individual typed keys.
+        public void ReceiveCheatCharacter(char character)
+        {
+            if (!CheatInputEnabled || CheatModalOpen) return;
+            if (cheatMatcher.Feed(character, Time.unscaledTime))
+                cheatCompletionsQueued++;
+        }
+
+        public int TakeCheatCompletions()
+        {
+            int count = cheatCompletionsQueued;
+            cheatCompletionsQueued = 0;
+            return count;
+        }
+
+        public void ResetCheatEntry() { cheatMatcher.Reset(); }
+
+        private void SuppressGameplayControls()
+        {
+            Horizontal = 0f;
+            FastFallHeld = false;
+            SlowDescentHeld = false;
+            UpHeld = false;
+            TestPiecePassthroughHeld = false;
+            ClearActionEdges();
+        }
+
         void Update()
         {
+            cheatMatcher.Tick(Time.unscaledTime);
 #if ENABLE_INPUT_SYSTEM
+            SyncTextInputKeyboard();
             Keyboard kb = Keyboard.current;
+            if (CheatTyping || CheatModalOpen || cheatCompletionsQueued > 0)
+            {
+                SuppressGameplayControls();
+                return;
+            }
             if (kb == null) { Horizontal = 0f; FastFallHeld = false; SlowDescentHeld = false; UpHeld = false; TestPiecePassthroughHeld = false; return; }
             Horizontal = (kb.dKey.isPressed || kb.rightArrowKey.isPressed ? 1f : 0f)
                        - (kb.aKey.isPressed || kb.leftArrowKey.isPressed ? 1f : 0f);
@@ -46,6 +117,17 @@ namespace Sisyphus2D
             if (kb.f2Key.wasPressedThisFrame) AbilityPresetQueued = 2;
             if (kb.f3Key.wasPressedThisFrame) AbilityPresetQueued = 3;
 #elif ENABLE_LEGACY_INPUT_MANAGER
+            if (CheatInputEnabled && !CheatModalOpen)
+            {
+                string typed = Input.inputString;
+                for (int i = 0; i < typed.Length; i++)
+                    ReceiveCheatCharacter(typed[i]);
+            }
+            if (CheatTyping || CheatModalOpen || cheatCompletionsQueued > 0)
+            {
+                SuppressGameplayControls();
+                return;
+            }
             Horizontal = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1f : 0f)
                        - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1f : 0f);
             FastFallHeld = Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
