@@ -7,8 +7,8 @@ namespace Sisyphus2D
     // Existing pinned architecture, rest floors and terrain stay anchored.
     public sealed class SisyMagnetAnchorFeature : SisyPieceFeature
     {
-        // The 3-8m limits are shared by both modes. The active radius is
-        // rolled at pin time; the airborne ring is only a moving preview.
+        // The 3-8m limits are shared by both modes. No field or
+        // radius indicator exists until contact rolls the active radius.
         [Min(0.1f)] public float minRadius = 3f;
         [Min(0.1f)] public float maxRadius = 8f;
         [Min(0.1f)] public float radius = 8f;
@@ -22,13 +22,12 @@ namespace Sisyphus2D
         public override void OnRented(FallingPiece piece)
         {
             player = null;
-            radius = Mathf.Max(0.1f, maxRadius);
+            radius = 0f;
             visuals = piece != null
                 ? piece.GetComponent<SisyRadialFieldVisuals>() : null;
-            if (piece != null && visuals == null)
-                visuals = piece.gameObject.AddComponent<SisyRadialFieldVisuals>();
-            if (visuals != null) visuals.Preview(
-                piece, minRadius, maxRadius, true);
+            // Reused pooled pieces may have an old ring: keep it hidden.
+            // First-time falling pieces never create a field visual.
+            if (visuals != null) visuals.Hide();
             SetColor(piece, new Color(0.34f, 0.92f, 0.42f));
         }
 
@@ -37,8 +36,7 @@ namespace Sisyphus2D
             SetColor(piece, new Color(0.42f, 1f, 0.48f));
             if (piece == null) return;
 
-            // Random at contact, not at spawn: the visual preview cannot
-            // predict or disclose the actual field radius.
+            // Random at contact, not at spawn: no range is shown beforehand.
             float low = Mathf.Max(0.1f, Mathf.Min(minRadius, maxRadius));
             float high = Mathf.Max(low, Mathf.Max(minRadius, maxRadius));
             radius = Random.Range(low, high);
@@ -64,11 +62,10 @@ namespace Sisyphus2D
 
         public override void OnTick(FallingPiece piece, float dt)
         {
-            if (piece == null || !piece.IsActive || dt <= 0f)
+            if (piece == null || !piece.IsActive || !piece.IsPinned || dt <= 0f)
                 return;
 
             if (visuals != null) visuals.Tick(piece, dt);
-            if (!piece.IsPinned) return;
 
             float fieldRadius = Mathf.Max(0.1f, radius);
             float fieldAcceleration = Mathf.Max(0.1f, acceleration);
