@@ -56,6 +56,20 @@ namespace Sisyphus2D
 
         private float nextSpawn = 0.4f;
         private int nextId;
+        private float nextBreakAllowedAt;
+
+        // Only the finite hard challenge has a C cooldown. Scaled game time
+        // automatically freezes cooldown while the game is paused.
+        public float BreakCooldownRemaining
+        {
+            get
+            {
+                return session != null && session.IsChallenge
+                    ? Mathf.Max(0f, nextBreakAllowedAt - Time.time)
+                    : 0f;
+            }
+        }
+        public bool BreakReady { get { return BreakCooldownRemaining <= 0f; } }
 
         private SisyGameSession observedSession;
         private SisyRestStation[] restStations;
@@ -464,9 +478,31 @@ namespace Sisyphus2D
 
         public bool BreakNearest(SisyPlayer playerTarget)
         {
+            if (!BreakReady)
+                return false;
+
             FallingPiece choice = FindNearestBreakable(playerTarget);
-            if (choice == null) return false;
+            if (choice == null)
+                return false;
+
+            // Cache the role before pooling resets the piece.
+            SisyPieceRole removedRole = choice.Role;
             Recycle(choice);
+
+            if (session != null && session.IsChallenge &&
+                session.config != null)
+            {
+                float baseSeconds = removedRole == SisyPieceRole.Normal
+                    ? session.config.challengeNormalBreakCooldownSeconds
+                    : session.config.challengeEffectBreakCooldownSeconds;
+                float multiplier = session.PlayerStats != null
+                    ? session.PlayerStats.BreakCooldownMultiplier
+                    : 1f;
+                nextBreakAllowedAt = Time.time +
+                    Mathf.Max(0f, baseSeconds) *
+                    Mathf.Clamp(multiplier, 0f, 1f);
+            }
+
             return true;
         }
 
