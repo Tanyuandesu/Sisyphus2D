@@ -427,21 +427,31 @@ namespace Sisyphus2D
             }
         }
 
-        public bool BreakNearest(SisyPlayer playerTarget)
+        // One shared targeting rule for the white dot and the C-key removal.
+        // The closest piece by center wins among pinned colliders within 0.30m
+        // of the player collider, preserving the original deletion behavior.
+        public FallingPiece FindNearestBreakable(SisyPlayer playerTarget)
         {
-            if (playerTarget == null || playerTarget.Hitbox == null) return false;
+            if (playerTarget == null || playerTarget.Hitbox == null ||
+                !playerTarget.Hitbox.enabled)
+                return null;
 
             FallingPiece choice = null;
             float best = float.PositiveInfinity;
 
             foreach (FallingPiece piece in pinned)
             {
-                if (piece == null || !piece.IsActive || piece.Hitbox == null) continue;
+                if (piece == null || !piece.IsActive || !piece.IsPinned ||
+                    piece.Hitbox == null || !piece.Hitbox.enabled ||
+                    !piece.gameObject.activeInHierarchy)
+                    continue;
 
                 ColliderDistance2D distance = playerTarget.Hitbox.Distance(piece.Hitbox);
-                if (distance.distance > 0.30f) continue;
+                if (!distance.isValid || distance.distance > 0.30f)
+                    continue;
 
-                float sqr = (playerTarget.transform.position - piece.transform.position).sqrMagnitude;
+                float sqr =
+                    (playerTarget.transform.position - piece.transform.position).sqrMagnitude;
                 if (sqr < best)
                 {
                     best = sqr;
@@ -449,6 +459,12 @@ namespace Sisyphus2D
                 }
             }
 
+            return choice;
+        }
+
+        public bool BreakNearest(SisyPlayer playerTarget)
+        {
+            FallingPiece choice = FindNearestBreakable(playerTarget);
             if (choice == null) return false;
             Recycle(choice);
             return true;
