@@ -79,7 +79,7 @@ namespace Sisyphus2D
                 ? piece.visual
                 : piece.GetComponentInChildren<SpriteRenderer>();
             if (renderer != null)
-                renderer.color = color;
+                SisyPixelPieceArt.SetTint(renderer, color);
         }
     }
 }
