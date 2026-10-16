@@ -44,7 +44,7 @@ namespace Sisyphus2D
                 {
                     bool flash = Mathf.FloorToInt(PulseRemaining * 18f) % 2 == 0;
                     SetColor(piece, flash
-                        ? new Color(0.82f, 1f, 0.28f)
+                        ? new Color(0.82f, 1f, 0.28f, 0.55f)
                         : new Color(0.68f, 0.18f, 0.82f));
                 }
                 return;
@@ -121,7 +121,7 @@ namespace Sisyphus2D
                 ? piece.visual
                 : piece.GetComponentInChildren<SpriteRenderer>();
             if (renderer != null)
-                renderer.color = color;
+                SisyPixelPieceArt.SetTint(renderer, color);
         }
     }
 }

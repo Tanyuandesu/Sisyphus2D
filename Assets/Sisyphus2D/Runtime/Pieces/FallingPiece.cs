@@ -96,7 +96,15 @@ namespace Sisyphus2D
             Body.gravityScale = gravitationalAcceleration / Mathf.Max(0.001f, Mathf.Abs(Physics2D.gravity.y));
 
             SisyVisual.SetupPieceShape(Drawing, shape, new Color(0.96f, 0.75f, 0.44f), 5);
-            Drawing.color = new Color(0.96f, 0.75f, 0.44f);
+            // The pixel atlas is selected by actual feature identity,
+            // including the distinct rectangle sizes. Never overwrite an
+            // authored prefab's non-procedural SpriteRenderer artwork.
+            SisyPixelPieceArt.TryApply(this);
+            SisyPixelPieceArt.SetTint(
+                Drawing, new Color(0.96f, 0.75f, 0.44f));
+            if (role == SisyPieceRole.Normal &&
+                SisyPixelPieceArt.IsPixelArt(Drawing.sprite))
+                Drawing.color = new Color(1f, 0.95f, 0.88f);
 
             gameObject.SetActive(true);
             Body.position = location;
@@ -128,11 +136,18 @@ namespace Sisyphus2D
             if (Mathf.Abs(Mathf.DeltaAngle(Body.rotation, capturedAngle)) > 0.001f)
                 Body.rotation = capturedAngle;
 
-            Drawing.color = new Color(0.40f, 0.82f, 0.68f);
+            SisyPixelPieceArt.SetTint(
+                Drawing, new Color(0.40f, 0.82f, 0.68f));
             owner.NotifyPinned(this);
 
             for (int i = 0; i < features.Length; i++)
                 if (features[i] != null) features[i].OnPinned(this);
+
+            // Normal stones retain a subtle warm-airborne / cool-pinned
+            // distinction without recoloring the special glyphs.
+            if (role == SisyPieceRole.Normal &&
+                SisyPixelPieceArt.IsPixelArt(Drawing.sprite))
+                Drawing.color = new Color(0.82f, 1f, 0.91f);
         }
 
         public void RotatePinned(float deltaDegrees)
@@ -251,9 +266,11 @@ namespace Sisyphus2D
                 if (WarningRemaining > 0f)
                 {
                     WarningRemaining -= dt;
-                    Drawing.color = Mathf.FloorToInt(WarningRemaining * 15f) % 2 == 0
-                        ? new Color(1f, 0.42f, 0.44f)
-                        : new Color(0.40f, 0.82f, 0.68f);
+                    bool alertFrame =
+                        Mathf.FloorToInt(WarningRemaining * 15f) % 2 == 0;
+                    SisyPixelPieceArt.SetTint(Drawing, alertFrame
+                        ? new Color(1f, 0.42f, 0.44f, 0.38f)
+                        : new Color(0.40f, 0.82f, 0.68f));
 
                     if (WarningRemaining <= 0f)
                         owner.Recycle(this);

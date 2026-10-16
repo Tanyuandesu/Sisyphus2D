@@ -111,7 +111,7 @@ namespace Sisyphus2D
             }
 
             flashRemaining = 0.12f;
-            SetColor(piece, new Color(1f, 1f, 0.78f));
+            SetColor(piece, new Color(1f, 1f, 0.78f, 0.68f));
             if (visuals != null)
             {
                 visuals.Pulse();
@@ -129,6 +129,7 @@ namespace Sisyphus2D
             if (visuals != null) visuals.Hide();
             // Preserve the pinned block, but show it has no active field.
             SetColor(piece, new Color(0.56f, 0.52f, 0.34f));
+            SisyPixelPieceArt.SetInactive(piece);
         }
 
         public override void OnReturnedToPool(FallingPiece piece)
@@ -243,7 +244,7 @@ namespace Sisyphus2D
             if (piece == null) return;
             SpriteRenderer renderer = piece.visual != null
                 ? piece.visual : piece.GetComponentInChildren<SpriteRenderer>();
-            if (renderer != null) renderer.color = color;
+            if (renderer != null) SisyPixelPieceArt.SetTint(renderer, color);
         }
     }
 }
