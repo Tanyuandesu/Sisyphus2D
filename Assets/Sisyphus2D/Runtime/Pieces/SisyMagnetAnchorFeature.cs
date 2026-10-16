@@ -170,6 +170,7 @@ namespace Sisyphus2D
             // Keep the existing pinned collider, but visibly mute the
             // spent anchor so it is not mistaken for an active field.
             SetColor(piece, new Color(0.38f, 0.53f, 0.42f));
+            SisyPixelPieceArt.SetInactive(piece);
         }
 
         public override void OnReturnedToPool(FallingPiece piece)
@@ -187,7 +188,7 @@ namespace Sisyphus2D
             if (piece == null) return;
             SpriteRenderer renderer = piece.visual != null
                 ? piece.visual : piece.GetComponentInChildren<SpriteRenderer>();
-            if (renderer != null) renderer.color = color;
+            if (renderer != null) SisyPixelPieceArt.SetTint(renderer, color);
         }
     }
 }
