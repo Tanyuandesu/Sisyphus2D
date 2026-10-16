@@ -102,6 +102,9 @@ namespace Sisyphus2D
             SisyPixelPieceArt.TryApply(this);
             SisyPixelPieceArt.SetTint(
                 Drawing, new Color(0.96f, 0.75f, 0.44f));
+            if (role == SisyPieceRole.Normal &&
+                SisyPixelPieceArt.IsPixelArt(Drawing.sprite))
+                Drawing.color = new Color(1f, 0.95f, 0.88f);
 
             gameObject.SetActive(true);
             Body.position = location;
@@ -139,6 +142,12 @@ namespace Sisyphus2D
 
             for (int i = 0; i < features.Length; i++)
                 if (features[i] != null) features[i].OnPinned(this);
+
+            // Normal stones retain a subtle warm-airborne / cool-pinned
+            // distinction without recoloring the special glyphs.
+            if (role == SisyPieceRole.Normal &&
+                SisyPixelPieceArt.IsPixelArt(Drawing.sprite))
+                Drawing.color = new Color(0.82f, 1f, 0.91f);
         }
 
         public void RotatePinned(float deltaDegrees)
