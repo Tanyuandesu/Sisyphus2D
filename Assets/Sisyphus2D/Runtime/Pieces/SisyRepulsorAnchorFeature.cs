@@ -111,7 +111,7 @@ namespace Sisyphus2D
             }
 
             flashRemaining = 0.12f;
-            SetColor(piece, new Color(1f, 1f, 0.78f));
+            SetColor(piece, new Color(1f, 1f, 0.78f, 0.68f));
             if (visuals != null)
             {
                 visuals.Pulse();
