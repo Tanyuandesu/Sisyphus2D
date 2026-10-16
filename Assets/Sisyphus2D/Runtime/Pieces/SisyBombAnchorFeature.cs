@@ -48,9 +48,9 @@ namespace Sisyphus2D
                 if (renderer != null)
                 {
                     bool flash = Mathf.FloorToInt(FuseRemaining * 18f) % 2 == 0;
-                    renderer.color = flash
-                        ? new Color(1f, 0.96f, 0.62f)
-                        : new Color(1f, 0.18f, 0.08f);
+                    SisyPixelPieceArt.SetTint(renderer, flash
+                        ? new Color(1f, 0.96f, 0.62f, 0.55f)
+                        : new Color(1f, 0.18f, 0.08f));
                 }
             }
 
