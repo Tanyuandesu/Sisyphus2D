@@ -25,6 +25,91 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void PixelAtlasHasFifteenCorrectSilhouettesAndPointFiltering()
+        {
+            string[] keys =
+            {
+                "normal_square", "normal_rectangle", "normal_trapezoid",
+                "normal_triangle", "normal_circle", "temporary_anchor",
+                "bounce", "rotating_anchor", "bomb_anchor",
+                "moving_anchor", "phase_anchor", "magnet_anchor",
+                "repulsor_anchor", "jester_bomb", "corrupt_anchor"
+            };
+            int[] widths = { 64,104,80,72,64,76,86,138,69,118,99,74,76,77,97 };
+            int[] heights = { 64,48,64,72,64,46,33,24,69,29,33,74,76,77,56 };
+
+            for (int i = 0; i < keys.Length; i++)
+            {
+                Sprite sprite = SisyPixelPieceArt.GetSprite(keys[i]);
+                Assert.IsNotNull(sprite, "Missing Resources atlas sprite: " + keys[i]);
+                Assert.AreEqual(widths[i], sprite.rect.width, 0.001f);
+                Assert.AreEqual(heights[i], sprite.rect.height, 0.001f);
+                Assert.AreEqual(SisyPixelPieceArt.PixelsPerUnit,
+                    sprite.pixelsPerUnit, 0.001f);
+                Assert.AreEqual(FilterMode.Point, sprite.texture.filterMode);
+                Assert.IsTrue(SisyPixelPieceArt.IsPixelArt(sprite));
+            }
+        }
+
+        [Test]
+        public void PixelArtTintPreservesSymbolsAndPhaseOpacity()
+        {
+            GameObject host = new GameObject("Pixel art tint");
+            try
+            {
+                SpriteRenderer sr = host.AddComponent<SpriteRenderer>();
+                sr.sprite = SisyPixelPieceArt.GetSprite("phase_anchor");
+                Assert.IsNotNull(sr.sprite);
+                SisyPixelPieceArt.SetTint(sr,
+                    new Color(0.56f, 0.34f, 1f, 0.22f));
+                Assert.AreEqual(Color.white.r, sr.color.r, 0.001f);
+                Assert.AreEqual(Color.white.g, sr.color.g, 0.001f);
+                Assert.AreEqual(Color.white.b, sr.color.b, 0.001f);
+                Assert.AreEqual(0.22f, sr.color.a, 0.001f);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
+        [Test]
+        public void PixelArtIdentityUsesFeatureNotSharedRectangleShape()
+        {
+            // Every one of these pieces is a Rectangle; shape alone would
+            // give them the SAME sprite, which was the original visual bug.
+            System.Type[] features =
+            {
+                typeof(SisyTemporaryAnchorFeature),
+                typeof(SisyBounceFeature),
+                typeof(SisyRotatingAnchorFeature),
+                typeof(SisyMovingAnchorFeature),
+                typeof(SisyPhaseAnchorFeature)
+            };
+            string[] expected =
+            {
+                "temporary_anchor", "bounce",
+                "rotating_anchor", "moving_anchor", "phase_anchor"
+            };
+            for (int i = 0; i < features.Length; i++)
+            {
+                GameObject go = new GameObject("Pixel art identity " + expected[i]);
+                try
+                {
+                    go.AddComponent<BoxCollider2D>();
+                    go.AddComponent<Rigidbody2D>();
+                    go.AddComponent<SpriteRenderer>();
+                    FallingPiece piece = go.AddComponent<FallingPiece>();
+                    piece.shape = SisyPieceShape.Rectangle;
+                    piece.role = SisyPieceRole.Functional;
+                    go.AddComponent(features[i]);
+                    Assert.AreEqual(expected[i], SisyPixelPieceArt.IdentityOf(piece));
+                    Assert.IsTrue(SisyPixelPieceArt.TryApply(piece));
+                    Assert.AreEqual("SisyPixel/" + expected[i],
+                        piece.GetComponent<SpriteRenderer>().sprite.name);
+                }
+                finally { Object.DestroyImmediate(go); }
+            }
+        }
+
+        [Test]
         public void OverheadCooldownBarIgnoresSubpixelJitterButTracksMovement()
         {
             Vector2 previous = new Vector2(100f, 200f);
