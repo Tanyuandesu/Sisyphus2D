@@ -278,19 +278,46 @@ namespace Sisyphus2D
             return null;
         }
 
+        // Stage 1: a restrained common temperature language. Normal stone
+        // gets a slightly stronger change; the colored special artwork gets
+        // a subtler one so functional symbols remain easy to recognize.
+        // Channels are <= 1 because SpriteRenderer tint is multiplicative.
+        public static Color StateTemperature(
+            SisyPieceRole role, bool pinned)
+        {
+            if (role == SisyPieceRole.Normal)
+                return pinned
+                    ? new Color(0.93f, 0.97f, 1f, 1f)
+                    : new Color(1f, 0.985f, 0.955f, 1f);
+
+            return pinned
+                ? new Color(0.955f, 0.98f, 1f, 1f)
+                : new Color(1f, 0.993f, 0.975f, 1f);
+        }
+
         public static void SetTint(SpriteRenderer renderer, Color requested)
         {
             if (renderer == null) return;
             if (!IsPixelArt(renderer.sprite))
             {
+                // Preserve the former debug tint on any authored sprites
+                // not controlled by this pixel-art system.
                 renderer.color = requested;
                 return;
             }
 
-            // Preserve authored green/yellow/pink glyphs rather than
-            // multiplying the entire atlas art by prototype debug colors.
-            // Opacity is still honored for phase blocks / fading.
-            renderer.color = new Color(1f, 1f, 1f, requested.a);
+            // A renderer may be on the stretched artwork child rather than
+            // the physics root; resolve the same owning FallingPiece.
+            FallingPiece piece = renderer.GetComponentInParent<FallingPiece>();
+            Color temperature = piece != null
+                ? StateTemperature(piece.Role, piece.IsPinned)
+                : Color.white;
+
+            // Gameplay warnings and Phase's intangible state use alpha.
+            // Ignore legacy prototype RGB (which would recolor the user's
+            // baked green/yellow/pink designs), but preserve alpha exactly.
+            temperature.a = requested.a;
+            renderer.color = temperature;
         }
 
         public static void SetInactive(FallingPiece piece)
