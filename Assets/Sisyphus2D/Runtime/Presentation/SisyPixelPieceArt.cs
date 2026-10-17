@@ -162,6 +162,14 @@ namespace Sisyphus2D
                 edge = piece.gameObject.AddComponent<SisyPinnedEdgeVisual>();
             edge.Configure(piece, renderer);
             edge.HideForRent();
+
+            // The fixation one-shot is configured on rent but makes its dust
+            // emitter only when this particular stone gets pinned.
+            SisyPiecePinFeedback feedback =
+                piece.GetComponent<SisyPiecePinFeedback>();
+            if (feedback == null)
+                feedback = piece.gameObject.AddComponent<SisyPiecePinFeedback>();
+            feedback.Configure(piece, renderer, edge);
             return true;
         }
 
