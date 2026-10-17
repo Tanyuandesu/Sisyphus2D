@@ -13,10 +13,12 @@ namespace Sisyphus2D
         private const int EdgeThicknessPixels = 2;
         private const byte SolidAlphaThreshold = 72;
 
+        // Neutral gray-white, without the previous cyan/blue hue.
+        // Preserve the restrained opacity difference between stone roles.
         private static readonly Color NormalEdge =
-            new Color(0.62f, 0.84f, 1f, 0.20f);
+            new Color(0.88f, 0.88f, 0.88f, 0.20f);
         private static readonly Color SpecialEdge =
-            new Color(0.62f, 0.84f, 1f, 0.15f);
+            new Color(0.88f, 0.88f, 0.88f, 0.15f);
 
         private static readonly Dictionary<Sprite, Sprite> outlineSprites =
             new Dictionary<Sprite, Sprite>();
