@@ -9,7 +9,8 @@ namespace Sisyphus2D
     public sealed class SisyPiecePinFeedback : MonoBehaviour
     {
         public const float FlashDuration = 0.12f;
-        public const int DustMoteCount = 5;
+        public const int DustMoteCount = 12;
+        private const int MotesPerSide = DustMoteCount / 4;
 
         private static Texture2D dustTexture;
         private static Material dustMaterial;
@@ -88,21 +89,30 @@ namespace Sisyphus2D
             Bounds bounds = owner.Hitbox.bounds;
             if (bounds.size.x <= 0f || bounds.size.y <= 0f) return;
 
-            float y = bounds.min.y +
-                Mathf.Min(0.07f, bounds.size.y * 0.18f);
             for (int i = 0; i < DustMoteCount; i++)
             {
-                // Reproducible short lateral drift. This neither consumes
-                // gameplay Random state nor follows the pinned platform.
-                float t = (i + 0.5f) / DustMoteCount;
-                float dx = (t - 0.5f) * 0.66f;
+                // Three motes per side, evenly spread around all four
+                // edges rather than rising only from underneath the block.
+                // Project bounding-box samples onto the actual collider:
+                // circles, trapezoids and rotated pieces also puff from
+                // their real surface rather than floating at empty corners.
+                Vector2 sample = PerimeterSample(bounds, i);
+                Vector2 surface = owner.Hitbox.ClosestPoint(sample);
+                Vector2 outward = sample - (Vector2)bounds.center;
+                if (outward.sqrMagnitude < 0.0001f)
+                    outward = Vector2.up;
+                outward.Normalize();
+
+                // A slight gap keeps motes visible beside the stone without
+                // making them look like constant glowing corner markers.
+                Vector2 origin = surface + outward * 0.018f;
+                float speed = 0.22f + (i % MotesPerSide) * 0.045f;
+                Vector2 drift = outward * speed + Vector2.up * 0.025f;
                 var param = new ParticleSystem.EmitParams
                 {
                     position = new Vector3(
-                        Mathf.Lerp(bounds.min.x, bounds.max.x, t),
-                        y, owner.transform.position.z),
-                    velocity = new Vector3(dx, 0.20f +
-                        (i % 2) * 0.08f, 0f),
+                        origin.x, origin.y, owner.transform.position.z),
+                    velocity = new Vector3(drift.x, drift.y, 0f),
                     startColor = new Color(0.88f, 0.83f, 0.76f, 0.40f),
                     startLifetime = 0.22f + (i % 3) * 0.025f,
                     startSize = 0.026f + (i % 3) * 0.007f
@@ -110,6 +120,35 @@ namespace Sisyphus2D
                 dust.Emit(param, 1);
             }
             LastDustCount = DustMoteCount;
+        }
+
+        // Pure distribution helper used by the PlayMode perimeter tests.
+        // The sample is intentionally just beyond the bounds so that
+        // Collider2D.ClosestPoint finds the actual outer silhouette.
+        public static Vector2 PerimeterSample(Bounds bounds, int index)
+        {
+            int side = (index % DustMoteCount) / MotesPerSide;
+            float t = ((index % MotesPerSide) + 0.5f) / MotesPerSide;
+            const float outwardOffset = 0.06f;
+            switch (side)
+            {
+                case 0: // upper edge, left to right
+                    return new Vector2(
+                        Mathf.Lerp(bounds.min.x, bounds.max.x, t),
+                        bounds.max.y + outwardOffset);
+                case 1: // right edge, bottom to top
+                    return new Vector2(
+                        bounds.max.x + outwardOffset,
+                        Mathf.Lerp(bounds.min.y, bounds.max.y, t));
+                case 2: // lower edge, right to left
+                    return new Vector2(
+                        Mathf.Lerp(bounds.max.x, bounds.min.x, t),
+                        bounds.min.y - outwardOffset);
+                default: // left edge, top to bottom
+                    return new Vector2(
+                        bounds.min.x - outwardOffset,
+                        Mathf.Lerp(bounds.max.y, bounds.min.y, t));
+            }
         }
 
         private void EnsureDustSystem()
@@ -126,7 +165,7 @@ namespace Sisyphus2D
             main.playOnAwake = false;
             main.loop = false;
             main.duration = 0.32f;
-            main.maxParticles = 8;
+            main.maxParticles = 16;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.scalingMode = ParticleSystemScalingMode.Shape;
             main.startLifetime = 0.28f;
