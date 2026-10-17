@@ -4,10 +4,10 @@ using UnityEngine;
 
 namespace Sisyphus2D
 {
-    // Maps all five Normal shapes plus both Functional and eight Special
-    // roles to the correct pixel-art silhouette. One compact atlas is shipped
-    // under Resources/Pieces/SisyPieceAtlas.png at 64 pixels per world unit.
-    // Does not change any physics, shape, collider or piece spawning logic.
+    // Maps five Normal, two Functional, and eight Special pieces to art
+    // taken from the user's own PNG package. Each complete sprite is
+    // independently stretched in X/Y on a child renderer to fit the original
+    // Collider2D dimensions. Does not change physics or spawning logic.
     public static class SisyPixelPieceArt
     {
         // This atlas is derived from the user's 貼圖包.zip. The 5 normal
