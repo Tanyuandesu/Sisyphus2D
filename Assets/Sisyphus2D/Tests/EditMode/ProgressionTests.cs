@@ -160,6 +160,81 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void PinnedBorderIsOnlyOutsideTheSilhouetteAndNeverCopiesArt()
+        {
+            foreach (string key in new[]
+            {
+                "normal_square", "normal_rectangle", "normal_trapezoid",
+                "normal_triangle", "normal_circle", "temporary_anchor",
+                "bounce", "rotating_anchor", "bomb_anchor",
+                "moving_anchor", "phase_anchor", "magnet_anchor",
+                "repulsor_anchor", "jester_bomb", "corrupt_anchor"
+            })
+            {
+                GameObject go = new GameObject("Outline mask check " + key);
+                try
+                {
+                    go.AddComponent<BoxCollider2D>();
+                    go.AddComponent<Rigidbody2D>();
+                    SpriteRenderer root = go.AddComponent<SpriteRenderer>();
+                    FallingPiece piece = go.AddComponent<FallingPiece>();
+
+                    // Test every authored sprite even when a role would
+                    // normally require its matching feature component.
+                    GameObject image = new GameObject("Artwork");
+                    image.transform.SetParent(go.transform, false);
+                    SpriteRenderer art = image.AddComponent<SpriteRenderer>();
+                    art.sprite = SisyPixelPieceArt.GetSprite(key);
+                    Assert.IsNotNull(art.sprite);
+                    piece.visual = art;
+                    var border = go.AddComponent<SisyPinnedEdgeVisual>();
+                    border.Configure(piece, art);
+
+                    Assert.IsNotNull(border.EdgeRenderer,
+                        "Border should exist for " + key);
+                    Sprite outline = border.EdgeRenderer.sprite;
+                    Assert.AreEqual(art.sprite.rect.width + 6f,
+                        outline.rect.width, 0.001f);
+                    Assert.AreEqual(art.sprite.rect.height + 6f,
+                        outline.rect.height, 0.001f);
+                    Assert.AreEqual(art.sprite.pixelsPerUnit,
+                        outline.pixelsPerUnit, 0.001f);
+                    Assert.AreEqual(FilterMode.Point,
+                        outline.texture.filterMode);
+                    Assert.IsFalse(border.EdgeRenderer.enabled);
+                    Assert.Less(border.EdgeRenderer.sortingOrder,
+                        art.sortingOrder);
+                    Assert.AreEqual(Vector3.one,
+                        border.EdgeRenderer.transform.localScale);
+                    Assert.AreEqual(0, border.EdgeRenderer
+                        .GetComponents<Collider2D>().Length);
+                    Color32[] colors = outline.texture.GetPixels32();
+                    int width = outline.texture.width;
+                    int height = outline.texture.height;
+                    Assert.AreEqual(0, colors[0].a);
+                    Assert.AreEqual(0,
+                        colors[(height / 2) * width + width / 2].a,
+                        "No duplicated artwork is allowed inside the block.");
+
+                    int borderPixels = 0;
+                    for (int i = 0; i < colors.Length; i++)
+                        if (colors[i].a > 0) borderPixels++;
+                    Assert.Greater(borderPixels, 0,
+                        "The silhouette needs an external rim for " + key);
+                    Assert.Less(borderPixels, colors.Length * 0.30f,
+                        "Only a thin outline is allowed, not a full overlay.");
+
+                    // Only graphic renderers may be added, not physics bodies.
+                    Assert.AreSame(go.transform,
+                        go.GetComponent<BoxCollider2D>().transform);
+                    Assert.AreSame(root,
+                        go.GetComponent<SpriteRenderer>());
+                }
+                finally { Object.DestroyImmediate(go); }
+            }
+        }
+
+        [Test]
         public void UserAtlasStretchesEntireImageToBoxWithoutChangingPhysics()
         {
             GameObject go = new GameObject("User art stretch test");
@@ -199,8 +274,9 @@ namespace Sisyphus2D.Tests
                 go.transform.localScale = rootScale;
                 Assert.IsTrue(SisyPixelPieceArt.TryApply(piece));
                 Assert.AreEqual(rootScale, go.transform.localScale);
-                Assert.AreEqual(1,
-                    go.GetComponentsInChildren<SpriteRenderer>().Length - 1);
+                Assert.AreEqual(2,
+                    go.GetComponentsInChildren<SpriteRenderer>().Length - 1,
+                    "Exactly one artwork renderer and one border renderer; no duplicates.");
                 Assert.AreEqual(collision.size.x,
                     art.sprite.bounds.size.x * art.transform.localScale.x,
                     0.001f);
