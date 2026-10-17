@@ -216,7 +216,9 @@ namespace Sisyphus2D
             outline.filterMode = FilterMode.Point;
             outline.wrapMode = TextureWrapMode.Clamp;
             outline.SetPixels32(output);
-            outline.Apply(false, true);
+            // Tiny cached outline textures stay CPU-readable for diagnostics
+            // and edit-mode alpha-only regression tests.
+            outline.Apply(false, false);
 
             Sprite sprite = Sprite.Create(
                 outline, new Rect(0, 0, width, height),
