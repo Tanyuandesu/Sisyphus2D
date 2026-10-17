@@ -190,6 +190,135 @@ namespace Sisyphus2D.Tests
         }
 
         [UnityTest]
+        public IEnumerator PinFeedbackFlashesOnlyTheRimAndReusesPixelDust()
+        {
+            var owner = new TestOwner();
+            var host = NewObject("Pin one-shot test");
+            BoxCollider2D collider = host.AddComponent<BoxCollider2D>();
+            collider.size = new Vector2(1.35f, 0.52f);
+            host.AddComponent<SpriteRenderer>();
+            FallingPiece piece = host.AddComponent<FallingPiece>();
+            piece.shape = SisyPieceShape.Rectangle;
+            piece.role = SisyPieceRole.Normal;
+
+            Vector3 rootScale = new Vector3(1.2f, 0.82f, 1f);
+            piece.Rent(owner, piece, 70200, new Vector2(2f, 5f),
+                (Vector2)rootScale, 0f, Vector2.zero, 0f, 21f, 30f);
+
+            var feedback = host.GetComponent<SisyPiecePinFeedback>();
+            var outline = host.GetComponent<SisyPinnedEdgeVisual>();
+            Assert.IsNotNull(feedback);
+            Assert.IsNotNull(outline);
+            Assert.IsFalse(feedback.IsFlashing);
+            Assert.IsNull(feedback.DustSystem,
+                "Unpinned pieces should not allocate a particle emitter.");
+            Vector3 artScale = piece.visual.transform.localScale;
+            Assert.AreEqual(rootScale, host.transform.localScale);
+
+            piece.Pin();
+            Assert.AreEqual(1, owner.Pins);
+            Assert.IsTrue(piece.IsPinned);
+            Assert.IsTrue(outline.EdgeRenderer.enabled);
+            Assert.IsTrue(feedback.IsFlashing);
+            Assert.AreEqual(SisyPiecePinFeedback.FlashDuration,
+                feedback.FlashRemaining, 0.0001f);
+            Assert.AreEqual(SisyPiecePinFeedback.DustMoteCount,
+                feedback.LastDustCount);
+            Assert.IsNotNull(feedback.DustSystem);
+            ParticleSystem dust = feedback.DustSystem;
+            Assert.AreEqual(ParticleSystemSimulationSpace.World,
+                dust.main.simulationSpace);
+            Assert.IsFalse(dust.main.playOnAwake);
+            Assert.AreEqual(rootScale, host.transform.localScale,
+                "Pin flash must never scale the physics root.");
+            Assert.AreEqual(artScale, piece.visual.transform.localScale,
+                "The full-image stretched sprite must stay unchanged.");
+            Assert.AreEqual(new Vector2(1.35f, 0.52f), collider.size);
+            Assert.AreEqual(Vector3.one * 1.025f,
+                outline.EdgeRenderer.transform.localScale,
+                "Only the thin rim can get a tiny visual punch.");
+            Assert.AreEqual(0.42f, outline.EdgeRenderer.color.a, 0.001f);
+
+            feedback.Advance(0.06f);
+            Assert.IsTrue(feedback.IsFlashing);
+            Assert.That(outline.EdgeRenderer.color.a,
+                Is.InRange(0.20f, 0.42f));
+            feedback.Advance(0.10f);
+            Assert.IsFalse(feedback.IsFlashing);
+            Assert.AreEqual(Vector3.one,
+                outline.EdgeRenderer.transform.localScale);
+            Assert.AreEqual(0.20f, outline.EdgeRenderer.color.a, 0.001f,
+                "Pin flash should settle back to the permanent orange rim.");
+            Assert.IsTrue(outline.EdgeRenderer.enabled);
+
+            piece.Pin();
+            Assert.AreEqual(1, owner.Pins,
+                "Repeated Pin() calls must never replay the one-shot.");
+            Assert.IsFalse(feedback.IsFlashing);
+
+            piece.ReturnToPool();
+            Assert.IsFalse(feedback.IsFlashing);
+            Assert.IsFalse(outline.EdgeRenderer.enabled);
+            Assert.AreEqual(0, dust.particleCount,
+                "Recycling must clear short-lived dust immediately.");
+
+            piece.Rent(owner, piece, 70201, new Vector2(3f, 5f),
+                Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+            Assert.AreSame(feedback,
+                host.GetComponent<SisyPiecePinFeedback>());
+            Assert.AreSame(dust, feedback.DustSystem,
+                "Pooling must reuse the initial particle emitter.");
+            Assert.IsFalse(feedback.IsFlashing);
+            Assert.IsFalse(outline.EdgeRenderer.enabled);
+            Assert.AreEqual(0, feedback.LastDustCount);
+
+            piece.Pin();
+            Assert.AreEqual(2, owner.Pins);
+            Assert.IsTrue(feedback.IsFlashing);
+            Assert.AreSame(dust, feedback.DustSystem);
+            Assert.AreEqual(SisyPiecePinFeedback.DustMoteCount,
+                feedback.LastDustCount);
+            piece.ReturnToPool();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator PinFeedbackPreservesPhaseOpacityAfterFlash()
+        {
+            var owner = new TestOwner();
+            var host = NewObject("Phase pin one-shot test");
+            host.AddComponent<BoxCollider2D>().size = new Vector2(1.55f, 0.52f);
+            host.AddComponent<SpriteRenderer>();
+            FallingPiece piece = host.AddComponent<FallingPiece>();
+            piece.shape = SisyPieceShape.Rectangle;
+            piece.role = SisyPieceRole.Special;
+            SisyPhaseAnchorFeature feature =
+                host.AddComponent<SisyPhaseAnchorFeature>();
+
+            piece.Rent(owner, piece, 70202, Vector2.zero,
+                Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+            piece.Pin();
+            var feedback = host.GetComponent<SisyPiecePinFeedback>();
+            var outline = host.GetComponent<SisyPinnedEdgeVisual>();
+            Assert.IsTrue(feedback.IsFlashing);
+            Assert.AreEqual(0.42f, outline.EdgeRenderer.color.a, 0.001f);
+            feedback.Advance(1f);
+            Assert.AreEqual(0.15f, outline.EdgeRenderer.color.a, 0.001f);
+
+            piece.Tick(3.01f, -100f, 100f);
+            piece.Tick(1.01f, -100f, 100f);
+            Assert.AreEqual(SisyPhaseAnchorFeature.PhaseState.Intangible,
+                feature.CurrentState);
+            Assert.AreEqual(0.22f, piece.visual.color.a, 0.001f);
+            Assert.AreEqual(0.15f * 0.22f,
+                outline.EdgeRenderer.color.a, 0.001f,
+                "Phase translucency must modulate the permanent rim.");
+
+            piece.ReturnToPool();
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator SettingsAreAccessibleDuringPauseWithoutConsumingCheatInput()
         {
             Assert.IsTrue(session.IsPlaying);
