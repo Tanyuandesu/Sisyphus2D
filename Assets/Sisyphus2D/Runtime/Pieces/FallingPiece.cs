@@ -105,11 +105,10 @@ namespace Sisyphus2D
             // Refresh Drawing immediately so all later tint/blink paths
             // address the visible renderer, including after pool reuse.
             CacheRuntimeComponents();
+            // Stage 1: the common tint helper gives unpinned user sprites
+            // a gentle warmth without overwriting their authored colors.
             SisyPixelPieceArt.SetTint(
                 Drawing, new Color(0.96f, 0.75f, 0.44f));
-            if (role == SisyPieceRole.Normal &&
-                SisyPixelPieceArt.IsPixelArt(Drawing.sprite))
-                Drawing.color = new Color(1f, 0.95f, 0.88f);
 
             gameObject.SetActive(true);
             Body.position = location;
@@ -148,11 +147,9 @@ namespace Sisyphus2D
             for (int i = 0; i < features.Length; i++)
                 if (features[i] != null) features[i].OnPinned(this);
 
-            // Normal stones retain a subtle warm-airborne / cool-pinned
-            // distinction without recoloring the special glyphs.
-            if (role == SisyPieceRole.Normal &&
-                SisyPixelPieceArt.IsPixelArt(Drawing.sprite))
-                Drawing.color = new Color(0.82f, 1f, 0.91f);
+            // Stage 1: SetTint above, and every feature's later SetTint,
+            // resolve the pinned state through the same subtle cool tint.
+            // Do not overwrite it with a separate normal-piece color here.
         }
 
         public void RotatePinned(float deltaDegrees)
