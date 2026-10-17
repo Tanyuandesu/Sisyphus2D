@@ -54,6 +54,44 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void TemperatureTintKeepsPixelArtReadableAndDistinguishesPinnedState()
+        {
+            Color looseNormal = SisyPixelPieceArt.StateTemperature(
+                SisyPieceRole.Normal, false);
+            Color pinnedNormal = SisyPixelPieceArt.StateTemperature(
+                SisyPieceRole.Normal, true);
+            Color looseSpecial = SisyPixelPieceArt.StateTemperature(
+                SisyPieceRole.Special, false);
+            Color pinnedSpecial = SisyPixelPieceArt.StateTemperature(
+                SisyPieceRole.Special, true);
+            Color pinnedFunctional = SisyPixelPieceArt.StateTemperature(
+                SisyPieceRole.Functional, true);
+
+            Assert.Greater(looseNormal.r, looseNormal.b,
+                "Falling stone should have a mild warm temperature.");
+            Assert.Greater(pinnedNormal.b, pinnedNormal.r,
+                "Pinned stone should have a mild cool temperature.");
+            Assert.Greater(looseSpecial.r, looseSpecial.b);
+            Assert.Greater(pinnedSpecial.b, pinnedSpecial.r);
+            Assert.AreEqual(pinnedSpecial, pinnedFunctional);
+            Assert.Greater(looseNormal.r - looseNormal.b,
+                looseSpecial.r - looseSpecial.b,
+                "Colored special blocks need a subtler temperature shift.");
+            Assert.Greater(pinnedNormal.b - pinnedNormal.r,
+                pinnedSpecial.b - pinnedSpecial.r);
+            Assert.AreEqual(1f, looseNormal.a);
+            Assert.AreEqual(1f, pinnedSpecial.a);
+
+            foreach (Color color in new[]
+                { looseNormal, pinnedNormal, looseSpecial, pinnedSpecial })
+            {
+                Assert.That(color.r, Is.InRange(0.90f, 1f));
+                Assert.That(color.g, Is.InRange(0.90f, 1f));
+                Assert.That(color.b, Is.InRange(0.90f, 1f));
+            }
+        }
+
+        [Test]
         public void PixelArtTintPreservesSymbolsAndPhaseOpacity()
         {
             GameObject host = new GameObject("Pixel art tint");
