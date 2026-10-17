@@ -308,7 +308,7 @@ namespace Sisyphus2D
 
             // A renderer may be on the stretched artwork child rather than
             // the physics root; resolve the same owning FallingPiece.
-            FallingPiece piece = renderer.GetComponentInParent<FallingPiece>();
+            FallingPiece piece = renderer.GetComponentInParent<FallingPiece>(true);
             Color temperature = piece != null
                 ? StateTemperature(piece.Role, piece.IsPinned)
                 : Color.white;
