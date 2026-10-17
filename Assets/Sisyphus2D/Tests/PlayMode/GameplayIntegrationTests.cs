@@ -73,6 +73,96 @@ namespace Sisyphus2D.Tests
         }
 
         [UnityTest]
+        public IEnumerator PieceTemperatureChangesOnlyOnPinAndResetsOnPoolReuse()
+        {
+            var owner = new TestOwner();
+            var host = NewObject("Warm cool test - normal");
+            var box = host.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1f, 1f);
+            host.AddComponent<SpriteRenderer>();
+            var piece = host.AddComponent<FallingPiece>();
+            piece.role = SisyPieceRole.Normal;
+            piece.shape = SisyPieceShape.Square;
+
+            piece.Rent(owner, piece, 70001, Vector2.zero,
+                Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+            SpriteRenderer art = piece.visual;
+            Assert.IsNotNull(art);
+            Assert.IsTrue(SisyPixelPieceArt.IsPixelArt(art.sprite));
+            Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
+                    SisyPieceRole.Normal, false), art.color,
+                "Falling normal stone should keep its authored sprite with a warm tint.");
+
+            piece.Pin();
+            Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
+                    SisyPieceRole.Normal, true), art.color,
+                "Pinned normal stone should switch to a cool tint.");
+            Assert.IsTrue(piece.IsPinned);
+            Assert.AreEqual(new Vector2(1f, 1f), box.size,
+                "Changing temperature must not affect physics collider size.");
+
+            piece.ReturnToPool();
+            piece.Rent(owner, piece, 70002, new Vector2(2f, 1f),
+                Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+            Assert.AreSame(art, piece.visual,
+                "Visual child must be reused, not added on each rental.");
+            Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
+                    SisyPieceRole.Normal, false), art.color,
+                "Reused stone must not keep the previous pinned color.");
+            piece.ReturnToPool();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator SpecialPieceTemperaturePreservesPhaseAlphaAndInactiveDim()
+        {
+            var owner = new TestOwner();
+            var host = NewObject("Warm cool test - phase");
+            var box = host.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1.55f, 0.52f);
+            host.AddComponent<SpriteRenderer>();
+            var piece = host.AddComponent<FallingPiece>();
+            piece.role = SisyPieceRole.Special;
+            piece.shape = SisyPieceShape.Rectangle;
+            var phase = host.AddComponent<SisyPhaseAnchorFeature>();
+
+            piece.Rent(owner, piece, 70100, Vector2.zero,
+                Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+            SpriteRenderer art = piece.visual;
+            Assert.IsNotNull(art);
+            Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
+                SisyPieceRole.Special, false), art.color,
+                "OnRented feature tint must preserve warm state.");
+
+            piece.Pin();
+            Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
+                SisyPieceRole.Special, true), art.color,
+                "OnPinned feature tint must preserve cool state.");
+
+            piece.Tick(3.01f, -100f, 100f);
+            piece.Tick(1.01f, -100f, 100f);
+            Assert.AreEqual(SisyPhaseAnchorFeature.PhaseState.Intangible,
+                phase.CurrentState,
+                "Phase transition must still work after temperature integration.");
+            Assert.AreEqual(0.22f, art.color.a, 0.001f,
+                "The phase block must retain its existing translucency.");
+            Color pinned = SisyPixelPieceArt.StateTemperature(
+                SisyPieceRole.Special, true);
+            Assert.AreEqual(pinned.r, art.color.r, 0.001f);
+            Assert.AreEqual(pinned.g, art.color.g, 0.001f);
+            Assert.AreEqual(pinned.b, art.color.b, 0.001f);
+            Assert.IsFalse(box.enabled,
+                "Temperature must not affect intangible collision logic.");
+
+            SisyPixelPieceArt.SetInactive(piece);
+            Assert.AreEqual(0.55f, art.color.r, 0.001f);
+            Assert.AreEqual(0.55f, art.color.g, 0.001f);
+            Assert.AreEqual(0.55f, art.color.b, 0.001f);
+            piece.ReturnToPool();
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator SettingsAreAccessibleDuringPauseWithoutConsumingCheatInput()
         {
             Assert.IsTrue(session.IsPlaying);
