@@ -128,7 +128,11 @@ namespace Sisyphus2D
         public static Vector2 PerimeterSample(Bounds bounds, int index)
         {
             int side = (index % DustMoteCount) / MotesPerSide;
+            // Small deterministic asymmetry avoids a rigid three-point grid.
+            // No calls to UnityEngine.Random (gameplay RNG stays untouched).
             float t = ((index % MotesPerSide) + 0.5f) / MotesPerSide;
+            t += (((index * 7) % 5) - 2) * 0.028f;
+            t = Mathf.Clamp(t, 0.08f, 0.92f);
             const float outwardOffset = 0.06f;
             switch (side)
             {
