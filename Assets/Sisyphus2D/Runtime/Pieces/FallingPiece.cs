@@ -100,6 +100,11 @@ namespace Sisyphus2D
             // including the distinct rectangle sizes. Never overwrite an
             // authored prefab's non-procedural SpriteRenderer artwork.
             SisyPixelPieceArt.TryApply(this);
+            // The full-image stretch renderer may have moved to a child to
+            // decouple artwork dimensions from the physics collider.
+            // Refresh Drawing immediately so all later tint/blink paths
+            // address the visible renderer, including after pool reuse.
+            CacheRuntimeComponents();
             SisyPixelPieceArt.SetTint(
                 Drawing, new Color(0.96f, 0.75f, 0.44f));
             if (role == SisyPieceRole.Normal &&
