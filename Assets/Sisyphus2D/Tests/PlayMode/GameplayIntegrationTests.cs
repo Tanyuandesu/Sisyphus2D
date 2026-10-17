@@ -189,6 +189,91 @@ namespace Sisyphus2D.Tests
             yield return null;
         }
 
+        [Test]
+        public void PinDustSamplesAllFourSidesInsteadOfOnlyTheBottom()
+        {
+            Bounds bounds = new Bounds(
+                new Vector3(7f, 3f, 0f),
+                new Vector3(2.15f, 0.38f, 0.1f));
+            Assert.AreEqual(12, SisyPiecePinFeedback.DustMoteCount,
+                "The subdued one-shot uses three motes on each side.");
+
+            int top = 0, right = 0, bottom = 0, left = 0;
+            for (int i = 0; i < SisyPiecePinFeedback.DustMoteCount; i++)
+            {
+                Vector2 sample = SisyPiecePinFeedback.PerimeterSample(
+                    bounds, i);
+                if (sample.y > bounds.max.y)
+                {
+                    top++;
+                    Assert.That(sample.x,
+                        Is.InRange(bounds.min.x, bounds.max.x));
+                }
+                else if (sample.x > bounds.max.x)
+                {
+                    right++;
+                    Assert.That(sample.y,
+                        Is.InRange(bounds.min.y, bounds.max.y));
+                }
+                else if (sample.y < bounds.min.y)
+                {
+                    bottom++;
+                    Assert.That(sample.x,
+                        Is.InRange(bounds.min.x, bounds.max.x));
+                }
+                else if (sample.x < bounds.min.x)
+                {
+                    left++;
+                    Assert.That(sample.y,
+                        Is.InRange(bounds.min.y, bounds.max.y));
+                }
+                else Assert.Fail("Perimeter dust must start outside the stone");
+            }
+
+            Assert.AreEqual(3, top);
+            Assert.AreEqual(3, right);
+            Assert.AreEqual(3, bottom);
+            Assert.AreEqual(3, left);
+        }
+
+        [Test]
+        public void PinDustPerimeterCanProjectOntoCircleOrTriangleCollider()
+        {
+            GameObject round = NewObject("Round dust perimeter check");
+            CircleCollider2D circle = round.AddComponent<CircleCollider2D>();
+            circle.radius = 0.58f;
+            round.transform.position = new Vector3(4f, 2f, 0f);
+
+            GameObject tri = NewObject("Triangle dust perimeter check");
+            PolygonCollider2D triangle = tri.AddComponent<PolygonCollider2D>();
+            triangle.pathCount = 1;
+            triangle.SetPath(0, new[]
+            {
+                new Vector2(-0.5625f, -0.5625f),
+                new Vector2(0.5625f, -0.5625f),
+                new Vector2(0f, 0.5625f)
+            });
+            tri.transform.position = new Vector3(-3f, 2f, 0f);
+
+            Physics2D.SyncTransforms();
+            foreach (Collider2D collider in new Collider2D[] { circle, triangle })
+            {
+                Bounds b = collider.bounds;
+                for (int i = 0; i < SisyPiecePinFeedback.DustMoteCount; i++)
+                {
+                    Vector2 sample =
+                        SisyPiecePinFeedback.PerimeterSample(b, i);
+                    Vector2 contact = collider.ClosestPoint(sample);
+                    Assert.IsFalse(float.IsNaN(contact.x) ||
+                        float.IsNaN(contact.y),
+                        "A curved or triangular block needs a finite particle origin.");
+                    Assert.LessOrEqual(Vector2.Distance(contact, b.center),
+                        b.extents.magnitude + 0.002f,
+                        "Dust should originate at the real shape, not a detached bounding-box corner.");
+                }
+            }
+        }
+
         [UnityTest]
         public IEnumerator PinFeedbackFlashesOnlyTheRimAndReusesPixelDust()
         {
@@ -229,6 +314,9 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(ParticleSystemSimulationSpace.World,
                 dust.main.simulationSpace);
             Assert.IsFalse(dust.main.playOnAwake);
+            Assert.GreaterOrEqual(dust.main.maxParticles,
+                SisyPiecePinFeedback.DustMoteCount,
+                "All twelve motes must fit in the reused emitter.");
             Assert.AreEqual(rootScale, host.transform.localScale,
                 "Pin flash must never scale the physics root.");
             Assert.AreEqual(artScale, piece.visual.transform.localScale,
