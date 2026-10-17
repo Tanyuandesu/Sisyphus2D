@@ -153,6 +153,15 @@ namespace Sisyphus2D
             renderer.enabled = true;
             renderer.color = Color.white;
             StretchFullImageToCollider(piece.Hitbox, renderer, sprite);
+
+            // Stage 2: attach a cached alpha-contour SpriteRenderer as a
+            // child of the full-image artwork so it inherits X/Y stretch.
+            // No duplicate filled sprite, modified collider or new VFX pulse.
+            SisyPinnedEdgeVisual edge = piece.GetComponent<SisyPinnedEdgeVisual>();
+            if (edge == null)
+                edge = piece.gameObject.AddComponent<SisyPinnedEdgeVisual>();
+            edge.Configure(piece, renderer);
+            edge.HideForRent();
             return true;
         }
 
@@ -318,6 +327,15 @@ namespace Sisyphus2D
             // baked green/yellow/pink designs), but preserve alpha exactly.
             temperature.a = requested.a;
             renderer.color = temperature;
+
+            // Phase translucency, temporary-anchor warning flashes and
+            // other alpha cues also attenuate the optional pinned border.
+            if (piece != null)
+            {
+                SisyPinnedEdgeVisual edge =
+                    piece.GetComponent<SisyPinnedEdgeVisual>();
+                if (edge != null) edge.SyncOpacity(requested.a);
+            }
         }
 
         public static void SetInactive(FallingPiece piece)
@@ -327,6 +345,12 @@ namespace Sisyphus2D
                 ? piece.visual : piece.GetComponentInChildren<SpriteRenderer>();
             if (renderer == null || !IsPixelArt(renderer.sprite)) return;
             renderer.color = new Color(0.55f, 0.55f, 0.55f, 1f);
+
+            // Magnet/Repulsor remain physically pinned after seven pulses,
+            // but their spent stone must not advertise an active fixed edge.
+            SisyPinnedEdgeVisual edge =
+                piece.GetComponent<SisyPinnedEdgeVisual>();
+            if (edge != null) edge.DisableForExhaustion();
         }
     }
 }
