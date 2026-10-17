@@ -193,7 +193,8 @@ namespace Sisyphus2D
 
             dustMaterial = new Material(shader);
             dustMaterial.name = "Sisy pin pixel dust";
-            dustMaterial.SetTexture("_MainTex", dustTexture);
+            if (dustMaterial.HasProperty("_MainTex"))
+                dustMaterial.SetTexture("_MainTex", dustTexture);
             if (dustMaterial.HasProperty("_BaseMap"))
                 dustMaterial.SetTexture("_BaseMap", dustTexture);
             return dustMaterial;
