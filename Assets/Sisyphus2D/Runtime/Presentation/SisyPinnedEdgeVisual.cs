@@ -29,6 +29,7 @@ namespace Sisyphus2D
         private SpriteRenderer artwork;
         private SpriteRenderer edge;
         private bool inactive;
+        private float pinFlash;
 
         public SpriteRenderer EdgeRenderer { get { return edge; } }
 
@@ -69,12 +70,14 @@ namespace Sisyphus2D
             edge.maskInteraction = artwork.maskInteraction;
             edge.enabled = false;
             inactive = false;
+            pinFlash = 0f;
             SyncOpacity(artwork.color.a);
         }
 
         public void HideForRent()
         {
             inactive = false;
+            SetPinFlash(0f);
             if (edge != null) edge.enabled = false;
         }
 
@@ -86,11 +89,24 @@ namespace Sisyphus2D
             SyncOpacity(artwork.color.a);
         }
 
+        // The pulse brightens ONLY the existing silhouette edge, not the
+        // entire functional sprite or its collider. It expires in 0.12s.
+        public void SetPinFlash(float intensity)
+        {
+            pinFlash = Mathf.Clamp01(intensity);
+            if (edge == null) return;
+            // A tiny outline-only punch. Neither parent nor artwork scales.
+            edge.transform.localScale = Vector3.one * (1f + 0.025f * pinFlash);
+            SyncOpacity(artwork != null ? artwork.color.a : 1f);
+        }
+
         public void SyncOpacity(float artOpacity)
         {
             if (edge == null || owner == null) return;
             Color c = owner.Role == SisyPieceRole.Normal
                 ? NormalEdge : SpecialEdge;
+            c = Color.Lerp(c,
+                new Color(1f, 0.94f, 0.82f, 0.42f), pinFlash);
             c.a *= Mathf.Clamp01(artOpacity);
             edge.color = c;
         }
@@ -98,12 +114,14 @@ namespace Sisyphus2D
         public void DisableForExhaustion()
         {
             inactive = true;
+            SetPinFlash(0f);
             if (edge != null) edge.enabled = false;
         }
 
         public void HideForPool()
         {
             inactive = false;
+            SetPinFlash(0f);
             if (edge != null) edge.enabled = false;
         }
 
