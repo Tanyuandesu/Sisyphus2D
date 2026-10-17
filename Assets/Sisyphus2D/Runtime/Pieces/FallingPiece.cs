@@ -147,6 +147,16 @@ namespace Sisyphus2D
             for (int i = 0; i < features.Length; i++)
                 if (features[i] != null) features[i].OnPinned(this);
 
+            // Pinned-only outer silhouette: show after the feature applied
+            // any custom pinned alpha (especially Phase / Bomb warnings).
+            // Keep physics root and original SpriteRenderer unchanged.
+            if (IsActive)
+            {
+                SisyPinnedEdgeVisual edge =
+                    GetComponent<SisyPinnedEdgeVisual>();
+                if (edge != null) edge.ShowPinned();
+            }
+
             // Stage 1: SetTint above, and every feature's later SetTint,
             // resolve the pinned state through the same subtle cool tint.
             // Do not overwrite it with a separate normal-piece color here.
@@ -303,6 +313,12 @@ namespace Sisyphus2D
         public void ReturnToPool()
         {
             if (!IsActive) return;
+
+            // Hide BEFORE any feature cleanup and re-rent: pooled sprites
+            // must never briefly expose a stale pinned outline.
+            SisyPinnedEdgeVisual pinnedEdge =
+                GetComponent<SisyPinnedEdgeVisual>();
+            if (pinnedEdge != null) pinnedEdge.HideForPool();
 
             for (int i = 0; i < features.Length; i++)
                 if (features[i] != null) features[i].OnReturnedToPool(this);
