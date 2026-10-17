@@ -4,14 +4,17 @@ using UnityEngine;
 
 namespace Sisyphus2D
 {
-    // Maps all five Normal shapes plus both Functional and eight Special
-    // roles to the correct pixel-art silhouette. One compact atlas is shipped
-    // under Resources/Pieces/SisyPieceAtlas.png at 64 pixels per world unit.
-    // Does not change any physics, shape, collider or piece spawning logic.
+    // Maps five Normal, two Functional, and eight Special pieces to art
+    // taken from the user's own PNG package. Each complete sprite is
+    // independently stretched in X/Y on a child renderer to fit the original
+    // Collider2D dimensions. Does not change physics or spawning logic.
     public static class SisyPixelPieceArt
     {
-        public const string ResourcePath = "Pieces/SisyPieceAtlas";
-        public const float PixelsPerUnit = 64f;
+        // This atlas is derived from the user's 貼圖包.zip. The 5 normal
+        // stones are individually separated from their common source sheet;
+        // none of the 10 individually provided PNGs is clipped to fit.
+        public const string ResourcePath = "Pieces/SisyUserPieceAtlas";
+        public const float PixelsPerUnit = 128f;
 
         private struct Region
         {
@@ -28,25 +31,26 @@ namespace Sisyphus2D
             }
         }
 
-        // Top-left atlas coordinates; script converts to Unity bottom-left
-        // Sprite.Create rectangles. Explicit sizes avoid any 1x1 squeezing.
+        // Complete-image regions in the replacement RGBA atlas.
+        // These Rects SEPARATE PNGs from the atlas; they do not crop any
+        // single block's artwork to match the collision dimensions.
         private static readonly Region[] regions =
         {
-            new Region("normal_square", 0, 0, 64, 64),
-            new Region("normal_rectangle", 66, 0, 104, 48),
-            new Region("normal_trapezoid", 172, 0, 80, 64),
-            new Region("normal_triangle", 254, 0, 72, 72),
-            new Region("normal_circle", 328, 0, 64, 64),
-            new Region("temporary_anchor", 0, 74, 76, 46),
-            new Region("bounce", 78, 74, 86, 33),
-            new Region("rotating_anchor", 166, 74, 138, 24),
-            new Region("bomb_anchor", 306, 74, 69, 69),
-            new Region("moving_anchor", 377, 74, 118, 29),
-            new Region("phase_anchor", 0, 145, 99, 33),
-            new Region("magnet_anchor", 101, 145, 74, 74),
-            new Region("repulsor_anchor", 177, 145, 76, 76),
-            new Region("jester_bomb", 255, 145, 77, 77),
-            new Region("corrupt_anchor", 334, 145, 97, 56)
+            new Region("normal_square", 4, 4, 128, 128),
+            new Region("normal_rectangle", 138, 4, 208, 96),
+            new Region("normal_trapezoid", 352, 4, 160, 128),
+            new Region("normal_triangle", 518, 4, 144, 144),
+            new Region("normal_circle", 668, 4, 128, 128),
+            new Region("temporary_anchor", 802, 4, 151, 92),
+            new Region("bounce", 4, 154, 173, 67),
+            new Region("rotating_anchor", 183, 154, 275, 49),
+            new Region("bomb_anchor", 464, 154, 138, 138),
+            new Region("moving_anchor", 608, 154, 237, 59),
+            new Region("phase_anchor", 4, 298, 198, 67),
+            new Region("magnet_anchor", 208, 298, 148, 148),
+            new Region("repulsor_anchor", 362, 298, 151, 151),
+            new Region("jester_bomb", 519, 298, 154, 154),
+            new Region("corrupt_anchor", 679, 298, 195, 113)
         };
 
         private static readonly Dictionary<string, Sprite> cache =
@@ -122,9 +126,107 @@ namespace Sisyphus2D
             Sprite sprite = GetSprite(key);
             if (sprite == null) return false;
 
+            // Collider shape and size stay on the physics parent.
+            // Artwork uses its own child transform so stretching can be
+            // non-uniform without altering the parent's Collider2D.
+            if (renderer.transform == piece.transform)
+            {
+                Transform child = piece.transform.Find("Sisy User Artwork");
+                SpriteRenderer art = child != null
+                    ? child.GetComponent<SpriteRenderer>() : null;
+                if (art == null)
+                {
+                    GameObject visualChild = new GameObject("Sisy User Artwork");
+                    visualChild.transform.SetParent(piece.transform, false);
+                    art = visualChild.AddComponent<SpriteRenderer>();
+                }
+                art.sortingLayerID = renderer.sortingLayerID;
+                art.sortingOrder = renderer.sortingOrder;
+                art.sharedMaterial = renderer.sharedMaterial;
+                renderer.enabled = false;
+                renderer = art;
+                piece.visual = art;
+            }
+
             renderer.sprite = sprite;
+            renderer.drawMode = SpriteDrawMode.Simple;
+            renderer.enabled = true;
             renderer.color = Color.white;
+            StretchFullImageToCollider(piece.Hitbox, renderer, sprite);
             return true;
+        }
+
+        // The complete PNG is fitted to the exact local collider rectangle.
+        // There is no center crop and the pivot stays centered. The parent
+        // retains its randomized world scale and physics shape unchanged.
+        public static void StretchFullImageToCollider(
+            Collider2D collider, SpriteRenderer artwork, Sprite sprite)
+        {
+            if (collider == null || artwork == null || sprite == null)
+                return;
+            Vector2 center, size;
+            if (!TryGetLocalColliderRect(collider, out center, out size))
+                return;
+
+            Vector2 spriteSize = sprite.bounds.size;
+            if (spriteSize.x < 0.0001f || spriteSize.y < 0.0001f)
+                return;
+
+            artwork.transform.localPosition =
+                new Vector3(center.x, center.y, 0f);
+            artwork.transform.localRotation = Quaternion.identity;
+            artwork.transform.localScale = new Vector3(
+                size.x / spriteSize.x,
+                size.y / spriteSize.y,
+                1f);
+        }
+
+        public static bool TryGetLocalColliderRect(
+            Collider2D collider, out Vector2 center, out Vector2 size)
+        {
+            center = Vector2.zero;
+            size = Vector2.zero;
+            if (collider == null) return false;
+
+            BoxCollider2D box = collider as BoxCollider2D;
+            if (box != null)
+            {
+                center = box.offset;
+                size = box.size;
+                return true;
+            }
+
+            CircleCollider2D circle = collider as CircleCollider2D;
+            if (circle != null)
+            {
+                center = circle.offset;
+                size = Vector2.one * circle.radius * 2f;
+                return true;
+            }
+
+            PolygonCollider2D polygon = collider as PolygonCollider2D;
+            if (polygon != null)
+            {
+                Vector2 low = new Vector2(float.PositiveInfinity,
+                    float.PositiveInfinity);
+                Vector2 high = new Vector2(float.NegativeInfinity,
+                    float.NegativeInfinity);
+                for (int i = 0; i < polygon.pathCount; i++)
+                {
+                    Vector2[] points = polygon.GetPath(i);
+                    for (int j = 0; j < points.Length; j++)
+                    {
+                        low = Vector2.Min(low, points[j]);
+                        high = Vector2.Max(high, points[j]);
+                    }
+                }
+                if (float.IsInfinity(low.x)) return false;
+                size = high - low;
+                center = polygon.offset + (low + high) * 0.5f;
+                return true;
+            }
+
+            return false;
         }
 
         public static Sprite GetSprite(string key)
@@ -151,7 +253,7 @@ namespace Sisyphus2D
                 {
                     Debug.LogWarning(
                         "Sisyphus pixel tileset is missing: " +
-                        "Assets/Sisyphus2D/Resources/Pieces/SisyPieceAtlas.png. " +
+                        "Assets/Sisyphus2D/Resources/Pieces/SisyUserPieceAtlas.png. " +
                         "Keeping procedural placeholders.");
                 }
             }

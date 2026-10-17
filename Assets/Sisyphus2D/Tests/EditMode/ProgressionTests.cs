@@ -35,8 +35,10 @@ namespace Sisyphus2D.Tests
                 "moving_anchor", "phase_anchor", "magnet_anchor",
                 "repulsor_anchor", "jester_bomb", "corrupt_anchor"
             };
-            int[] widths = { 64,104,80,72,64,76,86,138,69,118,99,74,76,77,97 };
-            int[] heights = { 64,48,64,72,64,46,33,24,69,29,33,74,76,77,56 };
+            // Whole-user-image source regions; renderer scales separately
+            // to collision extents at runtime without cropping.
+            int[] widths = { 128,208,160,144,128,151,173,275,138,237,198,148,151,154,195 };
+            int[] heights = { 128,96,128,144,128,92,67,49,138,59,67,148,151,154,113 };
 
             for (int i = 0; i < keys.Length; i++)
             {
@@ -103,9 +105,108 @@ namespace Sisyphus2D.Tests
                     Assert.AreEqual(expected[i], SisyPixelPieceArt.IdentityOf(piece));
                     Assert.IsTrue(SisyPixelPieceArt.TryApply(piece));
                     Assert.AreEqual("SisyPixel/" + expected[i],
-                        piece.GetComponent<SpriteRenderer>().sprite.name);
+                        piece.visual.sprite.name);
+                    Assert.AreNotSame(go.transform, piece.visual.transform,
+                        "Independent art child must not scale the collider.");
+                    Assert.IsFalse(go.GetComponent<SpriteRenderer>().enabled,
+                        "Root renderer must not double-draw the art.");
+                    Assert.AreEqual(SpriteDrawMode.Simple, piece.visual.drawMode);
+                    Vector2 drawn = Vector2.Scale(
+                        piece.visual.sprite.bounds.size,
+                        (Vector2)piece.visual.transform.localScale);
+                    Assert.AreEqual(1f, drawn.x, 0.001f);
+                    Assert.AreEqual(1f, drawn.y, 0.001f);
                 }
                 finally { Object.DestroyImmediate(go); }
+            }
+        }
+
+        [Test]
+        public void UserAtlasStretchesEntireImageToBoxWithoutChangingPhysics()
+        {
+            GameObject go = new GameObject("User art stretch test");
+            try
+            {
+                BoxCollider2D collision = go.AddComponent<BoxCollider2D>();
+                collision.size = new Vector2(2.15f, 0.38f);
+                collision.offset = new Vector2(0.08f, -0.03f);
+                go.AddComponent<Rigidbody2D>();
+                SpriteRenderer source = go.AddComponent<SpriteRenderer>();
+                FallingPiece piece = go.AddComponent<FallingPiece>();
+                piece.shape = SisyPieceShape.Rectangle;
+                piece.role = SisyPieceRole.Special;
+                go.AddComponent<SisyRotatingAnchorFeature>();
+
+                Assert.IsTrue(SisyPixelPieceArt.TryApply(piece));
+                SpriteRenderer art = piece.visual;
+                Assert.IsNotNull(art);
+                Assert.AreNotSame(source, art);
+                Assert.AreSame(go.transform, collision.transform);
+                Assert.AreEqual(new Vector2(2.15f, 0.38f), collision.size);
+                Assert.AreEqual(new Vector2(0.08f, -0.03f),
+                    (Vector2)art.transform.localPosition);
+                Assert.IsFalse(source.enabled);
+                Assert.IsTrue(art.enabled);
+                Assert.AreEqual(SpriteDrawMode.Simple, art.drawMode);
+
+                Vector2 drawn = Vector2.Scale(art.sprite.bounds.size,
+                    (Vector2)art.transform.localScale);
+                Assert.AreEqual(collision.size.x, drawn.x, 0.001f);
+                Assert.AreEqual(collision.size.y, drawn.y, 0.001f);
+                Assert.AreEqual("SisyPixel/rotating_anchor", art.sprite.name);
+
+                // Re-apply/reuse must not create accumulating renderer
+                // children, alter the parent's scale, or revert to crop.
+                Vector3 rootScale = new Vector3(1.3f, 0.8f, 1f);
+                go.transform.localScale = rootScale;
+                Assert.IsTrue(SisyPixelPieceArt.TryApply(piece));
+                Assert.AreEqual(rootScale, go.transform.localScale);
+                Assert.AreEqual(1,
+                    go.GetComponentsInChildren<SpriteRenderer>().Length - 1);
+                Assert.AreEqual(collision.size.x,
+                    art.sprite.bounds.size.x * art.transform.localScale.x,
+                    0.001f);
+                Assert.AreEqual(collision.size.y,
+                    art.sprite.bounds.size.y * art.transform.localScale.y,
+                    0.001f);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void UserAtlasFitsCircleAndTrapezoidToColliderLocalBounds()
+        {
+            GameObject round = new GameObject("User magnet stretch");
+            GameObject trapezoid = new GameObject("User corrupt stretch");
+            try
+            {
+                CircleCollider2D circle = round.AddComponent<CircleCollider2D>();
+                circle.radius = 0.58f;
+                Vector2 center, size;
+                Assert.IsTrue(SisyPixelPieceArt.TryGetLocalColliderRect(
+                    circle, out center, out size));
+                Assert.AreEqual(1.16f, size.x, 0.001f);
+                Assert.AreEqual(1.16f, size.y, 0.001f);
+
+                PolygonCollider2D polygon =
+                    trapezoid.AddComponent<PolygonCollider2D>();
+                polygon.pathCount = 1;
+                polygon.SetPath(0, new[]
+                {
+                    new Vector2(-0.76f, -0.44f),
+                    new Vector2(0.76f, -0.44f),
+                    new Vector2(0.50f, 0.44f),
+                    new Vector2(-0.50f, 0.44f)
+                });
+                Assert.IsTrue(SisyPixelPieceArt.TryGetLocalColliderRect(
+                    polygon, out center, out size));
+                Assert.AreEqual(1.52f, size.x, 0.001f);
+                Assert.AreEqual(0.88f, size.y, 0.001f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(round);
+                Object.DestroyImmediate(trapezoid);
             }
         }
 
