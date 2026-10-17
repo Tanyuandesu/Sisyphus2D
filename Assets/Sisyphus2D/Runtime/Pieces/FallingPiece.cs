@@ -155,6 +155,12 @@ namespace Sisyphus2D
                 SisyPinnedEdgeVisual edge =
                     GetComponent<SisyPinnedEdgeVisual>();
                 if (edge != null) edge.ShowPinned();
+
+                // Only one pin activation per rental can trigger the
+                // 0.12-second flash and five world-space pixel dust motes.
+                SisyPiecePinFeedback feedback =
+                    GetComponent<SisyPiecePinFeedback>();
+                if (feedback != null) feedback.TriggerOnPin();
             }
 
             // Stage 1: SetTint above, and every feature's later SetTint,
@@ -313,6 +319,12 @@ namespace Sisyphus2D
         public void ReturnToPool()
         {
             if (!IsActive) return;
+
+            // End the one-shot and clear its recycled dust first, before
+            // any feature's OnReturnedToPool callback runs.
+            SisyPiecePinFeedback feedback =
+                GetComponent<SisyPiecePinFeedback>();
+            if (feedback != null) feedback.ResetForPool();
 
             // Hide BEFORE any feature cleanup and re-rent: pooled sprites
             // must never briefly expose a stale pinned outline.
