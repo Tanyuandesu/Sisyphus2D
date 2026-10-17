@@ -89,11 +89,20 @@ namespace Sisyphus2D.Tests
             SpriteRenderer art = piece.visual;
             Assert.IsNotNull(art);
             Assert.IsTrue(SisyPixelPieceArt.IsPixelArt(art.sprite));
+            var edge = host.GetComponent<SisyPinnedEdgeVisual>();
+            Assert.IsNotNull(edge);
+            SpriteRenderer rim = edge.EdgeRenderer;
+            Assert.IsNotNull(rim);
+            Assert.IsFalse(rim.enabled,
+                "Falling normal pieces must have no pinned rim.");
             Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
                     SisyPieceRole.Normal, false), art.color,
                 "Falling normal stone should keep its authored sprite with a warm tint.");
 
             piece.Pin();
+            Assert.IsTrue(rim.enabled,
+                "Only pinned normal stones may show the pale outline.");
+            Assert.AreEqual(0.20f, rim.color.a, 0.001f);
             Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
                     SisyPieceRole.Normal, true), art.color,
                 "Pinned normal stone should switch to a cool tint.");
@@ -102,10 +111,16 @@ namespace Sisyphus2D.Tests
                 "Changing temperature must not affect physics collider size.");
 
             piece.ReturnToPool();
+            Assert.IsFalse(rim.enabled,
+                "Pool cleanup hides the rim before the stone can reappear.");
             piece.Rent(owner, piece, 70002, new Vector2(2f, 1f),
                 Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
             Assert.AreSame(art, piece.visual,
                 "Visual child must be reused, not added on each rental.");
+            Assert.AreSame(rim, edge.EdgeRenderer,
+                "Pooling must reuse the same pinned edge renderer.");
+            Assert.IsFalse(rim.enabled,
+                "Re-rented falling stone cannot inherit a pinned rim.");
             Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
                     SisyPieceRole.Normal, false), art.color,
                 "Reused stone must not keep the previous pinned color.");
@@ -130,11 +145,17 @@ namespace Sisyphus2D.Tests
                 Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
             SpriteRenderer art = piece.visual;
             Assert.IsNotNull(art);
+            var edge = host.GetComponent<SisyPinnedEdgeVisual>();
+            Assert.IsNotNull(edge);
+            Assert.IsFalse(edge.EdgeRenderer.enabled);
             Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
                 SisyPieceRole.Special, false), art.color,
                 "OnRented feature tint must preserve warm state.");
 
             piece.Pin();
+            Assert.IsTrue(edge.EdgeRenderer.enabled);
+            Assert.AreEqual(0.15f, edge.EdgeRenderer.color.a, 0.001f,
+                "Colored special stones get a lower-opacity edge.");
             Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
                 SisyPieceRole.Special, true), art.color,
                 "OnPinned feature tint must preserve cool state.");
@@ -146,6 +167,10 @@ namespace Sisyphus2D.Tests
                 "Phase transition must still work after temperature integration.");
             Assert.AreEqual(0.22f, art.color.a, 0.001f,
                 "The phase block must retain its existing translucency.");
+            Assert.IsTrue(edge.EdgeRenderer.enabled);
+            Assert.AreEqual(0.15f * 0.22f,
+                edge.EdgeRenderer.color.a, 0.001f,
+                "The pinned rim must fade together with the phase block.");
             Color pinned = SisyPixelPieceArt.StateTemperature(
                 SisyPieceRole.Special, true);
             Assert.AreEqual(pinned.r, art.color.r, 0.001f);
@@ -155,6 +180,8 @@ namespace Sisyphus2D.Tests
                 "Temperature must not affect intangible collision logic.");
 
             SisyPixelPieceArt.SetInactive(piece);
+            Assert.IsFalse(edge.EdgeRenderer.enabled,
+                "A spent special field loses its outline.");
             Assert.AreEqual(0.55f, art.color.r, 0.001f);
             Assert.AreEqual(0.55f, art.color.g, 0.001f);
             Assert.AreEqual(0.55f, art.color.b, 0.001f);
