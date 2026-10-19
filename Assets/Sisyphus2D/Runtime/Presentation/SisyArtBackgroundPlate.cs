@@ -11,8 +11,9 @@ namespace Sisyphus2D
     // - very small parallax so the valley reads as kilometres away;
     // - 0m starts zoomed into the centre of the composition;
     // - approaching 100m gradually reveals the full 16:9 artwork;
-    // - reveal/tint progression uses the highest reached height, so falling
-    //   does not rewind the sky or suddenly zoom the image back in.
+    // - zoom/reframing follow CURRENT height, so falling reverses them;
+    // - tint alone uses the highest reached height, so atmosphere does not
+    //   flicker backward while the spatial framing remains physically readable.
     [DefaultExecutionOrder(580)] // after SisyCamera, before procedural layers
     public sealed class SisyArtBackgroundPlate : MonoBehaviour
     {
@@ -173,8 +174,11 @@ namespace Sisyphus2D
             highestReachedMeters =
                 Mathf.Max(highestReachedMeters, currentMeters);
 
+            // Spatial presentation follows CURRENT height. On ascent this is
+            // identical to the previous behaviour; on descent it smoothly
+            // returns toward the lower-height crop and framing.
             float targetReveal = HeightProgress(
-                highestReachedMeters,
+                currentMeters,
                 revealStartMeters,
                 revealEndMeters);
 
@@ -182,10 +186,12 @@ namespace Sisyphus2D
                 bottomFraming01,
                 topFraming01,
                 HeightProgress(
-                    highestReachedMeters,
+                    currentMeters,
                     framingStartMeters,
                     framingEndMeters));
 
+            // Atmosphere remains progression-based, so falling does not make
+            // the world repeatedly jump between earlier/later colour states.
             float targetTint = HeightProgress(
                 highestReachedMeters,
                 tintStartMeters,
