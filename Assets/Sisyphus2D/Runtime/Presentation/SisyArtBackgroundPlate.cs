@@ -30,7 +30,7 @@ namespace Sisyphus2D
         [Header("0-100m composition reveal")]
         [Min(0f)] public float revealStartMeters = 0f;
         [Min(1f)] public float revealEndMeters = 100f;
-        [Range(1f, 1.60f)] public float bottomZoomScale = 1.50f;
+        [Range(1f, 1.60f)] public float bottomZoomScale = 1.35f;
         [Range(1f, 1.20f)] public float topZoomScale = 1.00f;
         [Min(0.1f)] public float revealResponseSeconds = 3.5f;
 
