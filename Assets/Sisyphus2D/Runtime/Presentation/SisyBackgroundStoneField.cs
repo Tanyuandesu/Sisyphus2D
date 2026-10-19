@@ -12,6 +12,9 @@ namespace Sisyphus2D
     public sealed class SisyBackgroundStoneField : MonoBehaviour
     {
         public const int StoneCapacity = 14;
+        // Keep the renderer pool size stable, but only animate ten stones.
+        // 10 / 14 = 71.4%, i.e. roughly 30% less visible density.
+        private const int ActiveStoneCount = 10;
 
         private const int HorizontalLanes = 7;
         private const int RespawnCandidateCount = 8;
@@ -44,6 +47,9 @@ namespace Sisyphus2D
         private int backgroundLayer;
         private bool initialized;
         private bool siteActive;
+        // Visual-only Y compensation keeps the rain stable on screen while
+        // the camera or a recycled parallax chunk moves underneath it.
+        private float visualOffsetY;
 
         public int SiteIndex { get; private set; }
         public bool IsSiteActive { get { return siteActive; } }
@@ -95,8 +101,10 @@ namespace Sisyphus2D
             gameObject.SetActive(false);
         }
 
-        // The fourth argument is now the horizontal half-extent of the
-        // diffuse field, not a left/right cluster offset.
+        // The fourth argument is the horizontal half-extent of the diffuse
+        // field, not a left/right cluster offset. When a pooled backdrop
+        // chunk is rebound to another absolute height, preserve the existing
+        // rain instead of rebuilding it in one frame.
         public void Bind(
             int worldIndex,
             float segmentVisualHeight,
@@ -109,22 +117,49 @@ namespace Sisyphus2D
             {
                 siteActive = false;
                 HideAll();
+                visualOffsetY = 0f;
                 gameObject.SetActive(false);
                 return;
             }
 
+            float newHeight = Mathf.Max(3f, segmentVisualHeight);
+            bool preserveRain = siteActive && gameObject.activeSelf;
+
+            if (preserveRain)
+            {
+                // chunk.root has already moved to worldIndex * newHeight.
+                // Cancel that discrete pooled-chunk jump so every stone keeps
+                // the same apparent screen position.
+                visualOffsetY -= (worldIndex - SiteIndex) * newHeight;
+            }
+
             SiteIndex = worldIndex;
-            height = Mathf.Max(3f, segmentVisualHeight);
+            height = newHeight;
             halfWidth = Mathf.Max(4f, horizontalHalfExtent);
             transform.localPosition = Vector3.zero;
-
-            randomState = Seed(worldIndex, backgroundLayer);
             CollapseEvents = 0;
 
+            if (preserveRain)
+                return;
+
+            randomState = Seed(worldIndex, backgroundLayer);
+            visualOffsetY = 0f;
             HideAll();
             siteActive = true;
             gameObject.SetActive(true);
             PrefillDiffuseField();
+        }
+
+        // The normal parallax root shifts vertically when the camera moves.
+        // For background rain that creates an unwanted collective jump.
+        // Counter-shift only the rain sprites, leaving the ruins themselves
+        // with their normal parallax.
+        public void CompensateCameraMotion(
+            float cameraDeltaY,
+            float parallaxFactor)
+        {
+            if (!siteActive) return;
+            visualOffsetY += cameraDeltaY * Mathf.Clamp01(parallaxFactor);
         }
 
         public static uint Seed(int worldIndex, int layer)
@@ -179,7 +214,7 @@ namespace Sisyphus2D
             // sequence plus jitter so the stones do not form rows.
             const float golden = 0.61803398875f;
 
-            for (int i = 0; i < stones.Length; i++)
+            for (int i = 0; i < ActiveStoneCount; i++)
             {
                 Stone stone = stones[i];
 
@@ -208,7 +243,7 @@ namespace Sisyphus2D
         {
             float bottom = height * BottomRecycle;
 
-            for (int i = 0; i < stones.Length; i++)
+            for (int i = 0; i < ActiveStoneCount; i++)
             {
                 Stone stone = stones[i];
                 if (stone.state != StoneState.Falling)
@@ -226,7 +261,7 @@ namespace Sisyphus2D
                 else if (stone.position.x > wrap)
                     stone.position.x = -wrap;
 
-                if (stone.position.y < bottom)
+                if (stone.position.y + visualOffsetY < bottom)
                     RecycleAbove(stone);
 
                 Draw(stone);
@@ -256,9 +291,12 @@ namespace Sisyphus2D
 
         private void RecycleAbove(Stone stone)
         {
+            float spawnDisplayY =
+                height * Mathf.Lerp(TopSpawnMin, TopSpawnMax, NextFloat());
+
             stone.position = new Vector2(
                 ChooseDiffuseRespawnX(),
-                height * Mathf.Lerp(TopSpawnMin, TopSpawnMax, NextFloat()));
+                spawnDisplayY - visualOffsetY);
 
             stone.lane = LaneForX(stone.position.x);
             RandomizeMotion(stone, true);
@@ -289,7 +327,7 @@ namespace Sisyphus2D
                 float candidateX = normalizedX * halfWidth;
 
                 float nearest = halfWidth * 2f;
-                for (int i = 0; i < stones.Length; i++)
+                for (int i = 0; i < ActiveStoneCount; i++)
                 {
                     Stone other = stones[i];
                     if (other.state != StoneState.Falling
@@ -325,7 +363,7 @@ namespace Sisyphus2D
             Transform t = stone.renderer.transform;
             t.localPosition = new Vector3(
                 stone.position.x,
-                stone.position.y,
+                stone.position.y + visualOffsetY,
                 0f);
             t.localRotation = Quaternion.Euler(0f, 0f, stone.angle);
             t.localScale = new Vector3(stone.size, stone.size, 1f);
