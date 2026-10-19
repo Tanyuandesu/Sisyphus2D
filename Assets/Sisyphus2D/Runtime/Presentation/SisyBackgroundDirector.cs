@@ -32,6 +32,8 @@ namespace Sisyphus2D
         private SisyGameConfig config;
         private GameObject sceneryRoot;
         private Layer[] layers;
+        private float previousCameraY;
+        private bool hasPreviousCameraY;
 
         private sealed class Layer
         {
@@ -157,6 +159,9 @@ namespace Sisyphus2D
         {
             if (gameCamera == null || layers == null) return;
             Vector2 cameraXY = gameCamera.transform.position;
+            float cameraDeltaY = hasPreviousCameraY
+                ? cameraXY.y - previousCameraY
+                : 0f;
             float height = WorldChunkHeight;
             int center = ChunkAtHeight(cameraXY.y, height);
 
@@ -180,9 +185,20 @@ namespace Sisyphus2D
                     // No extra Update dispatch or physics world is needed.
                     if (chunk.stoneField != null &&
                         chunk.stoneField.IsSiteActive)
+                    {
+                        // Cancel the vertical component of camera/parallax
+                        // motion for the rain only. Stones should keep falling
+                        // steadily even when the player climbs or drops fast.
+                        chunk.stoneField.CompensateCameraMotion(
+                            cameraDeltaY,
+                            layer.factor);
                         chunk.stoneField.Step(Time.deltaTime);
+                    }
                 }
             }
+
+            previousCameraY = cameraXY.y;
+            hasPreviousCameraY = true;
         }
 
         private void BuildLayers()
