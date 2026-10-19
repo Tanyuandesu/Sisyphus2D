@@ -2,9 +2,10 @@ using UnityEngine;
 
 namespace Sisyphus2D
 {
-    // Stage 1 living-world prototype: camera-driven geometric ruins at three
-    // depths, with deterministic, reusable height chunks and NO physics.
-    // Later phases can add falling stones and authored height landmarks.
+    // Camera-driven geometric ruins at three depths, with deterministic,
+    // reusable height chunks and NO physics. Far/mid layers also carry a
+    // diffuse recycled stone-rain field so the background reads as ambient
+    // world motion rather than local piles or spawn colonies.
     [DefaultExecutionOrder(600)] // after SisyCamera's LateUpdate
     public sealed class SisyBackgroundDirector : MonoBehaviour
     {
@@ -128,13 +129,12 @@ namespace Sisyphus2D
                 : null;
         }
 
-        // Sites appear on alternate absolute height bands and are recycled
-        // with their chunk; the same layout works beyond the 300m goal.
+        // Every reusable far/mid chunk owns a small pooled rain field.
+        // Continuous coverage is cheaper and visually calmer than sparse
+        // settlement sites that accumulate into visible colonies.
         public static bool HasStoneSite(int layer, int worldIndex)
         {
-            if (layer == 1) return worldIndex % 3 == 0;
-            if (layer == 2) return (worldIndex + 1) % 3 == 0;
-            return false;
+            return layer == 1 || layer == 2;
         }
 
         public Transform FindVisibleChunk(int layer, int chunkIndex)
@@ -229,9 +229,8 @@ namespace Sisyphus2D
                         chunk.shapes[j] = renderer;
                     }
 
-                    // Two remote settlement belts at different depths,
-                    // each spanning sparse repeating height bands.
-                    // No site is added to the extreme far silhouette layer.
+                    // Continuous visual-only stone rain at two depths.
+                    // No dynamic stones are added to the extreme silhouette layer.
                     if (l == 1 || l == 2)
                     {
                         GameObject site = new GameObject(
@@ -334,12 +333,16 @@ namespace Sisyphus2D
 
             if (chunk.stoneField != null)
             {
+                // Overscan the full viewport width so recycled stones enter
+                // from everywhere rather than from one left/right colony.
                 float halfWidth = gameCamera.orthographicSize *
-                    gameCamera.aspect;
-                float horizontal = layerIndex == 1
-                    ? -halfWidth * 0.65f : halfWidth * 0.65f;
-                chunk.stoneField.Bind(worldIndex, heightRange,
-                    horizontal, HasStoneSite(layerIndex, worldIndex));
+                    gameCamera.aspect * 1.18f;
+
+                chunk.stoneField.Bind(
+                    worldIndex,
+                    heightRange,
+                    halfWidth,
+                    HasStoneSite(layerIndex, worldIndex));
             }
         }
 
