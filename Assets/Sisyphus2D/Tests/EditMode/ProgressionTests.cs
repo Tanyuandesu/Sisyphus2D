@@ -41,14 +41,16 @@ namespace Sisyphus2D.Tests
                 Assert.AreEqual(expected.x, result.x, 0.0001f);
                 Assert.AreEqual(expected.y, result.y, 0.0001f);
 
-                // Looking down and then back must restore the EXACT pose.
-                SisyBackgroundDirector.ProjectWorldPoint(
+                // Recomputing with the original camera pose is independent
+                // of the intermediate look-down projection.
+                Vector2 before = SisyBackgroundDirector.ProjectWorldPoint(
+                    point, cameraStart, depth);
+                Vector2 mid = SisyBackgroundDirector.ProjectWorldPoint(
                     point, cameraLookDown, depth);
-                Assert.AreEqual(
-                    SisyBackgroundDirector.ProjectWorldPoint(
-                        point, cameraStart, depth),
-                    SisyBackgroundDirector.ProjectWorldPoint(
-                        point, cameraStart, depth));
+                Vector2 after = SisyBackgroundDirector.ProjectWorldPoint(
+                    point, cameraStart, depth);
+                Assert.AreEqual(before, after);
+                Assert.AreNotEqual(before, mid);
                 Vector2 shift = SisyBackgroundDirector.CameraOffset(
                     cameraLookDown, depth) -
                     SisyBackgroundDirector.CameraOffset(
