@@ -32,10 +32,43 @@ namespace Sisyphus2D.Tests
 
             Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(1, 0));
             Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(1, 3));
-            Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(1, 1));
             Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(2, 2));
             Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(2, 5));
-            Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(2, 3));
+            Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(0, 12, 0));
+            Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(1, 12, 99));
+            Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(2, 12, -1));
+
+            Assert.AreEqual(3, SisyBackgroundDirector.FarSiteSlotsPerChunk);
+            Assert.AreEqual(2, SisyBackgroundDirector.MidSiteSlotsPerChunk);
+            int sitesAtFar = 0, sitesAtMid = 0;
+            for (int index = 0; index < 30; index++)
+            {
+                for (int slot = 0; slot < 3; slot++)
+                    if (SisyBackgroundDirector.HasStoneSite(1, index, slot))
+                        sitesAtFar++;
+                for (int slot = 0; slot < 2; slot++)
+                    if (SisyBackgroundDirector.HasStoneSite(2, index, slot))
+                        sitesAtMid++;
+            }
+            Assert.Greater(sitesAtFar, 20);
+            Assert.Greater(sitesAtMid, 10);
+            Assert.Less(sitesAtFar, 90);
+            Assert.Less(sitesAtMid, 60);
+
+            for (int slot = 0; slot < 3; slot++)
+            {
+                float x = SisyBackgroundDirector.SiteHorizontalFraction(
+                    1, 9, slot);
+                Assert.That(x, Is.InRange(0f, 1f));
+                Assert.AreEqual(x, SisyBackgroundDirector.SiteHorizontalFraction(
+                    1, 9, slot));
+            }
+            Assert.Less(
+                SisyBackgroundDirector.SiteHorizontalFraction(1, 9, 0),
+                SisyBackgroundDirector.SiteHorizontalFraction(1, 9, 1));
+            Assert.Less(
+                SisyBackgroundDirector.SiteHorizontalFraction(1, 9, 1),
+                SisyBackgroundDirector.SiteHorizontalFraction(1, 9, 2));
 
             // Deterministic scenery seeds must be independent of refresh
             // order, while distant sites use distinct depth sequences.
@@ -44,7 +77,37 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(a, SisyBackgroundStoneField.Seed(9, 1));
             Assert.AreNotEqual(a, SisyBackgroundStoneField.Seed(10, 1));
             Assert.AreNotEqual(a, SisyBackgroundStoneField.Seed(9, 2));
-            Assert.AreEqual(14, SisyBackgroundStoneField.StoneCapacity);
+            Assert.AreEqual(7, SisyBackgroundStoneField.StoneCapacity);
+        }
+
+        [Test]
+        public void DiffuseAirborneLatticeCoversEveryDepthWithoutScreenLock()
+        {
+            Vector2 cameraA = new Vector2(1f, 25f);
+            Vector2 cameraB = new Vector2(5f, 55f);
+            foreach (float depth in new[] { 0.08f, 0.25f, 0.55f })
+            {
+                Vector2 anchor = new Vector2(3.2f, 10.6f);
+                Vector2 a = SisyBackgroundDriftLayer.ProjectLatticePoint(
+                    cameraA, depth, anchor);
+                Vector2 b = SisyBackgroundDriftLayer.ProjectLatticePoint(
+                    cameraB, depth, anchor);
+                Vector2 delta = b - a;
+                Assert.AreEqual(
+                    (cameraB.x - cameraA.x) * (1f - depth),
+                    delta.x, 0.0001f);
+                Assert.AreEqual(
+                    (cameraB.y - cameraA.y) * (1f - depth),
+                    delta.y, 0.0001f);
+
+                int original = SisyBackgroundDriftLayer.LatticeIndex(
+                    cameraA.y, depth, 2.4f);
+                Assert.AreEqual(original,
+                    SisyBackgroundDriftLayer.LatticeIndex(
+                        cameraA.y, depth, 2.4f));
+            }
+            Assert.AreEqual(-1,
+                SisyBackgroundDriftLayer.LatticeIndex(-0.1f, 0.25f, 2.4f));
         }
 
         [Test]
