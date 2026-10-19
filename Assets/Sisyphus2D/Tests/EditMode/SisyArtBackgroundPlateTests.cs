@@ -25,19 +25,19 @@ namespace Sisyphus2D.Tests
         [Test]
         public void ZoomScale_RevealsFullCompositionBy100m()
         {
-            Assert.AreEqual(1.28f,
+            Assert.AreEqual(1.50f,
                 SisyArtBackgroundPlate.ZoomScale(
-                    0f, 0f, 100f, 1.28f, 1f),
+                    0f, 0f, 100f, 1.50f, 1f),
                 0.0001f);
 
-            Assert.AreEqual(1.14f,
+            Assert.AreEqual(1.25f,
                 SisyArtBackgroundPlate.ZoomScale(
-                    50f, 0f, 100f, 1.28f, 1f),
+                    50f, 0f, 100f, 1.50f, 1f),
                 0.0001f);
 
             Assert.AreEqual(1f,
                 SisyArtBackgroundPlate.ZoomScale(
-                    100f, 0f, 100f, 1.28f, 1f),
+                    100f, 0f, 100f, 1.50f, 1f),
                 0.0001f);
         }
 
