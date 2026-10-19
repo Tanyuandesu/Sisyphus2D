@@ -2,15 +2,16 @@ using UnityEngine;
 
 namespace Sisyphus2D
 {
-    // Authored extreme-distance backdrop for the first 0-100m.
+    // Authored extreme-distance backdrop for the full 0-300m ascent.
     //
     // The artwork is a normal Sprite asset placed at:
     // Assets/Sisyphus2D/Resources/Background/BG_MoonValley_0_100.png
     //
     // Presentation rules:
     // - very small parallax so the valley reads as kilometres away;
-    // - 0m starts zoomed into the centre of the composition;
-    // - approaching 100m gradually reveals the full 16:9 artwork;
+    // - the 1:3 artwork is traversed vertically across the full 0-300m climb;
+    // - 0m begins at the cold bottom, ~100m reaches the moon transition,
+    //   ~200m reaches the bright upper ruins, and 300m reaches the warm sky city;
     // - zoom/reframing follow CURRENT height, so falling reverses them;
     // - tint alone uses the highest reached height, so atmosphere does not
     //   flicker backward while the spatial framing remains physically readable.
@@ -28,25 +29,27 @@ namespace Sisyphus2D
         [Range(0f, 0.05f)] public float verticalParallax = 0.008f;
         [Range(1f, 1.15f)] public float overscan = 1.03f;
 
-        [Header("0-100m composition reveal")]
+        [Header("0-300m composition reveal")]
         [Min(0f)] public float revealStartMeters = 0f;
-        [Min(1f)] public float revealEndMeters = 100f;
+        [Min(1f)] public float revealEndMeters = 300f;
         [Range(1f, 1.60f)] public float bottomZoomScale = 1.35f;
         [Range(1f, 1.20f)] public float topZoomScale = 1.00f;
         [Min(0.1f)] public float revealResponseSeconds = 3.5f;
 
-        [Header("0-100m vertical framing")]
-        [Min(0f)] public float framingStartMeters = 0f;
-        [Min(1f)] public float framingEndMeters = 100f;
+        [Header("0-300m vertical framing")]
         [Tooltip("0 = lowest safe framing, 1 = highest safe framing.")]
-        [Range(0f, 1f)] public float bottomFraming01 = 0.02f;
-        [Tooltip("Higher values reveal more of the moon/sky by 100m.")]
-        [Range(0f, 1f)] public float topFraming01 = 0.82f;
+        [Range(0f, 1f)] public float bottomFraming01 = 0.00f;
+        [Tooltip("Framing target at 100m. About one quarter of the image travel keeps the moon as the first transition anchor.")]
+        [Range(0f, 1f)] public float framingAt100m01 = 0.25f;
+        [Tooltip("Framing target at 200m. The upper half is deliberately longer so visual travel accelerates toward the ending.")]
+        [Range(0f, 1f)] public float framingAt200m01 = 0.57f;
+        [Tooltip("300m reaches the highest safe crop of the long artwork.")]
+        [Range(0f, 1f)] public float topFraming01 = 1.00f;
         [Min(0.1f)] public float framingResponseSeconds = 3.5f;
 
-        [Header("0-100m colour progression")]
-        [Min(0f)] public float tintStartMeters = 18f;
-        [Min(1f)] public float tintEndMeters = 100f;
+        [Header("0-300m colour progression")]
+        [Min(0f)] public float tintStartMeters = 60f;
+        [Min(1f)] public float tintEndMeters = 300f;
         [Min(0.1f)] public float tintResponseSeconds = 4f;
         public Color bottomColdTint = new Color(0.82f, 0.88f, 1.00f, 1f);
         public Color upperNightTint = new Color(0.98f, 0.97f, 0.94f, 1f);
@@ -114,6 +117,31 @@ namespace Sisyphus2D
                 HeightProgress(meters, start, end));
         }
 
+        public static float LongPlateFraming(
+            float meters,
+            float bottom,
+            float at100,
+            float at200,
+            float top)
+        {
+            if (meters <= 100f)
+                return Mathf.Lerp(
+                    bottom,
+                    at100,
+                    HeightProgress(meters, 0f, 100f));
+
+            if (meters <= 200f)
+                return Mathf.Lerp(
+                    at100,
+                    at200,
+                    HeightProgress(meters, 100f, 200f));
+
+            return Mathf.Lerp(
+                at200,
+                top,
+                HeightProgress(meters, 200f, 300f));
+        }
+
         public static Vector2 PlatePosition(
             Vector2 cameraXY, float horizontalFactor, float verticalFactor)
         {
@@ -140,7 +168,7 @@ namespace Sisyphus2D
             }
 
             GameObject root =
-                new GameObject("SISY ART BACKGROUND / 0-100m moon valley");
+                new GameObject("SISY ART BACKGROUND / 0-300m ascent");
             plateRoot = root.transform;
 
             GameObject visual =
@@ -182,13 +210,12 @@ namespace Sisyphus2D
                 revealStartMeters,
                 revealEndMeters);
 
-            float targetFraming = Mathf.Lerp(
+            float targetFraming = LongPlateFraming(
+                currentMeters,
                 bottomFraming01,
-                topFraming01,
-                HeightProgress(
-                    currentMeters,
-                    framingStartMeters,
-                    framingEndMeters));
+                framingAt100m01,
+                framingAt200m01,
+                topFraming01);
 
             // Atmosphere remains progression-based, so falling does not make
             // the world repeatedly jump between earlier/later colour states.
@@ -281,17 +308,24 @@ namespace Sisyphus2D
                 new Vector3(finalScale, finalScale, 1f);
 
             // Only use image area that exists outside the viewport.
-            // framing01 = 0 shows the lowest safe portion of the artwork
-            // (sprite moves upward). framing01 = 1 shows the highest safe
-            // portion (sprite moves downward). This prevents exposed edges.
+            // framing01 = 0 shows the lowest safe portion of the artwork;
+            // framing01 = 1 shows the highest safe portion.
             float scaledHeight = spriteSize.y * finalScale;
             float safeHalfTravel =
                 Mathf.Max(0f, (scaledHeight - viewHeight) * 0.5f);
 
-            float safeY = Mathf.Lerp(
+            // plateRoot carries the tiny world-space parallax. Compensate for
+            // that offset before applying the framing target, otherwise a long
+            // 0-300m climb could push the sprite past its safe top/bottom edge.
+            float rootRelativeY =
+                plateRoot.position.y - gameCamera.transform.position.y;
+
+            float desiredRelativeY = Mathf.Lerp(
                 safeHalfTravel,
                 -safeHalfTravel,
                 Mathf.Clamp01(framing01));
+
+            float safeY = desiredRelativeY - rootRelativeY;
 
             visual.localPosition =
                 new Vector3(0f, safeY, 0f);
