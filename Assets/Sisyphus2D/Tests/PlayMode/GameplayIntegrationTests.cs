@@ -72,6 +72,120 @@ namespace Sisyphus2D.Tests
             return npc;
         }
 
+        [Test]
+        public void DistantStoneFieldFallsSettlesCollapsesAndReusesRenderers()
+        {
+            GameObject host = NewObject("Independent remote stone field");
+            var field = host.AddComponent<SisyBackgroundStoneField>();
+            field.Initialize(1);
+            Assert.IsFalse(field.IsSiteActive);
+            Assert.AreEqual(14, field.StoneRendererCount);
+            field.Bind(3, 5.5f, -5f, true);
+            Assert.IsTrue(field.IsSiteActive);
+            Assert.AreEqual(3, field.SiteIndex);
+
+            int spriteCount = host
+                .GetComponentsInChildren<SpriteRenderer>(true).Length;
+            Assert.AreEqual(SisyBackgroundStoneField.StoneCapacity,
+                spriteCount);
+            Assert.AreEqual(0, host
+                .GetComponentsInChildren<Rigidbody2D>(true).Length);
+            Assert.AreEqual(0, host
+                .GetComponentsInChildren<Collider2D>(true).Length);
+            for (int i = 0; i < field.StoneRendererCount; i++)
+            {
+                SpriteRenderer sprite = field.GetStoneRenderer(i);
+                Assert.IsNotNull(sprite.sprite);
+                Assert.IsFalse(sprite.enabled);
+                Assert.Less(sprite.sortingOrder, -2);
+            }
+
+            UnityEngine.Random.State gameplayRandomBefore =
+                UnityEngine.Random.state;
+            for (int i = 0; i < 30; i++)
+                field.Step(0.2f);
+            Assert.AreEqual(gameplayRandomBefore, UnityEngine.Random.state,
+                "Background simulation must never advance gameplay RNG.");
+            Assert.Greater(field.LiveCount, 0);
+            Assert.Greater(field.SettledCount, 0,
+                "The remote stones should actually settle into a structure.");
+
+            int settled = field.SettledCount;
+            int collapsing = field.CollapseEvents;
+            Vector3 firstStone = field.GetStoneRenderer(0)
+                .transform.localPosition;
+            field.Step(0f);
+            Assert.AreEqual(settled, field.SettledCount,
+                "A paused (deltaTime=0) world must remain frozen.");
+            Assert.AreEqual(firstStone, field.GetStoneRenderer(0)
+                .transform.localPosition);
+            Assert.AreEqual(collapsing, field.CollapseEvents);
+
+            // Rebinding after chunk recycling reconstructs the exact
+            // same world-seeded activity without scene allocations.
+            field.Bind(3, 5.5f, -5f, true);
+            for (int i = 0; i < 30; i++)
+                field.Step(0.2f);
+            Assert.AreEqual(settled, field.SettledCount);
+            Assert.AreEqual(firstStone, field.GetStoneRenderer(0)
+                .transform.localPosition);
+
+            for (int i = 0; i < 180; i++)
+                field.Step(0.2f);
+            Assert.Greater(field.CollapseEvents, 0,
+                "A populated distant stone stack must occasionally collapse.");
+            Assert.AreEqual(spriteCount, host
+                .GetComponentsInChildren<SpriteRenderer>(true).Length,
+                "Remote stones must reuse their fixed-size render pool.");
+            field.Bind(4, 5.5f, -5f, false);
+            Assert.IsFalse(field.IsSiteActive);
+            Assert.AreEqual(0, field.LiveCount);
+            Assert.IsFalse(host.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator RemoteStoneSitesTravelWithBothParallaxDepths()
+        {
+            GameObject host = NewObject("Remote parallax sites camera");
+            Camera camera = host.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 5f;
+            camera.transform.position = new Vector3(0f, 55f, -10f);
+            var director = host.AddComponent<SisyBackgroundDirector>();
+            director.Initialize(camera, session.config);
+            Assert.GreaterOrEqual(director.VisibleStoneSiteCount, 2,
+                "At least two distinct remote areas should be visible.");
+
+            const float chunkHeight = 22f;
+            int nearIndex = SisyBackgroundDirector.ChunkAtHeight(
+                55f, chunkHeight);
+            bool seenFar = false, seenMid = false;
+            for (int layer = 1; layer <= 2; layer++)
+            {
+                for (int index = nearIndex - 4; index <= nearIndex + 4; index++)
+                {
+                    SisyBackgroundStoneField site =
+                        director.FindStoneSite(layer, index);
+                    if (site == null || !site.IsSiteActive) continue;
+                    Assert.IsNotNull(site.GetStoneRenderer(0));
+                    if (layer == 1) seenFar = true;
+                    if (layer == 2) seenMid = true;
+                }
+            }
+            Assert.IsTrue(seenFar && seenMid,
+                "The two world activities must occupy different depths.");
+
+            // Camera teleport changes which height-bands are assigned.
+            camera.transform.position = new Vector3(4f, 298f, -10f);
+            director.Refresh();
+            Assert.Greater(director.VisibleStoneSiteCount, 0);
+            Assert.IsNotNull(director.FindStoneSite(1, 12));
+            Assert.IsTrue(director.FindStoneSite(1, 12).IsSiteActive);
+
+            Object.Destroy(host);
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator ThreeParallaxLayersFollowCameraAndReuseStableRuins()
         {
