@@ -218,8 +218,11 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(1, second.SiteSlot);
             Assert.AreNotEqual(first.transform.localPosition,
                 second.transform.localPosition);
-            first.Step(5f);
-            second.Step(5f);
+            for (int tick = 0; tick < 10; tick++)
+            {
+                first.Step(0.2f);
+                second.Step(0.2f);
+            }
             Assert.Greater(first.LiveCount, 0);
             Assert.Greater(second.LiveCount, 0);
             Assert.AreEqual(14, host.GetComponentsInChildren<
