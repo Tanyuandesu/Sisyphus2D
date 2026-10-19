@@ -317,7 +317,7 @@ namespace Sisyphus2D
                 drifting.transform.SetParent(sceneryRoot.transform, false);
                 var field = drifting.AddComponent<SisyBackgroundDriftLayer>();
                 int columns = l == 0 ? 8 : l == 1 ? 6 : 4;
-                int rows = l == 0 ? 4 : l == 1 ? 3 : 2;
+                int rows = l == 0 ? 4 : 3;
                 field.Initialize(gameCamera, factors[l], l,
                     columns, rows);
                 driftLayers[l] = field;
