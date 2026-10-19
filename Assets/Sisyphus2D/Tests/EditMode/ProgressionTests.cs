@@ -25,6 +25,72 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void PersistentRouteLandmarksCoverEveryRestBandAndContinueAboveGoal()
+        {
+            Assert.AreEqual(8, SisyBackgroundLandmark.RouteCount);
+            bool beyondGoal = false;
+            bool[] depthSeen = new bool[3];
+
+            for (int i = 0; i < SisyBackgroundLandmark.RouteCount; i++)
+            {
+                SisyBackgroundLandmark.LandmarkSpec spec =
+                    SisyBackgroundLandmark.RouteAt(i);
+                Assert.IsNotEmpty(spec.name);
+                Assert.That(spec.depthLayer, Is.InRange(0, 2));
+                Assert.Greater(spec.topMeters, spec.bottomMeters);
+                Assert.That(spec.horizontal, Is.InRange(-1f, 1f));
+                depthSeen[spec.depthLayer] = true;
+                if (spec.topMeters > 300f) beyondGoal = true;
+            }
+            Assert.IsTrue(beyondGoal,
+                "The challenge may end at 300m but the world continues.");
+            foreach (bool seen in depthSeen) Assert.IsTrue(seen);
+
+            for (int meters = 0; meters <= 300; meters += 50)
+            {
+                int overlapping = 0;
+                for (int i = 0; i < SisyBackgroundLandmark.RouteCount; i++)
+                    if (SisyBackgroundLandmark.CoversHeight(
+                        SisyBackgroundLandmark.RouteAt(i), meters))
+                        overlapping++;
+                Assert.Greater(overlapping, 0,
+                    "Route must have a large landmark near " + meters + "m");
+            }
+
+            Assert.IsTrue(SisyBackgroundLandmark.CoversHeight(
+                SisyBackgroundLandmark.RouteAt(0), 0f));
+            Assert.IsTrue(SisyBackgroundLandmark.CoversHeight(
+                SisyBackgroundLandmark.RouteAt(6), 300f));
+        }
+
+        [Test]
+        public void LandmarkHeightProjectionUsesAbsoluteCameraWithoutDrift()
+        {
+            const float worldCenter = 205f;
+            const float span = 74f;
+            const float depth = 0.55f;
+            Assert.AreEqual(205f,
+                SisyBackgroundLandmark.ProjectedCenter(
+                    worldCenter, 205f, depth), 0.0001f);
+            Assert.IsTrue(SisyBackgroundLandmark.OverlapsView(
+                worldCenter, span, 205f, depth, 5f));
+            Assert.IsFalse(SisyBackgroundLandmark.OverlapsView(
+                worldCenter, span, 20f, depth, 5f));
+            Assert.IsFalse(SisyBackgroundLandmark.OverlapsView(
+                worldCenter, span, 298f, depth, 5f));
+
+            float original = SisyBackgroundLandmark.ProjectedCenter(
+                worldCenter, 180f, depth);
+            SisyBackgroundLandmark.ProjectedCenter(
+                worldCenter, 240f, depth);
+            Assert.AreEqual(original,
+                SisyBackgroundLandmark.ProjectedCenter(
+                    worldCenter, 180f, depth), 0.0001f);
+            Assert.AreEqual(5f, SisyBackgroundLandmark.ProjectedCenter(
+                5f, 5f, 0.08f), 0.0001f);
+        }
+
+        [Test]
         public void RemoteStoneFieldHeightScheduleAndSeedAreDeterministic()
         {
             Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(0, 0));
