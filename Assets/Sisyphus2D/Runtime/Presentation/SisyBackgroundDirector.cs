@@ -19,9 +19,9 @@ namespace Sisyphus2D
 
         private static readonly Color[] Palette =
         {
-            new Color(0.20f, 0.29f, 0.35f, 0.42f),
-            new Color(0.24f, 0.34f, 0.38f, 0.43f),
-            new Color(0.31f, 0.39f, 0.41f, 0.42f)
+            new Color(0.20f, 0.29f, 0.35f, 0.23f),
+            new Color(0.24f, 0.34f, 0.38f, 0.33f),
+            new Color(0.31f, 0.39f, 0.41f, 0.36f)
         };
         private static readonly string[] LayerNames =
             { "01 Distant silhouettes", "02 Far ruins", "03 Midground fragments" };
@@ -258,7 +258,16 @@ namespace Sisyphus2D
                             0.6f + size * 1.7f, 1f);
                         break;
                 }
-                transform.localScale = scale;
+                // Density, opacity and silhouette size fall with depth:
+                // distant scenery must not look like interactive blocks or
+                // paint an opaque curtain across the screen.
+                bool visible = layerIndex == 0
+                    ? i == 1 || i == 3
+                    : layerIndex == 1 || i != 4;
+                chunk.shapes[i].enabled = visible;
+                float depthScale = layerIndex == 0 ? 0.42f
+                    : layerIndex == 1 ? 0.65f : 0.85f;
+                transform.localScale = scale * depthScale;
                 Color color = Palette[layerIndex];
                 color.a *= Mathf.Lerp(0.65f, 1f, tone);
                 if (i == 3)
