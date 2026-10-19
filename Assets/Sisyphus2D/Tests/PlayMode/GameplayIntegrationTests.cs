@@ -73,6 +73,97 @@ namespace Sisyphus2D.Tests
         }
 
         [UnityTest]
+        public IEnumerator ThreeParallaxLayersFollowCameraAndReuseStableRuins()
+        {
+            GameObject host = NewObject("Parallax test camera");
+            Camera camera = host.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 5f;
+            camera.transform.position = new Vector3(0f, 55f, -10f);
+            SisyBackgroundDirector director =
+                host.AddComponent<SisyBackgroundDirector>();
+            director.Initialize(camera, session.config);
+
+            Assert.IsTrue(director.IsReady);
+            Assert.AreEqual(3, director.LayerCount);
+            Assert.AreEqual(22f, director.WorldChunkHeight, 0.001f);
+
+            float[] factors = { 0.08f, 0.25f, 0.55f };
+            Vector3[] initialRoots = new Vector3[3];
+            int firstIndex = SisyBackgroundDirector.ChunkAtHeight(
+                55f, director.WorldChunkHeight);
+            Vector3[] initialShapes = new Vector3[3];
+            for (int i = 0; i < 3; i++)
+            {
+                Transform layer = director.GetLayerRoot(i);
+                Assert.IsNotNull(layer);
+                initialRoots[i] = layer.position;
+                Assert.AreEqual(55f * (1f - factors[i]),
+                    layer.position.y, 0.001f);
+                Assert.AreEqual(0, layer.GetComponentsInChildren<
+                    Collider2D>(true).Length,
+                    "The background is purely graphical and may not collide.");
+                Assert.AreEqual(0, layer.GetComponentsInChildren<
+                    Rigidbody2D>(true).Length);
+                SpriteRenderer[] images =
+                    layer.GetComponentsInChildren<SpriteRenderer>(true);
+                Assert.Greater(images.Length, 0);
+                for (int j = 0; j < images.Length; j++)
+                    Assert.Less(images[j].sortingOrder, -2,
+                        "No background geometry can cover the real platform.");
+
+                Transform original = director.FindVisibleChunk(i, firstIndex);
+                Assert.IsNotNull(original);
+                initialShapes[i] = original.GetChild(1).localPosition;
+            }
+
+            // The exact same camera handles Test and Challenge.
+            // Jumping to high altitude exercises 300m-range scrolling.
+            camera.transform.position = new Vector3(6f, 299f, -10f);
+            director.Refresh();
+            for (int i = 0; i < 3; i++)
+            {
+                Transform layer = director.GetLayerRoot(i);
+                Assert.AreEqual(6f * (1f - factors[i]),
+                    layer.position.x, 0.001f);
+                Assert.AreEqual(299f * (1f - factors[i]),
+                    layer.position.y, 0.001f);
+                int chunkIndex = SisyBackgroundDirector.ChunkAtHeight(
+                    299f, director.WorldChunkHeight);
+                Assert.IsNotNull(director.FindVisibleChunk(i, chunkIndex));
+            }
+
+            // Look down and travel back to an earlier altitude.
+            // Every ruin is reconstructed with the same deterministic hash.
+            camera.transform.position = new Vector3(0f, 55f, -10f);
+            director.Refresh();
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.AreEqual(initialRoots[i],
+                    director.GetLayerRoot(i).position);
+                Transform returned =
+                    director.FindVisibleChunk(i, firstIndex);
+                Assert.IsNotNull(returned);
+                Assert.AreEqual(initialShapes[i],
+                    returned.GetChild(1).localPosition);
+            }
+
+            // Repeated refresh never allocates additional scenery chunks.
+            int[] rendererCounts = new int[3];
+            for (int i = 0; i < 3; i++)
+                rendererCounts[i] = director.GetLayerRoot(i)
+                    .GetComponentsInChildren<SpriteRenderer>(true).Length;
+            for (int n = 0; n < 4; n++) director.Refresh();
+            for (int i = 0; i < 3; i++)
+                Assert.AreEqual(rendererCounts[i],
+                    director.GetLayerRoot(i)
+                    .GetComponentsInChildren<SpriteRenderer>(true).Length);
+
+            Object.Destroy(host);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator PieceTemperatureChangesOnlyOnPinAndResetsOnPoolReuse()
         {
             var owner = new TestOwner();
