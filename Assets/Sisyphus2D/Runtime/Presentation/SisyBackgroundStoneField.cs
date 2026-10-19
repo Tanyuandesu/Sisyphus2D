@@ -331,7 +331,7 @@ namespace Sisyphus2D
                 {
                     Stone other = stones[i];
                     if (other.state != StoneState.Falling
-                        || other.position.y < height * 0.10f)
+                        || other.position.y + visualOffsetY < height * 0.10f)
                         continue;
 
                     nearest = Mathf.Min(
