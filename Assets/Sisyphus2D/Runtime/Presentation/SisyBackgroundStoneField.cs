@@ -15,8 +15,8 @@ namespace Sisyphus2D
 
         private const int HorizontalLanes = 7;
         private const int RespawnCandidateCount = 8;
-        private const float TopSpawnMin = 0.50f;
-        private const float TopSpawnMax = 0.78f;
+        private const float TopSpawnMin = 0.54f;
+        private const float TopSpawnMax = 0.62f;
         private const float BottomRecycle = -0.62f;
 
         // Settled / Collapsing are kept for API compatibility with earlier
