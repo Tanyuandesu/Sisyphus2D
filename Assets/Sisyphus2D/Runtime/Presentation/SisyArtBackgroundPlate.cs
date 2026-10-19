@@ -34,6 +34,15 @@ namespace Sisyphus2D
         [Range(1f, 1.20f)] public float topZoomScale = 1.00f;
         [Min(0.1f)] public float revealResponseSeconds = 3.5f;
 
+        [Header("0-100m vertical framing")]
+        [Min(0f)] public float framingStartMeters = 0f;
+        [Min(1f)] public float framingEndMeters = 100f;
+        [Tooltip("0 = lowest safe framing, 1 = highest safe framing.")]
+        [Range(0f, 1f)] public float bottomFraming01 = 0.02f;
+        [Tooltip("Higher values reveal more of the moon/sky by 100m.")]
+        [Range(0f, 1f)] public float topFraming01 = 0.82f;
+        [Min(0.1f)] public float framingResponseSeconds = 3.5f;
+
         [Header("0-100m colour progression")]
         [Min(0f)] public float tintStartMeters = 18f;
         [Min(1f)] public float tintEndMeters = 100f;
@@ -49,11 +58,13 @@ namespace Sisyphus2D
         private Sprite loadedSprite;
         private float highestReachedMeters;
         private float visualReveal01;
+        private float visualFraming01;
         private float visualTint01;
 
         public bool IsReady { get { return plateRenderer != null && loadedSprite != null; } }
         public float HighestReachedMeters { get { return highestReachedMeters; } }
         public float VisualReveal01 { get { return visualReveal01; } }
+        public float VisualFraming01 { get { return visualFraming01; } }
         public float VisualTint01 { get { return visualTint01; } }
 
         public void Initialize(Camera camera, SisyCamera rig, SisyGameConfig worldConfig)
@@ -167,6 +178,14 @@ namespace Sisyphus2D
                 revealStartMeters,
                 revealEndMeters);
 
+            float targetFraming = Mathf.Lerp(
+                bottomFraming01,
+                topFraming01,
+                HeightProgress(
+                    highestReachedMeters,
+                    framingStartMeters,
+                    framingEndMeters));
+
             float targetTint = HeightProgress(
                 highestReachedMeters,
                 tintStartMeters,
@@ -175,12 +194,15 @@ namespace Sisyphus2D
             if (immediate)
             {
                 visualReveal01 = targetReveal;
+                visualFraming01 = targetFraming;
                 visualTint01 = targetTint;
             }
             else
             {
                 float revealRate =
                     1f / Mathf.Max(0.1f, revealResponseSeconds);
+                float framingRate =
+                    1f / Mathf.Max(0.1f, framingResponseSeconds);
                 float tintRate =
                     1f / Mathf.Max(0.1f, tintResponseSeconds);
 
@@ -188,6 +210,11 @@ namespace Sisyphus2D
                     visualReveal01,
                     targetReveal,
                     revealRate * Time.unscaledDeltaTime);
+
+                visualFraming01 = Mathf.MoveTowards(
+                    visualFraming01,
+                    targetFraming,
+                    framingRate * Time.unscaledDeltaTime);
 
                 visualTint01 = Mathf.MoveTowards(
                     visualTint01,
@@ -200,7 +227,7 @@ namespace Sisyphus2D
                 topZoomScale,
                 visualReveal01);
 
-            FitToCamera(zoom);
+            FitToCamera(zoom, visualFraming01);
 
             plateRenderer.color = Color.Lerp(
                 bottomColdTint,
@@ -224,7 +251,7 @@ namespace Sisyphus2D
             return Mathf.Max(0f, worldY / units);
         }
 
-        private void FitToCamera(float zoomScale)
+        private void FitToCamera(float zoomScale, float framing01)
         {
             float viewHeight = gameCamera.orthographicSize * 2f;
             float viewWidth = viewHeight * gameCamera.aspect;
@@ -233,9 +260,9 @@ namespace Sisyphus2D
             if (spriteSize.x <= 0f || spriteSize.y <= 0f)
                 return;
 
-            // Cover the viewport. At a 16:9 game aspect, zoomScale == 1
-            // shows the full 16:9 artwork. Other aspect ratios may crop a
-            // small edge rather than expose empty bars.
+            // Always cover the full viewport first. The square background has
+            // extra vertical image area on a widescreen camera, which becomes
+            // the safe travel range used for height-based composition drift.
             float coverScale = Mathf.Max(
                 viewWidth / spriteSize.x,
                 viewHeight / spriteSize.y);
@@ -243,8 +270,25 @@ namespace Sisyphus2D
             float finalScale =
                 coverScale * overscan * Mathf.Max(1f, zoomScale);
 
-            plateRenderer.transform.localScale =
+            Transform visual = plateRenderer.transform;
+            visual.localScale =
                 new Vector3(finalScale, finalScale, 1f);
+
+            // Only use image area that exists outside the viewport.
+            // framing01 = 0 shows the lowest safe portion of the artwork
+            // (sprite moves upward). framing01 = 1 shows the highest safe
+            // portion (sprite moves downward). This prevents exposed edges.
+            float scaledHeight = spriteSize.y * finalScale;
+            float safeHalfTravel =
+                Mathf.Max(0f, (scaledHeight - viewHeight) * 0.5f);
+
+            float safeY = Mathf.Lerp(
+                safeHalfTravel,
+                -safeHalfTravel,
+                Mathf.Clamp01(framing01));
+
+            visual.localPosition =
+                new Vector3(0f, safeY, 0f);
         }
 
         private void OnDestroy()
