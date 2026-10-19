@@ -45,6 +45,7 @@ namespace Sisyphus2D
             public int index = int.MinValue;
             public Transform root;
             public SpriteRenderer[] shapes;
+            public SisyBackgroundStoneField stoneField;
         }
 
         public bool IsReady { get { return layers != null; } }
@@ -103,6 +104,39 @@ namespace Sisyphus2D
                 ? layers[layer].root : null;
         }
 
+        public int VisibleStoneSiteCount
+        {
+            get
+            {
+                if (layers == null) return 0;
+                int count = 0;
+                for (int l = 1; l < layers.Length; l++)
+                    for (int i = 0; i < layers[l].chunks.Length; i++)
+                        if (layers[l].chunks[i].stoneField != null &&
+                            layers[l].chunks[i].stoneField.IsSiteActive)
+                            count++;
+                return count;
+            }
+        }
+
+        public SisyBackgroundStoneField FindStoneSite(
+            int layer, int chunkIndex)
+        {
+            Transform chunk = FindVisibleChunk(layer, chunkIndex);
+            return chunk != null
+                ? chunk.GetComponentInChildren<SisyBackgroundStoneField>(true)
+                : null;
+        }
+
+        // Sites appear on alternate absolute height bands and are recycled
+        // with their chunk; the same layout works beyond the 300m goal.
+        public static bool HasStoneSite(int layer, int worldIndex)
+        {
+            if (layer == 1) return worldIndex % 3 == 0;
+            if (layer == 2) return (worldIndex + 1) % 3 == 0;
+            return false;
+        }
+
         public Transform FindVisibleChunk(int layer, int chunkIndex)
         {
             if (layers == null || layer < 0 || layer >= layers.Length)
@@ -141,6 +175,12 @@ namespace Sisyphus2D
                     if (chunk.index != worldIndex)
                         ConfigureChunk(chunk, worldIndex, layerIndex,
                             layer.factor, height);
+
+                    // World time is zero while paused / title / completed.
+                    // No extra Update dispatch or physics world is needed.
+                    if (chunk.stoneField != null &&
+                        chunk.stoneField.IsSiteActive)
+                        chunk.stoneField.Step(Time.deltaTime);
                 }
             }
         }
@@ -187,6 +227,19 @@ namespace Sisyphus2D
                             shape.AddComponent<SpriteRenderer>();
                         renderer.sortingOrder = SortOrders[l] + j;
                         chunk.shapes[j] = renderer;
+                    }
+
+                    // Two remote settlement belts at different depths,
+                    // each spanning sparse repeating height bands.
+                    // No site is added to the extreme far silhouette layer.
+                    if (l == 1 || l == 2)
+                    {
+                        GameObject site = new GameObject(
+                            "Reusable distant stone field");
+                        site.transform.SetParent(chunk.root, false);
+                        chunk.stoneField =
+                            site.AddComponent<SisyBackgroundStoneField>();
+                        chunk.stoneField.Initialize(l);
                     }
                 }
             }
@@ -277,6 +330,16 @@ namespace Sisyphus2D
                     SisyVisual.Setup(chunk.shapes[i], color,
                         SortOrders[layerIndex] + i);
                 chunk.shapes[i].color = color;
+            }
+
+            if (chunk.stoneField != null)
+            {
+                float halfWidth = gameCamera.orthographicSize *
+                    gameCamera.aspect;
+                float horizontal = layerIndex == 1
+                    ? -halfWidth * 0.65f : halfWidth * 0.65f;
+                chunk.stoneField.Bind(worldIndex, heightRange,
+                    horizontal, HasStoneSite(layerIndex, worldIndex));
             }
         }
 
