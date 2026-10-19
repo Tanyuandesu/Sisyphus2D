@@ -25,6 +25,29 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void RemoteStoneFieldHeightScheduleAndSeedAreDeterministic()
+        {
+            Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(0, 0));
+            Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(0, 30));
+
+            Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(1, 0));
+            Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(1, 3));
+            Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(1, 1));
+            Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(2, 2));
+            Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(2, 5));
+            Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(2, 3));
+
+            // Deterministic scenery seeds must be independent of refresh
+            // order, while distant sites use distinct depth sequences.
+            uint a = SisyBackgroundStoneField.Seed(9, 1);
+            Assert.AreNotEqual(0u, a);
+            Assert.AreEqual(a, SisyBackgroundStoneField.Seed(9, 1));
+            Assert.AreNotEqual(a, SisyBackgroundStoneField.Seed(10, 1));
+            Assert.AreNotEqual(a, SisyBackgroundStoneField.Seed(9, 2));
+            Assert.AreEqual(14, SisyBackgroundStoneField.StoneCapacity);
+        }
+
+        [Test]
         public void BackgroundParallaxDependsOnAbsoluteCameraPosition()
         {
             Vector2 point = new Vector2(17f, 200f);
