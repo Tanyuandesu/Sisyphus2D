@@ -237,6 +237,104 @@ namespace Sisyphus2D.Tests
         }
 
         [UnityTest]
+        public IEnumerator HeightLandmarksStayAnchoredDuringAscentLookDownAndReturn()
+        {
+            GameObject host = NewObject("World height landmark test camera");
+            Camera camera = host.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 5f;
+            camera.transform.position = new Vector3(0f, 8f, -10f);
+
+            SisyBackgroundDirector director =
+                host.AddComponent<SisyBackgroundDirector>();
+            director.Initialize(camera, session.config);
+            Assert.AreEqual(8, director.LandmarkCount);
+            Assert.Greater(director.VisibleLandmarkCount, 0,
+                "The beginning of the 300m climb should have scenery.");
+
+            int[] firstGeometryCounts = new int[director.LandmarkCount];
+            Vector3[] firstLocalPositions =
+                new Vector3[director.LandmarkCount];
+            for (int i = 0; i < director.LandmarkCount; i++)
+            {
+                SisyBackgroundLandmark landmark = director.GetLandmark(i);
+                var spec = landmark.Definition;
+                Assert.Greater(landmark.GeometryCount, 0);
+                firstGeometryCounts[i] = landmark.GeometryCount;
+                firstLocalPositions[i] = landmark.transform.localPosition;
+                Assert.AreEqual(
+                    (spec.bottomMeters + spec.topMeters) *
+                    0.5f * session.config.unitsPerMeter *
+                    landmark.DepthFactor,
+                    landmark.transform.localPosition.y, 0.0001f);
+                Assert.AreEqual(0, landmark
+                    .GetComponentsInChildren<Collider2D>(true).Length);
+                Assert.AreEqual(0, landmark
+                    .GetComponentsInChildren<Rigidbody2D>(true).Length);
+                SpriteRenderer[] images = landmark
+                    .GetComponentsInChildren<SpriteRenderer>(true);
+                Assert.AreEqual(landmark.GeometryCount, images.Length);
+                for (int j = 0; j < images.Length; j++)
+                {
+                    Assert.Less(images[j].sortingOrder, -2,
+                        "Height scenery must remain behind interactive stones.");
+                    Assert.Less(images[j].color.a, 0.36f,
+                        "Geometric skyline should never become opaque.");
+                }
+            }
+
+            // A large height jump, then a hold-W-style camera shift and
+            // a return, must not change the authored world coordinates.
+            foreach (float altitude in new[] { 55f, 100f, 150f, 200f, 250f, 299f })
+            {
+                camera.transform.position =
+                    new Vector3(3f, altitude, -10f);
+                director.Refresh();
+                Assert.Greater(director.VisibleLandmarkCount, 0,
+                    "Expected a height-spanning silhouette at " +
+                    altitude + "m");
+                for (int i = 0; i < director.LandmarkCount; i++)
+                {
+                    var landmark = director.GetLandmark(i);
+                    Assert.AreEqual(firstLocalPositions[i],
+                        landmark.transform.localPosition,
+                        "Landmarks must never snap between 50m backgrounds.");
+                    Assert.AreEqual(firstGeometryCounts[i],
+                        landmark.GeometryCount);
+                }
+            }
+
+            camera.transform.position = new Vector3(0f, 8f, -10f);
+            director.Refresh();
+            Assert.Greater(director.VisibleLandmarkCount, 0);
+            Assert.IsTrue(director.GetLandmark(0).IsShown);
+            Assert.AreEqual(firstLocalPositions[0],
+                director.GetLandmark(0).transform.localPosition);
+
+            // A/B comparison toggle: evaluate Stage 2.5 alone, then restore
+            // the height landmarks without regenerating any children.
+            director.showLandmarks = false;
+            director.Refresh();
+            Assert.AreEqual(0, director.VisibleLandmarkCount);
+            director.showLandmarks = true;
+            director.landmarkOpacity = 0.25f;
+            director.Refresh();
+            Assert.Greater(director.VisibleLandmarkCount, 0);
+            Assert.AreEqual(firstGeometryCounts[0],
+                director.GetLandmark(0).GeometryCount);
+            SpriteRenderer first = director.GetLandmark(0)
+                .GetComponentInChildren<SpriteRenderer>(true);
+            Assert.IsNotNull(first);
+            Assert.That(first.color.a, Is.InRange(0f, 0.09f),
+                "Opacity tuning must not override the original silhouette.");
+            Assert.AreEqual(3, director.DriftLayerCount);
+            Assert.Greater(director.VisibleStoneSiteCount, 0);
+
+            Object.Destroy(host);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator RemoteStoneSitesTravelWithBothParallaxDepths()
         {
             GameObject host = NewObject("Remote parallax sites camera");
