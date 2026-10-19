@@ -73,6 +73,340 @@ namespace Sisyphus2D.Tests
         }
 
         [UnityTest]
+        public IEnumerator PieceTemperatureChangesOnlyOnPinAndResetsOnPoolReuse()
+        {
+            var owner = new TestOwner();
+            var host = NewObject("Warm cool test - normal");
+            var box = host.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1f, 1f);
+            host.AddComponent<SpriteRenderer>();
+            var piece = host.AddComponent<FallingPiece>();
+            piece.role = SisyPieceRole.Normal;
+            piece.shape = SisyPieceShape.Square;
+
+            piece.Rent(owner, piece, 70001, Vector2.zero,
+                Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+            SpriteRenderer art = piece.visual;
+            Assert.IsNotNull(art);
+            Assert.IsTrue(SisyPixelPieceArt.IsPixelArt(art.sprite));
+            var edge = host.GetComponent<SisyPinnedEdgeVisual>();
+            Assert.IsNotNull(edge);
+            SpriteRenderer rim = edge.EdgeRenderer;
+            Assert.IsNotNull(rim);
+            Assert.IsFalse(rim.enabled,
+                "Falling normal pieces must have no pinned rim.");
+            Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
+                    SisyPieceRole.Normal, false), art.color,
+                "Falling normal stone should keep its authored sprite with a warm tint.");
+
+            piece.Pin();
+            Assert.IsTrue(rim.enabled,
+                "Only pinned normal stones may show the pale outline.");
+            Assert.AreEqual(0.20f, rim.color.a, 0.001f);
+            Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
+                    SisyPieceRole.Normal, true), art.color,
+                "Pinned normal stone should switch to a cool tint.");
+            Assert.IsTrue(piece.IsPinned);
+            Assert.AreEqual(new Vector2(1f, 1f), box.size,
+                "Changing temperature must not affect physics collider size.");
+
+            piece.ReturnToPool();
+            Assert.IsFalse(rim.enabled,
+                "Pool cleanup hides the rim before the stone can reappear.");
+            piece.Rent(owner, piece, 70002, new Vector2(2f, 1f),
+                Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+            Assert.AreSame(art, piece.visual,
+                "Visual child must be reused, not added on each rental.");
+            Assert.AreSame(rim, edge.EdgeRenderer,
+                "Pooling must reuse the same pinned edge renderer.");
+            Assert.IsFalse(rim.enabled,
+                "Re-rented falling stone cannot inherit a pinned rim.");
+            Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
+                    SisyPieceRole.Normal, false), art.color,
+                "Reused stone must not keep the previous pinned color.");
+            piece.ReturnToPool();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator SpecialPieceTemperaturePreservesPhaseAlphaAndInactiveDim()
+        {
+            var owner = new TestOwner();
+            var host = NewObject("Warm cool test - phase");
+            var box = host.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(1.55f, 0.52f);
+            host.AddComponent<SpriteRenderer>();
+            var piece = host.AddComponent<FallingPiece>();
+            piece.role = SisyPieceRole.Special;
+            piece.shape = SisyPieceShape.Rectangle;
+            var phase = host.AddComponent<SisyPhaseAnchorFeature>();
+
+            piece.Rent(owner, piece, 70100, Vector2.zero,
+                Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+            SpriteRenderer art = piece.visual;
+            Assert.IsNotNull(art);
+            var edge = host.GetComponent<SisyPinnedEdgeVisual>();
+            Assert.IsNotNull(edge);
+            Assert.IsFalse(edge.EdgeRenderer.enabled);
+            Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
+                SisyPieceRole.Special, false), art.color,
+                "OnRented feature tint must preserve warm state.");
+
+            piece.Pin();
+            Assert.IsTrue(edge.EdgeRenderer.enabled);
+            Assert.AreEqual(0.15f, edge.EdgeRenderer.color.a, 0.001f,
+                "Colored special stones get a lower-opacity edge.");
+            Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
+                SisyPieceRole.Special, true), art.color,
+                "OnPinned feature tint must preserve cool state.");
+
+            piece.Tick(3.01f, -100f, 100f);
+            piece.Tick(1.01f, -100f, 100f);
+            Assert.AreEqual(SisyPhaseAnchorFeature.PhaseState.Intangible,
+                phase.CurrentState,
+                "Phase transition must still work after temperature integration.");
+            Assert.AreEqual(0.22f, art.color.a, 0.001f,
+                "The phase block must retain its existing translucency.");
+            Assert.IsTrue(edge.EdgeRenderer.enabled);
+            Assert.AreEqual(0.15f * 0.22f,
+                edge.EdgeRenderer.color.a, 0.001f,
+                "The pinned rim must fade together with the phase block.");
+            Color pinned = SisyPixelPieceArt.StateTemperature(
+                SisyPieceRole.Special, true);
+            Assert.AreEqual(pinned.r, art.color.r, 0.001f);
+            Assert.AreEqual(pinned.g, art.color.g, 0.001f);
+            Assert.AreEqual(pinned.b, art.color.b, 0.001f);
+            Assert.IsFalse(box.enabled,
+                "Temperature must not affect intangible collision logic.");
+
+            SisyPixelPieceArt.SetInactive(piece);
+            Assert.IsFalse(edge.EdgeRenderer.enabled,
+                "A spent special field loses its outline.");
+            Assert.AreEqual(0.55f, art.color.r, 0.001f);
+            Assert.AreEqual(0.55f, art.color.g, 0.001f);
+            Assert.AreEqual(0.55f, art.color.b, 0.001f);
+            piece.ReturnToPool();
+            yield return null;
+        }
+
+        [Test]
+        public void PinDustSamplesAllFourSidesInsteadOfOnlyTheBottom()
+        {
+            Bounds bounds = new Bounds(
+                new Vector3(7f, 3f, 0f),
+                new Vector3(2.15f, 0.38f, 0.1f));
+            Assert.AreEqual(12, SisyPiecePinFeedback.DustMoteCount,
+                "The subdued one-shot uses three motes on each side.");
+
+            int top = 0, right = 0, bottom = 0, left = 0;
+            for (int i = 0; i < SisyPiecePinFeedback.DustMoteCount; i++)
+            {
+                Vector2 sample = SisyPiecePinFeedback.PerimeterSample(
+                    bounds, i);
+                if (sample.y > bounds.max.y)
+                {
+                    top++;
+                    Assert.That(sample.x,
+                        Is.InRange(bounds.min.x, bounds.max.x));
+                }
+                else if (sample.x > bounds.max.x)
+                {
+                    right++;
+                    Assert.That(sample.y,
+                        Is.InRange(bounds.min.y, bounds.max.y));
+                }
+                else if (sample.y < bounds.min.y)
+                {
+                    bottom++;
+                    Assert.That(sample.x,
+                        Is.InRange(bounds.min.x, bounds.max.x));
+                }
+                else if (sample.x < bounds.min.x)
+                {
+                    left++;
+                    Assert.That(sample.y,
+                        Is.InRange(bounds.min.y, bounds.max.y));
+                }
+                else Assert.Fail("Perimeter dust must start outside the stone");
+            }
+
+            Assert.AreEqual(3, top);
+            Assert.AreEqual(3, right);
+            Assert.AreEqual(3, bottom);
+            Assert.AreEqual(3, left);
+        }
+
+        [Test]
+        public void PinDustPerimeterCanProjectOntoCircleOrTriangleCollider()
+        {
+            GameObject round = NewObject("Round dust perimeter check");
+            CircleCollider2D circle = round.AddComponent<CircleCollider2D>();
+            circle.radius = 0.58f;
+            round.transform.position = new Vector3(4f, 2f, 0f);
+
+            GameObject tri = NewObject("Triangle dust perimeter check");
+            PolygonCollider2D triangle = tri.AddComponent<PolygonCollider2D>();
+            triangle.pathCount = 1;
+            triangle.SetPath(0, new[]
+            {
+                new Vector2(-0.5625f, -0.5625f),
+                new Vector2(0.5625f, -0.5625f),
+                new Vector2(0f, 0.5625f)
+            });
+            tri.transform.position = new Vector3(-3f, 2f, 0f);
+
+            Physics2D.SyncTransforms();
+            foreach (Collider2D collider in new Collider2D[] { circle, triangle })
+            {
+                Bounds b = collider.bounds;
+                for (int i = 0; i < SisyPiecePinFeedback.DustMoteCount; i++)
+                {
+                    Vector2 sample =
+                        SisyPiecePinFeedback.PerimeterSample(b, i);
+                    Vector2 contact = collider.ClosestPoint(sample);
+                    Assert.IsFalse(float.IsNaN(contact.x) ||
+                        float.IsNaN(contact.y),
+                        "A curved or triangular block needs a finite particle origin.");
+                    Assert.LessOrEqual(Vector2.Distance(contact, b.center),
+                        b.extents.magnitude + 0.002f,
+                        "Dust should originate at the real shape, not a detached bounding-box corner.");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PinFeedbackFlashesOnlyTheRimAndReusesPixelDust()
+        {
+            var owner = new TestOwner();
+            var host = NewObject("Pin one-shot test");
+            BoxCollider2D collider = host.AddComponent<BoxCollider2D>();
+            collider.size = new Vector2(1.35f, 0.52f);
+            host.AddComponent<SpriteRenderer>();
+            FallingPiece piece = host.AddComponent<FallingPiece>();
+            piece.shape = SisyPieceShape.Rectangle;
+            piece.role = SisyPieceRole.Normal;
+
+            Vector3 rootScale = new Vector3(1.2f, 0.82f, 1f);
+            piece.Rent(owner, piece, 70200, new Vector2(2f, 5f),
+                (Vector2)rootScale, 0f, Vector2.zero, 0f, 21f, 30f);
+
+            var feedback = host.GetComponent<SisyPiecePinFeedback>();
+            var outline = host.GetComponent<SisyPinnedEdgeVisual>();
+            Assert.IsNotNull(feedback);
+            Assert.IsNotNull(outline);
+            Assert.IsFalse(feedback.IsFlashing);
+            Assert.IsNull(feedback.DustSystem,
+                "Unpinned pieces should not allocate a particle emitter.");
+            Vector3 artScale = piece.visual.transform.localScale;
+            Assert.AreEqual(rootScale, host.transform.localScale);
+
+            piece.Pin();
+            Assert.AreEqual(1, owner.Pins);
+            Assert.IsTrue(piece.IsPinned);
+            Assert.IsTrue(outline.EdgeRenderer.enabled);
+            Assert.IsTrue(feedback.IsFlashing);
+            Assert.AreEqual(SisyPiecePinFeedback.FlashDuration,
+                feedback.FlashRemaining, 0.0001f);
+            Assert.AreEqual(SisyPiecePinFeedback.DustMoteCount,
+                feedback.LastDustCount);
+            Assert.IsNotNull(feedback.DustSystem);
+            ParticleSystem dust = feedback.DustSystem;
+            Assert.AreEqual(ParticleSystemSimulationSpace.World,
+                dust.main.simulationSpace);
+            Assert.IsFalse(dust.main.playOnAwake);
+            Assert.GreaterOrEqual(dust.main.maxParticles,
+                SisyPiecePinFeedback.DustMoteCount,
+                "All twelve motes must fit in the reused emitter.");
+            Assert.AreEqual(rootScale, host.transform.localScale,
+                "Pin flash must never scale the physics root.");
+            Assert.AreEqual(artScale, piece.visual.transform.localScale,
+                "The full-image stretched sprite must stay unchanged.");
+            Assert.AreEqual(new Vector2(1.35f, 0.52f), collider.size);
+            Assert.AreEqual(Vector3.one * 1.025f,
+                outline.EdgeRenderer.transform.localScale,
+                "Only the thin rim can get a tiny visual punch.");
+            Assert.AreEqual(0.42f, outline.EdgeRenderer.color.a, 0.001f);
+
+            feedback.Advance(0.06f);
+            Assert.IsTrue(feedback.IsFlashing);
+            Assert.That(outline.EdgeRenderer.color.a,
+                Is.InRange(0.20f, 0.42f));
+            feedback.Advance(0.10f);
+            Assert.IsFalse(feedback.IsFlashing);
+            Assert.AreEqual(Vector3.one,
+                outline.EdgeRenderer.transform.localScale);
+            Assert.AreEqual(0.20f, outline.EdgeRenderer.color.a, 0.001f,
+                "Pin flash should settle back to the permanent orange rim.");
+            Assert.IsTrue(outline.EdgeRenderer.enabled);
+
+            piece.Pin();
+            Assert.AreEqual(1, owner.Pins,
+                "Repeated Pin() calls must never replay the one-shot.");
+            Assert.IsFalse(feedback.IsFlashing);
+
+            piece.ReturnToPool();
+            Assert.IsFalse(feedback.IsFlashing);
+            Assert.IsFalse(outline.EdgeRenderer.enabled);
+            Assert.AreEqual(0, dust.particleCount,
+                "Recycling must clear short-lived dust immediately.");
+
+            piece.Rent(owner, piece, 70201, new Vector2(3f, 5f),
+                Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+            Assert.AreSame(feedback,
+                host.GetComponent<SisyPiecePinFeedback>());
+            Assert.AreSame(dust, feedback.DustSystem,
+                "Pooling must reuse the initial particle emitter.");
+            Assert.IsFalse(feedback.IsFlashing);
+            Assert.IsFalse(outline.EdgeRenderer.enabled);
+            Assert.AreEqual(0, feedback.LastDustCount);
+
+            piece.Pin();
+            Assert.AreEqual(2, owner.Pins);
+            Assert.IsTrue(feedback.IsFlashing);
+            Assert.AreSame(dust, feedback.DustSystem);
+            Assert.AreEqual(SisyPiecePinFeedback.DustMoteCount,
+                feedback.LastDustCount);
+            piece.ReturnToPool();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator PinFeedbackPreservesPhaseOpacityAfterFlash()
+        {
+            var owner = new TestOwner();
+            var host = NewObject("Phase pin one-shot test");
+            host.AddComponent<BoxCollider2D>().size = new Vector2(1.55f, 0.52f);
+            host.AddComponent<SpriteRenderer>();
+            FallingPiece piece = host.AddComponent<FallingPiece>();
+            piece.shape = SisyPieceShape.Rectangle;
+            piece.role = SisyPieceRole.Special;
+            SisyPhaseAnchorFeature feature =
+                host.AddComponent<SisyPhaseAnchorFeature>();
+
+            piece.Rent(owner, piece, 70202, Vector2.zero,
+                Vector2.one, 0f, Vector2.zero, 0f, 21f, 30f);
+            piece.Pin();
+            var feedback = host.GetComponent<SisyPiecePinFeedback>();
+            var outline = host.GetComponent<SisyPinnedEdgeVisual>();
+            Assert.IsTrue(feedback.IsFlashing);
+            Assert.AreEqual(0.42f, outline.EdgeRenderer.color.a, 0.001f);
+            feedback.Advance(1f);
+            Assert.AreEqual(0.15f, outline.EdgeRenderer.color.a, 0.001f);
+
+            piece.Tick(3.01f, -100f, 100f);
+            piece.Tick(1.01f, -100f, 100f);
+            Assert.AreEqual(SisyPhaseAnchorFeature.PhaseState.Intangible,
+                feature.CurrentState);
+            Assert.AreEqual(0.22f, piece.visual.color.a, 0.001f);
+            Assert.AreEqual(0.15f * 0.22f,
+                outline.EdgeRenderer.color.a, 0.001f,
+                "Phase translucency must modulate the permanent rim.");
+
+            piece.ReturnToPool();
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator SettingsAreAccessibleDuringPauseWithoutConsumingCheatInput()
         {
             Assert.IsTrue(session.IsPlaying);

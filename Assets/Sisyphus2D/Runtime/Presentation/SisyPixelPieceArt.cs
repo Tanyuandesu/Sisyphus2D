@@ -153,6 +153,23 @@ namespace Sisyphus2D
             renderer.enabled = true;
             renderer.color = Color.white;
             StretchFullImageToCollider(piece.Hitbox, renderer, sprite);
+
+            // Stage 2: attach a cached alpha-contour SpriteRenderer as a
+            // child of the full-image artwork so it inherits X/Y stretch.
+            // No duplicate filled sprite, modified collider or new VFX pulse.
+            SisyPinnedEdgeVisual edge = piece.GetComponent<SisyPinnedEdgeVisual>();
+            if (edge == null)
+                edge = piece.gameObject.AddComponent<SisyPinnedEdgeVisual>();
+            edge.Configure(piece, renderer);
+            edge.HideForRent();
+
+            // The fixation one-shot is configured on rent but makes its dust
+            // emitter only when this particular stone gets pinned.
+            SisyPiecePinFeedback feedback =
+                piece.GetComponent<SisyPiecePinFeedback>();
+            if (feedback == null)
+                feedback = piece.gameObject.AddComponent<SisyPiecePinFeedback>();
+            feedback.Configure(piece, renderer, edge);
             return true;
         }
 
@@ -278,19 +295,55 @@ namespace Sisyphus2D
             return null;
         }
 
+        // Stage 1: a restrained common temperature language. Normal stone
+        // gets a slightly stronger change; the colored special artwork gets
+        // a subtler one so functional symbols remain easy to recognize.
+        // Channels are <= 1 because SpriteRenderer tint is multiplicative.
+        public static Color StateTemperature(
+            SisyPieceRole role, bool pinned)
+        {
+            if (role == SisyPieceRole.Normal)
+                return pinned
+                    ? new Color(0.93f, 0.97f, 1f, 1f)
+                    : new Color(1f, 0.985f, 0.955f, 1f);
+
+            return pinned
+                ? new Color(0.955f, 0.98f, 1f, 1f)
+                : new Color(1f, 0.993f, 0.975f, 1f);
+        }
+
         public static void SetTint(SpriteRenderer renderer, Color requested)
         {
             if (renderer == null) return;
             if (!IsPixelArt(renderer.sprite))
             {
+                // Preserve the former debug tint on any authored sprites
+                // not controlled by this pixel-art system.
                 renderer.color = requested;
                 return;
             }
 
-            // Preserve authored green/yellow/pink glyphs rather than
-            // multiplying the entire atlas art by prototype debug colors.
-            // Opacity is still honored for phase blocks / fading.
-            renderer.color = new Color(1f, 1f, 1f, requested.a);
+            // A renderer may be on the stretched artwork child rather than
+            // the physics root; resolve the same owning FallingPiece.
+            FallingPiece piece = renderer.GetComponentInParent<FallingPiece>(true);
+            Color temperature = piece != null
+                ? StateTemperature(piece.Role, piece.IsPinned)
+                : Color.white;
+
+            // Gameplay warnings and Phase's intangible state use alpha.
+            // Ignore legacy prototype RGB (which would recolor the user's
+            // baked green/yellow/pink designs), but preserve alpha exactly.
+            temperature.a = requested.a;
+            renderer.color = temperature;
+
+            // Phase translucency, temporary-anchor warning flashes and
+            // other alpha cues also attenuate the optional pinned border.
+            if (piece != null)
+            {
+                SisyPinnedEdgeVisual edge =
+                    piece.GetComponent<SisyPinnedEdgeVisual>();
+                if (edge != null) edge.SyncOpacity(requested.a);
+            }
         }
 
         public static void SetInactive(FallingPiece piece)
@@ -300,6 +353,12 @@ namespace Sisyphus2D
                 ? piece.visual : piece.GetComponentInChildren<SpriteRenderer>();
             if (renderer == null || !IsPixelArt(renderer.sprite)) return;
             renderer.color = new Color(0.55f, 0.55f, 0.55f, 1f);
+
+            // Magnet/Repulsor remain physically pinned after seven pulses,
+            // but their spent stone must not advertise an active fixed edge.
+            SisyPinnedEdgeVisual edge =
+                piece.GetComponent<SisyPinnedEdgeVisual>();
+            if (edge != null) edge.DisableForExhaustion();
         }
     }
 }
