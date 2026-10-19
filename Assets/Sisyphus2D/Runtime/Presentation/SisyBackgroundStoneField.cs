@@ -8,8 +8,8 @@ namespace Sisyphus2D
     // settling / occasional partial collapse simulation.
     public sealed class SisyBackgroundStoneField : MonoBehaviour
     {
-        public const int StoneCapacity = 14;
-        private const int Columns = 5;
+        public const int StoneCapacity = 7;
+        private const int Columns = 3;
         private const float StackStep = 0.27f;
 
         public enum StoneState { Free, Falling, Settled, Collapsing }
@@ -38,6 +38,7 @@ namespace Sisyphus2D
         private bool siteActive;
 
         public int SiteIndex { get; private set; }
+        public int SiteSlot { get; private set; }
         public bool IsSiteActive { get { return siteActive; } }
         public int StoneRendererCount { get { return initialized ? stones.Length : 0; } }
         public int CollapseEvents { get; private set; }
@@ -57,8 +58,8 @@ namespace Sisyphus2D
             if (initialized) return;
             backgroundLayer = depthLayer;
             baseColor = depthLayer == 1
-                ? new Color(0.49f, 0.56f, 0.58f, 0.30f)
-                : new Color(0.57f, 0.61f, 0.60f, 0.36f);
+                ? new Color(0.49f, 0.56f, 0.58f, 0.19f)
+                : new Color(0.57f, 0.61f, 0.60f, 0.24f);
 
             for (int i = 0; i < StoneCapacity; i++)
             {
@@ -84,7 +85,8 @@ namespace Sisyphus2D
         // Called ONLY when a pooled scenery chunk is assigned a new absolute
         // height index. Sparse, alternating sites keep the sky uncrowded.
         public void Bind(int worldIndex, float segmentVisualHeight,
-            float horizontalOffset, bool visible)
+            float horizontalOffset, bool visible, int siteSlot = 0,
+            float verticalOffset = 0f)
         {
             if (!initialized) return;
             if (!visible)
@@ -96,11 +98,16 @@ namespace Sisyphus2D
             }
 
             SiteIndex = worldIndex;
+            SiteSlot = siteSlot;
             height = Mathf.Max(3f, segmentVisualHeight);
-            transform.localPosition = new Vector3(horizontalOffset, 0f, 0f);
-            randomState = Seed(worldIndex, backgroundLayer);
-            spawnCountdown = 0.10f + NextFloat() * 0.70f;
-            collapseCountdown = 7f + NextFloat() * 3f;
+            transform.localPosition = new Vector3(
+                horizontalOffset, verticalOffset, 0f);
+            // Distinct slots in the same chunk have independent timelines.
+            randomState = Seed(worldIndex, backgroundLayer) ^
+                (uint)(siteSlot + 1) * 2654435761u;
+            if (randomState == 0u) randomState = 0xA341316Cu;
+            spawnCountdown = 0.10f + NextFloat() * 0.80f;
+            collapseCountdown = 11f + NextFloat() * 5f;
             CollapseEvents = 0;
             HideAll();
             siteActive = true;
@@ -191,14 +198,14 @@ namespace Sisyphus2D
             if (spawnCountdown <= 0f)
             {
                 Spawn();
-                spawnCountdown += 0.75f + NextFloat() * 0.65f;
+                spawnCountdown += 1.05f + NextFloat() * 0.65f;
             }
 
             collapseCountdown -= dt;
             if (collapseCountdown <= 0f)
             {
                 CollapseTop();
-                collapseCountdown += 7f + NextFloat() * 4f;
+                collapseCountdown += 10f + NextFloat() * 5f;
             }
         }
 
@@ -225,12 +232,12 @@ namespace Sisyphus2D
 
             free.column = Mathf.Min(Columns - 1,
                 Mathf.FloorToInt(NextFloat() * Columns));
-            free.size = 0.18f + NextFloat() * 0.15f;
+            free.size = 0.12f + NextFloat() * 0.105f;
             free.angle = (NextFloat() - 0.5f) * 38f;
             free.spin = (NextFloat() - 0.5f) * 44f;
             free.fade = 1f;
             free.position = new Vector2(
-                (free.column - (Columns - 1) * 0.5f) * 0.44f
+                (free.column - (Columns - 1) * 0.5f) * 0.32f
                     + (NextFloat() - 0.5f) * 0.12f,
                 height * (0.39f + NextFloat() * 0.13f));
             free.velocity = new Vector2(0f, -1.25f - NextFloat() * 0.65f);
