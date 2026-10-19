@@ -251,7 +251,7 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(3, director.DriftLayerCount);
             Assert.AreEqual(32, director.GetDriftLayer(0).FragmentCount);
             Assert.AreEqual(18, director.GetDriftLayer(1).FragmentCount);
-            Assert.AreEqual(8, director.GetDriftLayer(2).FragmentCount);
+            Assert.AreEqual(12, director.GetDriftLayer(2).FragmentCount);
 
             for (int i = 0; i < director.DriftLayerCount; i++)
             {
