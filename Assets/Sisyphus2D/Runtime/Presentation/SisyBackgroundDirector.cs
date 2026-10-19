@@ -191,7 +191,8 @@ namespace Sisyphus2D
                         // steadily even when the player climbs or drops fast.
                         chunk.stoneField.CompensateCameraMotion(
                             cameraDeltaY,
-                            layer.factor);
+                            layer.factor,
+                            Time.unscaledDeltaTime);
                         chunk.stoneField.Step(Time.deltaTime);
                     }
                 }
