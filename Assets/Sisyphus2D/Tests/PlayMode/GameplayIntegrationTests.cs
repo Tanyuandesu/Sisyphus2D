@@ -79,7 +79,7 @@ namespace Sisyphus2D.Tests
             var field = host.AddComponent<SisyBackgroundStoneField>();
             field.Initialize(1);
             Assert.IsFalse(field.IsSiteActive);
-            Assert.AreEqual(14, field.StoneRendererCount);
+            Assert.AreEqual(7, field.StoneRendererCount);
             field.Bind(3, 5.5f, -5f, true);
             Assert.IsTrue(field.IsSiteActive);
             Assert.AreEqual(3, field.SiteIndex);
@@ -143,6 +143,96 @@ namespace Sisyphus2D.Tests
             Assert.IsFalse(host.activeSelf);
         }
 
+        [Test]
+        public void DiffuseDriftCoversViewAndFreezesOnPauseTime()
+        {
+            GameObject host = NewObject("Airborne lattice");
+            Camera camera = host.AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.orthographicSize = 5f;
+            camera.aspect = 16f / 9f;
+
+            var field = host.AddComponent<SisyBackgroundDriftLayer>();
+            field.Initialize(camera, 0.08f, 0, 8, 4);
+            Assert.AreEqual(32, field.FragmentCount);
+
+            Vector2 cameraXY = new Vector2(0f, 40f);
+            field.Refresh(cameraXY, 5f);
+            Vector3[] positions = new Vector3[field.FragmentCount];
+            int left = 0, right = 0, upper = 0, lower = 0;
+            for (int i = 0; i < field.FragmentCount; i++)
+            {
+                SpriteRenderer sprite = field.GetFragment(i);
+                positions[i] = sprite.transform.position;
+                Assert.IsNotNull(sprite.sprite);
+                Assert.IsTrue(sprite.enabled);
+                Assert.Less(sprite.color.a, 0.12f);
+                Assert.Less(sprite.sortingOrder, -2);
+                if (positions[i].x < cameraXY.x) left++;
+                if (positions[i].x > cameraXY.x) right++;
+                if (positions[i].y < cameraXY.y) lower++;
+                if (positions[i].y > cameraXY.y) upper++;
+            }
+            Assert.Greater(left, 7);
+            Assert.Greater(right, 7);
+            Assert.Greater(upper, 5);
+            Assert.Greater(lower, 5);
+
+            // Same camera + elapsed produces exactly the same scene.
+            field.Refresh(cameraXY, 5f);
+            for (int i = 0; i < field.FragmentCount; i++)
+                Assert.AreEqual(positions[i], field.GetFragment(i)
+                    .transform.position, "Background drift must freeze if world time stops.");
+
+            // Time passing moves fragments without changing their count.
+            field.Refresh(cameraXY, 12f);
+            bool changed = false;
+            for (int i = 0; i < field.FragmentCount; i++)
+                if (positions[i] != field.GetFragment(i).transform.position)
+                    changed = true;
+            Assert.IsTrue(changed);
+            Assert.AreEqual(32, host.GetComponentsInChildren<
+                SpriteRenderer>(true).Length);
+            Assert.AreEqual(0, host.GetComponentsInChildren<
+                Collider2D>(true).Length);
+        }
+
+        [Test]
+        public void RemoteMultiSitePoolsDifferentPositionsAndIndependentSeeds()
+        {
+            GameObject host = NewObject("Two independent remote sites");
+            var firstObject = new GameObject("Site A");
+            firstObject.transform.SetParent(host.transform, false);
+            var secondObject = new GameObject("Site B");
+            secondObject.transform.SetParent(host.transform, false);
+            var first = firstObject.AddComponent<SisyBackgroundStoneField>();
+            var second = secondObject.AddComponent<SisyBackgroundStoneField>();
+            first.Initialize(1);
+            second.Initialize(1);
+            first.Bind(9, 5.5f, -4f, true, 0, -1f);
+            second.Bind(9, 5.5f, 4f, true, 1, 1f);
+
+            Assert.AreEqual(7, first.StoneRendererCount);
+            Assert.AreEqual(7, second.StoneRendererCount);
+            Assert.AreEqual(0, first.SiteSlot);
+            Assert.AreEqual(1, second.SiteSlot);
+            Assert.AreNotEqual(first.transform.localPosition,
+                second.transform.localPosition);
+            first.Step(5f);
+            second.Step(5f);
+            Assert.Greater(first.LiveCount, 0);
+            Assert.Greater(second.LiveCount, 0);
+            Assert.AreEqual(14, host.GetComponentsInChildren<
+                SpriteRenderer>(true).Length);
+            Assert.AreEqual(0, host.GetComponentsInChildren<
+                Rigidbody2D>(true).Length);
+
+            first.Bind(10, 5.5f, 0f, false, 0, 0f);
+            Assert.IsFalse(first.IsSiteActive);
+            Assert.AreEqual(0, first.LiveCount);
+            Assert.IsTrue(second.IsSiteActive);
+        }
+
         [UnityTest]
         public IEnumerator RemoteStoneSitesTravelWithBothParallaxDepths()
         {
@@ -155,6 +245,19 @@ namespace Sisyphus2D.Tests
             director.Initialize(camera, session.config);
             Assert.GreaterOrEqual(director.VisibleStoneSiteCount, 2,
                 "At least two distinct remote areas should be visible.");
+            Assert.AreEqual(3, director.DriftLayerCount);
+            Assert.AreEqual(32, director.GetDriftLayer(0).FragmentCount);
+            Assert.AreEqual(18, director.GetDriftLayer(1).FragmentCount);
+            Assert.AreEqual(8, director.GetDriftLayer(2).FragmentCount);
+
+            for (int i = 0; i < director.DriftLayerCount; i++)
+            {
+                var air = director.GetDriftLayer(i);
+                Assert.AreEqual(0, air.GetComponentsInChildren<Collider2D>(true).Length);
+                Assert.AreEqual(0, air.GetComponentsInChildren<Rigidbody2D>(true).Length);
+                for (int j = 0; j < air.FragmentCount; j++)
+                    Assert.Less(air.GetFragment(j).sortingOrder, -2);
+            }
 
             const float chunkHeight = 22f;
             int nearIndex = SisyBackgroundDirector.ChunkAtHeight(
