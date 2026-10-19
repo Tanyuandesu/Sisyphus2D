@@ -23,21 +23,60 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
-        public void ZoomScale_RevealsFullCompositionBy100m()
+        public void ZoomScale_RevealsAcrossFull300mAscent()
         {
             Assert.AreEqual(1.35f,
                 SisyArtBackgroundPlate.ZoomScale(
-                    0f, 0f, 100f, 1.35f, 1f),
+                    0f, 0f, 300f, 1.35f, 1f),
                 0.0001f);
 
             Assert.AreEqual(1.175f,
                 SisyArtBackgroundPlate.ZoomScale(
-                    50f, 0f, 100f, 1.35f, 1f),
+                    150f, 0f, 300f, 1.35f, 1f),
                 0.0001f);
 
             Assert.AreEqual(1f,
                 SisyArtBackgroundPlate.ZoomScale(
-                    100f, 0f, 100f, 1.35f, 1f),
+                    300f, 0f, 300f, 1.35f, 1f),
+                0.0001f);
+        }
+
+        [Test]
+        public void LongPlateFraming_UsesNonLinearStageAllocation()
+        {
+            Assert.AreEqual(0f,
+                SisyArtBackgroundPlate.LongPlateFraming(
+                    0f, 0f, 0.25f, 0.57f, 1f),
+                0.0001f);
+
+            Assert.AreEqual(0.25f,
+                SisyArtBackgroundPlate.LongPlateFraming(
+                    100f, 0f, 0.25f, 0.57f, 1f),
+                0.0001f);
+
+            Assert.AreEqual(0.57f,
+                SisyArtBackgroundPlate.LongPlateFraming(
+                    200f, 0f, 0.25f, 0.57f, 1f),
+                0.0001f);
+
+            Assert.AreEqual(1f,
+                SisyArtBackgroundPlate.LongPlateFraming(
+                    300f, 0f, 0.25f, 0.57f, 1f),
+                0.0001f);
+
+            Assert.AreEqual(0.125f,
+                SisyArtBackgroundPlate.LongPlateFraming(
+                    50f, 0f, 0.25f, 0.57f, 1f),
+                0.0001f);
+
+            Assert.AreEqual(0.41f,
+                SisyArtBackgroundPlate.LongPlateFraming(
+                    150f, 0f, 0.25f, 0.57f, 1f),
+                0.0001f);
+
+            Assert.AreEqual(0.785f,
+                SisyArtBackgroundPlate.LongPlateFraming(
+                    250f, 0f, 0.25f, 0.57f, 1f),
                 0.0001f);
         }
 
