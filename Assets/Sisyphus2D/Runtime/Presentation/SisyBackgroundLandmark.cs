@@ -120,6 +120,9 @@ namespace Sisyphus2D
             BuildSilhouette();
             constructed = true;
             shown = false;
+            // Do not render any out-of-view landmark before the first
+            // director refresh, including during scene bootstrapping.
+            gameObject.SetActive(false);
             UpdateForCamera(Vector2.zero, camera.orthographicSize,
                 false, 1f);
         }
