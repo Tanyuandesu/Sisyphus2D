@@ -2,16 +2,25 @@ using UnityEngine;
 
 namespace Sisyphus2D
 {
-    // Stage 2: distant, VISUAL-ONLY stone ecology. No Rigidbody2D,
-    // Collider2D, FallingPiece, gameplay RNG or spawning budget.
-    // Each reused backdrop chunk gets a small deterministic falling /
-    // settling / occasional partial collapse simulation.
+    // Distant, VISUAL-ONLY stone rain. No Rigidbody2D, Collider2D,
+    // FallingPiece, gameplay RNG or world-bottom simulation.
+    //
+    // Each visible parallax chunk owns a tiny deterministic object pool.
+    // Stones are pre-distributed across the whole chunk, fall continuously,
+    // and recycle above the chunk after leaving its lower edge. This makes
+    // the background read as diffuse weather instead of local settlements.
     public sealed class SisyBackgroundStoneField : MonoBehaviour
     {
         public const int StoneCapacity = 14;
-        private const int Columns = 5;
-        private const float StackStep = 0.27f;
 
+        private const int HorizontalLanes = 7;
+        private const int RespawnCandidateCount = 8;
+        private const float TopSpawnMin = 0.50f;
+        private const float TopSpawnMax = 0.78f;
+        private const float BottomRecycle = -0.62f;
+
+        // Settled / Collapsing are kept for API compatibility with earlier
+        // tests/debug UI, but the diffuse field intentionally never uses them.
         public enum StoneState { Free, Falling, Settled, Collapsing }
 
         private sealed class Stone
@@ -24,14 +33,13 @@ namespace Sisyphus2D
             public float spin;
             public float size;
             public float fade;
-            public int column;
+            public int lane;
         }
 
         private readonly Stone[] stones = new Stone[StoneCapacity];
         private uint randomState;
         private float height;
-        private float spawnCountdown;
-        private float collapseCountdown;
+        private float halfWidth;
         private Color baseColor;
         private int backgroundLayer;
         private bool initialized;
@@ -55,38 +63,48 @@ namespace Sisyphus2D
         public void Initialize(int depthLayer)
         {
             if (initialized) return;
+
             backgroundLayer = depthLayer;
             baseColor = depthLayer == 1
-                ? new Color(0.49f, 0.56f, 0.58f, 0.30f)
-                : new Color(0.57f, 0.61f, 0.60f, 0.36f);
+                ? new Color(0.49f, 0.56f, 0.58f, 0.25f)
+                : new Color(0.57f, 0.61f, 0.60f, 0.32f);
 
             for (int i = 0; i < StoneCapacity; i++)
             {
-                GameObject actor = new GameObject("Remote stone " + i);
+                GameObject actor = new GameObject("Remote falling stone " + i);
                 actor.transform.SetParent(transform, false);
+
                 SpriteRenderer renderer = actor.AddComponent<SpriteRenderer>();
-                // Always behind foreground platforms, walls and player.
                 SisyPieceShape shape = (SisyPieceShape)(i % 4);
-                SisyVisual.SetupPieceShape(renderer, shape, baseColor,
+                SisyVisual.SetupPieceShape(
+                    renderer,
+                    shape,
+                    baseColor,
                     depthLayer == 1 ? -59 : -34);
                 renderer.enabled = false;
+
                 stones[i] = new Stone
                 {
                     renderer = renderer,
                     state = StoneState.Free
                 };
             }
+
             initialized = true;
             siteActive = false;
             gameObject.SetActive(false);
         }
 
-        // Called ONLY when a pooled scenery chunk is assigned a new absolute
-        // height index. Sparse, alternating sites keep the sky uncrowded.
-        public void Bind(int worldIndex, float segmentVisualHeight,
-            float horizontalOffset, bool visible)
+        // The fourth argument is now the horizontal half-extent of the
+        // diffuse field, not a left/right cluster offset.
+        public void Bind(
+            int worldIndex,
+            float segmentVisualHeight,
+            float horizontalHalfExtent,
+            bool visible)
         {
             if (!initialized) return;
+
             if (!visible)
             {
                 siteActive = false;
@@ -97,14 +115,16 @@ namespace Sisyphus2D
 
             SiteIndex = worldIndex;
             height = Mathf.Max(3f, segmentVisualHeight);
-            transform.localPosition = new Vector3(horizontalOffset, 0f, 0f);
+            halfWidth = Mathf.Max(4f, horizontalHalfExtent);
+            transform.localPosition = Vector3.zero;
+
             randomState = Seed(worldIndex, backgroundLayer);
-            spawnCountdown = 0.10f + NextFloat() * 0.70f;
-            collapseCountdown = 7f + NextFloat() * 3f;
             CollapseEvents = 0;
+
             HideAll();
             siteActive = true;
             gameObject.SetActive(true);
+            PrefillDiffuseField();
         }
 
         public static uint Seed(int worldIndex, int layer)
@@ -130,6 +150,7 @@ namespace Sisyphus2D
         private int CountState(StoneState state)
         {
             if (!initialized) return 0;
+
             int count = 0;
             for (int i = 0; i < stones.Length; i++)
                 if (stones[i].state == state) count++;
@@ -141,7 +162,7 @@ namespace Sisyphus2D
             if (!siteActive || elapsed <= 0f) return;
 
             // Avoid giant simulation jumps when resuming a paused tab or
-            // camera teleport; never fast-forward thousands of rock events.
+            // camera teleport.
             float remaining = Mathf.Min(elapsed, 0.5f);
             while (remaining > 0f)
             {
@@ -151,141 +172,164 @@ namespace Sisyphus2D
             }
         }
 
-        private void Simulate(float dt)
+        private void PrefillDiffuseField()
         {
-            float floor = -height * 0.36f;
+            // Start already filled instead of waiting for a batch of rocks to
+            // enter from one point. X is stratified; Y uses an irrational
+            // sequence plus jitter so the stones do not form rows.
+            const float golden = 0.61803398875f;
+
             for (int i = 0; i < stones.Length; i++)
             {
                 Stone stone = stones[i];
-                switch (stone.state)
-                {
-                    case StoneState.Falling:
-                        stone.velocity.y -= 0.72f * dt;
-                        stone.position += stone.velocity * dt;
-                        stone.angle += stone.spin * dt;
-                        float top = floor + StackStep * CountSettledInColumn(stone.column);
-                        if (stone.position.y <= top)
-                        {
-                            stone.position.y = top;
-                            stone.velocity = Vector2.zero;
-                            stone.state = StoneState.Settled;
-                        }
-                        break;
-                    case StoneState.Collapsing:
-                        stone.velocity.y -= 2.2f * dt;
-                        stone.position += stone.velocity * dt;
-                        stone.angle += stone.spin * dt;
-                        stone.fade -= dt * 1.6f;
-                        if (stone.fade <= 0f || stone.position.y < floor - 2.5f)
-                        {
-                            Retire(stone);
-                            continue;
-                        }
-                        break;
-                }
-                if (stone.state != StoneState.Free)
-                    Draw(stone);
-            }
 
-            spawnCountdown -= dt;
-            if (spawnCountdown <= 0f)
-            {
-                Spawn();
-                spawnCountdown += 0.75f + NextFloat() * 0.65f;
-            }
+                int lane = i % HorizontalLanes;
+                float laneJitter = (NextFloat() - 0.5f) * 0.62f;
+                float lane01 = (lane + 0.5f + laneJitter) / HorizontalLanes;
 
-            collapseCountdown -= dt;
-            if (collapseCountdown <= 0f)
-            {
-                CollapseTop();
-                collapseCountdown += 7f + NextFloat() * 4f;
+                float y01 = Mathf.Repeat(
+                    (i + 0.5f) * golden + NextFloat() * 0.17f,
+                    1f);
+
+                stone.lane = lane;
+                stone.position = new Vector2(
+                    Mathf.Lerp(-halfWidth, halfWidth, lane01),
+                    Mathf.Lerp(-height * 0.52f, height * 0.52f, y01));
+
+                RandomizeMotion(stone, false);
+                stone.fade = 1f;
+                stone.state = StoneState.Falling;
+                stone.renderer.enabled = true;
+                Draw(stone);
             }
         }
 
-        private int CountSettledInColumn(int column)
+        private void Simulate(float dt)
         {
-            int count = 0;
+            float bottom = height * BottomRecycle;
+
             for (int i = 0; i < stones.Length; i++)
-                if (stones[i].state == StoneState.Settled &&
-                    stones[i].column == column)
-                    count++;
-            return count;
-        }
-
-        private void Spawn()
-        {
-            Stone free = null;
-            for (int i = 0; i < stones.Length; i++)
-                if (stones[i].state == StoneState.Free)
-                {
-                    free = stones[i];
-                    break;
-                }
-            if (free == null) return;
-
-            free.column = Mathf.Min(Columns - 1,
-                Mathf.FloorToInt(NextFloat() * Columns));
-            free.size = 0.18f + NextFloat() * 0.15f;
-            free.angle = (NextFloat() - 0.5f) * 38f;
-            free.spin = (NextFloat() - 0.5f) * 44f;
-            free.fade = 1f;
-            free.position = new Vector2(
-                (free.column - (Columns - 1) * 0.5f) * 0.44f
-                    + (NextFloat() - 0.5f) * 0.12f,
-                height * (0.39f + NextFloat() * 0.13f));
-            free.velocity = new Vector2(0f, -1.25f - NextFloat() * 0.65f);
-            free.state = StoneState.Falling;
-            free.renderer.enabled = true;
-            Draw(free);
-        }
-
-        private void CollapseTop()
-        {
-            int tallestColumn = -1;
-            int tallestCount = 0;
-            for (int col = 0; col < Columns; col++)
             {
-                int count = CountSettledInColumn(col);
-                if (count > tallestCount)
-                {
-                    tallestCount = count;
-                    tallestColumn = col;
-                }
+                Stone stone = stones[i];
+                if (stone.state != StoneState.Falling)
+                    continue;
+
+                stone.position += stone.velocity * dt;
+                stone.angle += stone.spin * dt;
+                stone.fade = Mathf.MoveTowards(stone.fade, 1f, dt * 1.8f);
+
+                // Horizontal movement is tiny and only breaks the vertical
+                // regularity. Wrap beyond an overscanned field edge.
+                float wrap = halfWidth * 1.06f;
+                if (stone.position.x < -wrap)
+                    stone.position.x = wrap;
+                else if (stone.position.x > wrap)
+                    stone.position.x = -wrap;
+
+                if (stone.position.y < bottom)
+                    RecycleAbove(stone);
+
+                Draw(stone);
             }
-            if (tallestColumn < 0) return;
+        }
 
-            // Remove the two highest stones, not the entire structure.
-            // Inactive pieces are reused in subsequent simulated rainfall.
-            int removals = Mathf.Min(2, tallestCount);
-            for (int n = 0; n < removals; n++)
+        private void RandomizeMotion(Stone stone, bool enteringFromTop)
+        {
+            float depthSpeed = backgroundLayer == 1 ? 0.72f : 0.98f;
+            float speedVariation = 0.68f + NextFloat() * 0.64f;
+
+            stone.velocity = new Vector2(
+                (NextFloat() - 0.5f) * (backgroundLayer == 1 ? 0.10f : 0.16f),
+                -depthSpeed * speedVariation);
+
+            stone.size = backgroundLayer == 1
+                ? 0.13f + NextFloat() * 0.16f
+                : 0.18f + NextFloat() * 0.20f;
+
+            stone.angle = (NextFloat() - 0.5f) * 70f;
+            stone.spin = (NextFloat() - 0.5f)
+                * (backgroundLayer == 1 ? 32f : 52f);
+
+            if (enteringFromTop)
+                stone.fade = 0f;
+        }
+
+        private void RecycleAbove(Stone stone)
+        {
+            stone.position = new Vector2(
+                ChooseDiffuseRespawnX(),
+                height * Mathf.Lerp(TopSpawnMin, TopSpawnMax, NextFloat()));
+
+            stone.lane = LaneForX(stone.position.x);
+            RandomizeMotion(stone, true);
+            stone.state = StoneState.Falling;
+            stone.renderer.enabled = true;
+        }
+
+        private float ChooseDiffuseRespawnX()
+        {
+            // Try several candidate positions and keep the one with the
+            // greatest distance from stones already near the upper band.
+            // This small best-candidate pass removes the "fungal colony"
+            // clusters produced by pure random spawning.
+            float bestX = 0f;
+            float bestDistance = -1f;
+
+            for (int attempt = 0; attempt < RespawnCandidateCount; attempt++)
             {
-                Stone top = null;
+                int lane = Mathf.Min(
+                    HorizontalLanes - 1,
+                    Mathf.FloorToInt(NextFloat() * HorizontalLanes));
+
+                float laneCenter =
+                    ((lane + 0.5f) / HorizontalLanes) * 2f - 1f;
+                float laneHalfWidth = 1f / HorizontalLanes;
+                float normalizedX = laneCenter
+                    + (NextFloat() - 0.5f) * laneHalfWidth * 1.25f;
+                float candidateX = normalizedX * halfWidth;
+
+                float nearest = halfWidth * 2f;
                 for (int i = 0; i < stones.Length; i++)
                 {
-                    Stone candidate = stones[i];
-                    if (candidate.state == StoneState.Settled &&
-                        candidate.column == tallestColumn &&
-                        (top == null || candidate.position.y > top.position.y))
-                        top = candidate;
+                    Stone other = stones[i];
+                    if (other.state != StoneState.Falling
+                        || other.position.y < height * 0.10f)
+                        continue;
+
+                    nearest = Mathf.Min(
+                        nearest,
+                        Mathf.Abs(candidateX - other.position.x));
                 }
-                if (top == null) break;
-                top.state = StoneState.Collapsing;
-                top.velocity = new Vector2(
-                    (tallestColumn < Columns / 2 ? -1f : 1f) *
-                    (0.70f + NextFloat() * 0.65f), 0.4f);
-                top.spin = (NextFloat() - 0.5f) * 160f;
-                top.fade = 1f;
+
+                if (nearest > bestDistance)
+                {
+                    bestDistance = nearest;
+                    bestX = candidateX;
+                }
             }
-            CollapseEvents++;
+
+            return Mathf.Clamp(bestX, -halfWidth, halfWidth);
+        }
+
+        private int LaneForX(float x)
+        {
+            float normalized = Mathf.InverseLerp(-halfWidth, halfWidth, x);
+            return Mathf.Clamp(
+                Mathf.FloorToInt(normalized * HorizontalLanes),
+                0,
+                HorizontalLanes - 1);
         }
 
         private void Draw(Stone stone)
         {
             Transform t = stone.renderer.transform;
             t.localPosition = new Vector3(
-                stone.position.x, stone.position.y, 0f);
+                stone.position.x,
+                stone.position.y,
+                0f);
             t.localRotation = Quaternion.Euler(0f, 0f, stone.angle);
             t.localScale = new Vector3(stone.size, stone.size, 1f);
+
             Color color = baseColor;
             color.a *= Mathf.Clamp01(stone.fade);
             stone.renderer.color = color;
@@ -300,6 +344,7 @@ namespace Sisyphus2D
         private void HideAll()
         {
             if (!initialized) return;
+
             for (int i = 0; i < stones.Length; i++)
                 Retire(stones[i]);
         }
