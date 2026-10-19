@@ -14,6 +14,11 @@ namespace Sisyphus2D
         [Range(0.01f, 0.95f)] public float middleDistance = 0.55f;
         [Min(8f)] public float chunkHeightMeters = 22f;
 
+        [Header("Stage 3 / persistent height landmarks")]
+        [Tooltip("Toggle the large 0–300m silhouettes independently from Stage 2.5.")]
+        public bool showLandmarks = true;
+        [Range(0f, 1f)] public float landmarkOpacity = 0.90f;
+
         private const int ShapesPerChunk = 5;
         private const int MaxRadius = 12;
         public const int FarSiteSlotsPerChunk = 3;
@@ -34,6 +39,7 @@ namespace Sisyphus2D
         private GameObject sceneryRoot;
         private Layer[] layers;
         private SisyBackgroundDriftLayer[] driftLayers;
+        private SisyBackgroundLandmark[] landmarks;
 
         private sealed class Layer
         {
@@ -56,6 +62,29 @@ namespace Sisyphus2D
         public int DriftLayerCount
         {
             get { return driftLayers == null ? 0 : driftLayers.Length; }
+        }
+
+        public int LandmarkCount
+        {
+            get { return landmarks == null ? 0 : landmarks.Length; }
+        }
+
+        public int VisibleLandmarkCount
+        {
+            get
+            {
+                if (landmarks == null) return 0;
+                int count = 0;
+                for (int i = 0; i < landmarks.Length; i++)
+                    if (landmarks[i].IsShown) count++;
+                return count;
+            }
+        }
+
+        public SisyBackgroundLandmark GetLandmark(int index)
+        {
+            return landmarks != null && index >= 0 &&
+                index < landmarks.Length ? landmarks[index] : null;
         }
         public SisyBackgroundDriftLayer GetDriftLayer(int index)
         {
@@ -241,6 +270,15 @@ namespace Sisyphus2D
             if (driftLayers != null)
                 for (int i = 0; i < driftLayers.Length; i++)
                     driftLayers[i].Refresh(cameraXY, Time.time);
+
+            // Fixed world-height landmarks move with their parent parallax
+            // roots; only visibility/opacity changes here, never positions.
+            // Their shapes continue across 50m stations without hard cuts.
+            if (landmarks != null)
+                for (int i = 0; i < landmarks.Length; i++)
+                    landmarks[i].UpdateForCamera(
+                        cameraXY, gameCamera.orthographicSize,
+                        showLandmarks, landmarkOpacity);
         }
 
         private void BuildLayers()
@@ -321,6 +359,28 @@ namespace Sisyphus2D
                 field.Initialize(gameCamera, factors[l], l,
                     columns, rows);
                 driftLayers[l] = field;
+            }
+
+            // Prebuild fixed route-spanning landmarks once. Unlike the small
+            // procedurally recycled ruins, these keep a stable absolute
+            // height and silhouette across the entire 300m ascent.
+            landmarks = new SisyBackgroundLandmark[
+                SisyBackgroundLandmark.RouteCount];
+            float unitsPerMeter = config != null
+                ? Mathf.Max(0.01f, config.unitsPerMeter) : 1f;
+            for (int i = 0; i < landmarks.Length; i++)
+            {
+                SisyBackgroundLandmark.LandmarkSpec spec =
+                    SisyBackgroundLandmark.RouteAt(i);
+                GameObject landmark = new GameObject(
+                    "HEIGHT LANDMARK / " + spec.name);
+                landmark.transform.SetParent(
+                    layers[spec.depthLayer].root, false);
+                SisyBackgroundLandmark visual =
+                    landmark.AddComponent<SisyBackgroundLandmark>();
+                visual.Configure(spec, gameCamera, unitsPerMeter,
+                    layers[spec.depthLayer].factor);
+                landmarks[i] = visual;
             }
         }
 
