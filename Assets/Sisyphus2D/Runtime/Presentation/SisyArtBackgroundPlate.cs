@@ -1,51 +1,65 @@
-using System;
-using System.Text;
 using UnityEngine;
 
 namespace Sisyphus2D
 {
-    // Extreme-distance authored backdrop for the first 100m.
-    // The plate follows the camera almost completely, leaving only a tiny
-    // residual parallax so the desert reads as kilometres away instead of
-    // a world-space poster. Colour progression is driven by the highest
-    // reached height, so falling does not rewind the night toward darkness.
+    // Authored extreme-distance backdrop for the first 0-100m.
+    //
+    // The artwork is a normal Sprite asset placed at:
+    // Assets/Sisyphus2D/Resources/Background/BG_MoonValley_0_100.png
+    //
+    // Presentation rules:
+    // - very small parallax so the valley reads as kilometres away;
+    // - 0m starts zoomed into the centre of the composition;
+    // - approaching 100m gradually reveals the full 16:9 artwork;
+    // - reveal/tint progression uses the highest reached height, so falling
+    //   does not rewind the sky or suddenly zoom the image back in.
     [DefaultExecutionOrder(580)] // after SisyCamera, before procedural layers
     public sealed class SisyArtBackgroundPlate : MonoBehaviour
     {
-        private const string ResourcePrefix =
-            "Background/Encoded/BG_DesertNight_0_100_";
-        private const int EncodedPartCount = 6;
         private const int SortingOrder = -130;
+
+        [Header("Resource")]
+        [Tooltip("Resources.Load<Sprite> path, without extension.")]
+        public string spriteResourcePath = "Background/BG_MoonValley_0_100";
 
         [Header("Extreme-distance motion")]
         [Range(0f, 0.10f)] public float horizontalParallax = 0.020f;
         [Range(0f, 0.05f)] public float verticalParallax = 0.008f;
-        [Range(1f, 1.15f)] public float overscan = 1.035f;
+        [Range(1f, 1.15f)] public float overscan = 1.03f;
+
+        [Header("0-100m composition reveal")]
+        [Min(0f)] public float revealStartMeters = 0f;
+        [Min(1f)] public float revealEndMeters = 100f;
+        [Range(1f, 1.60f)] public float bottomZoomScale = 1.28f;
+        [Range(1f, 1.20f)] public float topZoomScale = 1.00f;
+        [Min(0.1f)] public float revealResponseSeconds = 3.5f;
 
         [Header("0-100m colour progression")]
-        [Min(1f)] public float dawnStartMeters = 15f;
-        [Min(1f)] public float dawnEndMeters = 100f;
-        [Min(0.1f)] public float colourResponseSeconds = 4f;
-        public Color bottomColdTint = new Color(0.78f, 0.86f, 1f, 1f);
-        public Color upperTint = new Color(1f, 0.96f, 0.91f, 1f);
+        [Min(0f)] public float tintStartMeters = 18f;
+        [Min(1f)] public float tintEndMeters = 100f;
+        [Min(0.1f)] public float tintResponseSeconds = 4f;
+        public Color bottomColdTint = new Color(0.82f, 0.88f, 1.00f, 1f);
+        public Color upperNightTint = new Color(0.98f, 0.97f, 0.94f, 1f);
 
         private Camera gameCamera;
         private SisyCamera cameraRig;
         private SisyGameConfig config;
         private Transform plateRoot;
         private SpriteRenderer plateRenderer;
-        private Texture2D runtimeTexture;
-        private Sprite runtimeSprite;
+        private Sprite loadedSprite;
         private float highestReachedMeters;
-        private float visualDawn01;
+        private float visualReveal01;
+        private float visualTint01;
 
-        public bool IsReady { get { return plateRenderer != null && runtimeSprite != null; } }
+        public bool IsReady { get { return plateRenderer != null && loadedSprite != null; } }
         public float HighestReachedMeters { get { return highestReachedMeters; } }
-        public float VisualDawn01 { get { return visualDawn01; } }
+        public float VisualReveal01 { get { return visualReveal01; } }
+        public float VisualTint01 { get { return visualTint01; } }
 
         public void Initialize(Camera camera, SisyCamera rig, SisyGameConfig worldConfig)
         {
             if (camera == null) return;
+
             gameCamera = camera;
             cameraRig = rig;
             config = worldConfig;
@@ -59,6 +73,7 @@ namespace Sisyphus2D
         private void Start()
         {
             if (gameCamera != null) return;
+
             Camera camera = GetComponent<Camera>();
             SisyCamera rig = GetComponent<SisyCamera>();
             Initialize(camera, rig, rig != null ? rig.config : null);
@@ -72,8 +87,19 @@ namespace Sisyphus2D
         public static float HeightProgress(float meters, float start, float end)
         {
             if (end <= start) return meters >= end ? 1f : 0f;
+
             float t = Mathf.InverseLerp(start, end, meters);
             return t * t * (3f - 2f * t);
+        }
+
+        public static float ZoomScale(
+            float meters, float start, float end,
+            float bottomScale, float topScale)
+        {
+            return Mathf.Lerp(
+                bottomScale,
+                topScale,
+                HeightProgress(meters, start, end));
         }
 
         public static Vector2 PlatePosition(
@@ -81,6 +107,7 @@ namespace Sisyphus2D
         {
             float px = Mathf.Clamp01(horizontalFactor);
             float py = Mathf.Clamp01(verticalFactor);
+
             return new Vector2(
                 cameraXY.x * (1f - px),
                 cameraXY.y * (1f - py));
@@ -88,156 +115,146 @@ namespace Sisyphus2D
 
         private void BuildPlate()
         {
-            runtimeTexture = DecodeTexture();
-            if (runtimeTexture == null)
+            loadedSprite = Resources.Load<Sprite>(spriteResourcePath);
+
+            if (loadedSprite == null)
             {
                 Debug.LogWarning(
-                    "SisyArtBackgroundPlate: encoded desert backdrop was not found.");
+                    "SisyArtBackgroundPlate: missing Sprite at Resources/" +
+                    spriteResourcePath +
+                    ". Expected file: Assets/Sisyphus2D/Resources/" +
+                    spriteResourcePath + ".png");
                 return;
             }
 
-            runtimeTexture.name = "BG Desert Night 0-100m (runtime)";
-            runtimeTexture.filterMode = FilterMode.Point;
-            runtimeTexture.wrapMode = TextureWrapMode.Clamp;
-            runtimeTexture.anisoLevel = 0;
-
-            runtimeSprite = Sprite.Create(
-                runtimeTexture,
-                new Rect(0f, 0f, runtimeTexture.width, runtimeTexture.height),
-                new Vector2(0.5f, 0.5f),
-                100f,
-                0,
-                SpriteMeshType.FullRect);
-            runtimeSprite.name = "BG Desert Night 0-100m";
-
-            GameObject root = new GameObject("SISY ART BACKGROUND / 0-100m desert night");
+            GameObject root =
+                new GameObject("SISY ART BACKGROUND / 0-100m moon valley");
             plateRoot = root.transform;
 
-            GameObject visual = new GameObject("Extreme-distance authored plate");
+            GameObject visual =
+                new GameObject("Extreme-distance authored plate");
             visual.transform.SetParent(plateRoot, false);
+
             plateRenderer = visual.AddComponent<SpriteRenderer>();
-            plateRenderer.sprite = runtimeSprite;
+            plateRenderer.sprite = loadedSprite;
             plateRenderer.sortingOrder = SortingOrder;
             plateRenderer.color = bottomColdTint;
         }
 
-        private Texture2D DecodeTexture()
-        {
-            StringBuilder encoded = new StringBuilder(36000);
-            for (int i = 0; i < EncodedPartCount; i++)
-            {
-                TextAsset part = Resources.Load<TextAsset>(
-                    ResourcePrefix + i.ToString("00"));
-                if (part == null)
-                    return null;
-                encoded.Append(part.text.Trim());
-            }
-
-            try
-            {
-                byte[] bytes = Convert.FromBase64String(encoded.ToString());
-                Texture2D texture = new Texture2D(
-                    2, 2, TextureFormat.RGBA32, false, false);
-                if (!ImageConversion.LoadImage(texture, bytes, true))
-                {
-                    Destroy(texture);
-                    return null;
-                }
-                return texture;
-            }
-            catch (FormatException exception)
-            {
-                Debug.LogError(
-                    "SisyArtBackgroundPlate: invalid encoded image. " +
-                    exception.Message);
-                return null;
-            }
-        }
-
         private void Refresh(bool immediate)
         {
-            if (gameCamera == null || plateRoot == null ||
-                plateRenderer == null || runtimeSprite == null)
+            if (gameCamera == null ||
+                plateRoot == null ||
+                plateRenderer == null ||
+                loadedSprite == null)
                 return;
 
             Vector2 cameraXY = gameCamera.transform.position;
             Vector2 position = PlatePosition(
-                cameraXY, horizontalParallax, verticalParallax);
-            plateRoot.position = new Vector3(position.x, position.y, 0f);
+                cameraXY,
+                horizontalParallax,
+                verticalParallax);
 
-            FitToCamera();
+            plateRoot.position =
+                new Vector3(position.x, position.y, 0f);
 
             float currentMeters = GetCurrentHeightMeters();
-            highestReachedMeters = Mathf.Max(highestReachedMeters, currentMeters);
-            float targetDawn = HeightProgress(
-                highestReachedMeters, dawnStartMeters, dawnEndMeters);
+            highestReachedMeters =
+                Mathf.Max(highestReachedMeters, currentMeters);
+
+            float targetReveal = HeightProgress(
+                highestReachedMeters,
+                revealStartMeters,
+                revealEndMeters);
+
+            float targetTint = HeightProgress(
+                highestReachedMeters,
+                tintStartMeters,
+                tintEndMeters);
 
             if (immediate)
             {
-                visualDawn01 = targetDawn;
+                visualReveal01 = targetReveal;
+                visualTint01 = targetTint;
             }
             else
             {
-                float rate = 1f / Mathf.Max(0.1f, colourResponseSeconds);
-                visualDawn01 = Mathf.MoveTowards(
-                    visualDawn01, targetDawn, rate * Time.unscaledDeltaTime);
+                float revealRate =
+                    1f / Mathf.Max(0.1f, revealResponseSeconds);
+                float tintRate =
+                    1f / Mathf.Max(0.1f, tintResponseSeconds);
+
+                visualReveal01 = Mathf.MoveTowards(
+                    visualReveal01,
+                    targetReveal,
+                    revealRate * Time.unscaledDeltaTime);
+
+                visualTint01 = Mathf.MoveTowards(
+                    visualTint01,
+                    targetTint,
+                    tintRate * Time.unscaledDeltaTime);
             }
 
+            float zoom = Mathf.Lerp(
+                bottomZoomScale,
+                topZoomScale,
+                visualReveal01);
+
+            FitToCamera(zoom);
+
             plateRenderer.color = Color.Lerp(
-                bottomColdTint, upperTint, visualDawn01);
+                bottomColdTint,
+                upperNightTint,
+                visualTint01);
         }
 
         private float GetCurrentHeightMeters()
         {
             float worldY = gameCamera.transform.position.y;
+
+            // Use player height when available, because SisyCamera intentionally
+            // applies vertical framing and look-down offsets.
             if (cameraRig != null && cameraRig.target != null)
                 worldY = cameraRig.target.transform.position.y;
 
             float units = config != null
                 ? Mathf.Max(0.01f, config.unitsPerMeter)
                 : 1f;
+
             return Mathf.Max(0f, worldY / units);
         }
 
-        private void FitToCamera()
+        private void FitToCamera(float zoomScale)
         {
             float viewHeight = gameCamera.orthographicSize * 2f;
             float viewWidth = viewHeight * gameCamera.aspect;
-            Vector2 spriteSize = runtimeSprite.bounds.size;
-            if (spriteSize.x <= 0f || spriteSize.y <= 0f) return;
+            Vector2 spriteSize = loadedSprite.bounds.size;
 
-            float scale = Mathf.Max(
+            if (spriteSize.x <= 0f || spriteSize.y <= 0f)
+                return;
+
+            // Cover the viewport. At a 16:9 game aspect, zoomScale == 1
+            // shows the full 16:9 artwork. Other aspect ratios may crop a
+            // small edge rather than expose empty bars.
+            float coverScale = Mathf.Max(
                 viewWidth / spriteSize.x,
-                viewHeight / spriteSize.y) * overscan;
+                viewHeight / spriteSize.y);
+
+            float finalScale =
+                coverScale * overscan * Mathf.Max(1f, zoomScale);
+
             plateRenderer.transform.localScale =
-                new Vector3(scale, scale, 1f);
+                new Vector3(finalScale, finalScale, 1f);
         }
 
         private void OnDestroy()
         {
-            if (plateRoot != null)
-            {
-                if (Application.isPlaying)
-                    Destroy(plateRoot.gameObject);
-                else
-                    DestroyImmediate(plateRoot.gameObject);
-            }
+            if (plateRoot == null) return;
 
-            if (runtimeSprite != null)
-            {
-                if (Application.isPlaying)
-                    Destroy(runtimeSprite);
-                else
-                    DestroyImmediate(runtimeSprite);
-            }
-
-            if (runtimeTexture != null)
-            {
-                if (Application.isPlaying)
-                    Destroy(runtimeTexture);
-                else
-                    DestroyImmediate(runtimeTexture);
-            }
+            if (Application.isPlaying)
+                Destroy(plateRoot.gameObject);
+            else
+                DestroyImmediate(plateRoot.gameObject);
         }
     }
 }
