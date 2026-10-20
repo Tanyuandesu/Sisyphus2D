@@ -47,11 +47,9 @@ namespace Sisyphus2D
         private int backgroundLayer;
         private bool initialized;
         private bool siteActive;
-        // Only compensates discrete pooled-chunk rebinds. Normal camera
-        // movement is intentionally NOT compensated: these stones should
-        // behave like real falling world objects seen at a distant parallax
-        // depth, not like screen-space particles.
-        private float visualOffsetY;
+        // Camera-relative render origin. Simulation remains entirely local
+        // and time-driven, so player/camera jumps cannot alter fall motion.
+        private Vector2 viewOrigin;
 
         public int SiteIndex { get; private set; }
         public bool IsSiteActive { get { return siteActive; } }
@@ -103,10 +101,8 @@ namespace Sisyphus2D
             gameObject.SetActive(false);
         }
 
-        // The fourth argument is the horizontal half-extent of the diffuse
-        // field, not a left/right cluster offset. When a pooled backdrop
-        // chunk is rebound to another absolute height, preserve the existing
-        // rain instead of rebuilding it in one frame.
+        // Configure a camera-relative diffuse rain field. Once active, the
+        // pool is preserved; only its render origin follows the camera.
         public void Bind(
             int worldIndex,
             float segmentVisualHeight,
@@ -119,21 +115,12 @@ namespace Sisyphus2D
             {
                 siteActive = false;
                 HideAll();
-                visualOffsetY = 0f;
                 gameObject.SetActive(false);
                 return;
             }
 
             float newHeight = Mathf.Max(3f, segmentVisualHeight);
             bool preserveRain = siteActive && gameObject.activeSelf;
-
-            if (preserveRain)
-            {
-                // chunk.root has already moved to worldIndex * newHeight.
-                // Cancel that discrete pooled-chunk jump so every stone keeps
-                // the same apparent screen position.
-                visualOffsetY -= (worldIndex - SiteIndex) * newHeight;
-            }
 
             SiteIndex = worldIndex;
             height = newHeight;
@@ -145,11 +132,15 @@ namespace Sisyphus2D
                 return;
 
             randomState = Seed(worldIndex, backgroundLayer);
-            visualOffsetY = 0f;
             HideAll();
             siteActive = true;
             gameObject.SetActive(true);
             PrefillDiffuseField();
+        }
+
+        public void SetViewOrigin(Vector2 cameraWorldPosition)
+        {
+            viewOrigin = cameraWorldPosition;
         }
 
         public static uint Seed(int worldIndex, int layer)
@@ -251,7 +242,7 @@ namespace Sisyphus2D
                 else if (stone.position.x > wrap)
                     stone.position.x = -wrap;
 
-                if (stone.position.y + visualOffsetY < bottom)
+                if (stone.position.y < bottom)
                     RecycleAbove(stone);
 
                 Draw(stone);
@@ -286,7 +277,7 @@ namespace Sisyphus2D
 
             stone.position = new Vector2(
                 ChooseDiffuseRespawnX(),
-                spawnDisplayY - visualOffsetY);
+                spawnDisplayY);
 
             stone.lane = LaneForX(stone.position.x);
             RandomizeMotion(stone, true);
@@ -321,7 +312,7 @@ namespace Sisyphus2D
                 {
                     Stone other = stones[i];
                     if (other.state != StoneState.Falling
-                        || other.position.y + visualOffsetY < height * 0.10f)
+                        || other.position.y < height * 0.10f)
                         continue;
 
                     nearest = Mathf.Min(
@@ -351,9 +342,9 @@ namespace Sisyphus2D
         private void Draw(Stone stone)
         {
             Transform t = stone.renderer.transform;
-            t.localPosition = new Vector3(
-                stone.position.x,
-                stone.position.y + visualOffsetY,
+            t.position = new Vector3(
+                viewOrigin.x + stone.position.x,
+                viewOrigin.y + stone.position.y,
                 0f);
             t.localRotation = Quaternion.Euler(0f, 0f, stone.angle);
             t.localScale = new Vector3(stone.size, stone.size, 1f);
