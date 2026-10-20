@@ -3,9 +3,9 @@ using UnityEngine;
 namespace Sisyphus2D
 {
     // Camera-driven geometric ruins at three depths, with deterministic,
-    // reusable height chunks and NO physics. Far/mid layers also carry a
-    // diffuse recycled stone-rain field so the background reads as ambient
-    // world motion rather than local piles or spawn colonies.
+    // reusable height chunks and NO physics. Far/mid stone rain is simulated
+    // independently from those chunks so player/camera jumps never alter the
+    // stones' own downward motion.
     [DefaultExecutionOrder(600)] // after SisyCamera's LateUpdate
     public sealed class SisyBackgroundDirector : MonoBehaviour
     {
@@ -39,6 +39,7 @@ namespace Sisyphus2D
             public float factor;
             public int radius;
             public Chunk[] chunks;
+            public SisyBackgroundStoneField stoneField;
         }
 
         private sealed class Chunk
@@ -46,7 +47,6 @@ namespace Sisyphus2D
             public int index = int.MinValue;
             public Transform root;
             public SpriteRenderer[] shapes;
-            public SisyBackgroundStoneField stoneField;
         }
 
         public bool IsReady { get { return layers != null; } }
@@ -112,10 +112,9 @@ namespace Sisyphus2D
                 if (layers == null) return 0;
                 int count = 0;
                 for (int l = 1; l < layers.Length; l++)
-                    for (int i = 0; i < layers[l].chunks.Length; i++)
-                        if (layers[l].chunks[i].stoneField != null &&
-                            layers[l].chunks[i].stoneField.IsSiteActive)
-                            count++;
+                    if (layers[l].stoneField != null &&
+                        layers[l].stoneField.IsSiteActive)
+                        count++;
                 return count;
             }
         }
@@ -123,9 +122,9 @@ namespace Sisyphus2D
         public SisyBackgroundStoneField FindStoneSite(
             int layer, int chunkIndex)
         {
-            Transform chunk = FindVisibleChunk(layer, chunkIndex);
-            return chunk != null
-                ? chunk.GetComponentInChildren<SisyBackgroundStoneField>(true)
+            return layers != null &&
+                layer >= 0 && layer < layers.Length
+                ? layers[layer].stoneField
                 : null;
         }
 
@@ -176,13 +175,16 @@ namespace Sisyphus2D
                         ConfigureChunk(chunk, worldIndex, layerIndex,
                             layer.factor, height);
 
-                    // World time is zero while paused / title / completed.
-                    // The rain stays in the same parallax world as the ruins,
-                    // exactly like ordinary falling gameplay blocks would,
-                    // only viewed at a smaller depth factor.
-                    if (chunk.stoneField != null &&
-                        chunk.stoneField.IsSiteActive)
-                        chunk.stoneField.Step(Time.deltaTime);
+                }
+
+                // Stone rain is simulated once per depth layer in camera-local
+                // coordinates. The camera only chooses where the field is
+                // rendered; player jumps never enter the falling simulation.
+                if (layer.stoneField != null &&
+                    layer.stoneField.IsSiteActive)
+                {
+                    layer.stoneField.SetViewOrigin(cameraXY);
+                    layer.stoneField.Step(Time.deltaTime);
                 }
             }
         }
@@ -211,6 +213,34 @@ namespace Sisyphus2D
                 int count = layer.radius * 2 + 1;
                 layer.chunks = new Chunk[count];
 
+                // One continuous camera-relative rain field per visual depth.
+                // It is deliberately NOT parented to reusable chunks, so a
+                // player jump or chunk recycle cannot alter its fall motion.
+                if (l == 1 || l == 2)
+                {
+                    GameObject rain = new GameObject(
+                        l == 1
+                            ? "Diffuse far stone rain"
+                            : "Diffuse midground stone rain");
+                    rain.transform.SetParent(sceneryRoot.transform, false);
+                    layer.stoneField =
+                        rain.AddComponent<SisyBackgroundStoneField>();
+                    layer.stoneField.Initialize(l);
+                    layer.stoneField.SetViewOrigin(gameCamera.transform.position);
+
+                    float rainHeight =
+                        gameCamera.orthographicSize * 2f * 1.60f;
+                    float rainHalfWidth =
+                        gameCamera.orthographicSize *
+                        gameCamera.aspect * 1.18f;
+
+                    layer.stoneField.Bind(
+                        l,
+                        rainHeight,
+                        rainHalfWidth,
+                        true);
+                }
+
                 for (int i = 0; i < count; i++)
                 {
                     Chunk chunk = new Chunk();
@@ -231,17 +261,6 @@ namespace Sisyphus2D
                         chunk.shapes[j] = renderer;
                     }
 
-                    // Continuous visual-only stone rain at two depths.
-                    // No dynamic stones are added to the extreme silhouette layer.
-                    if (l == 1 || l == 2)
-                    {
-                        GameObject site = new GameObject(
-                            "Reusable distant stone field");
-                        site.transform.SetParent(chunk.root, false);
-                        chunk.stoneField =
-                            site.AddComponent<SisyBackgroundStoneField>();
-                        chunk.stoneField.Initialize(l);
-                    }
                 }
             }
         }
@@ -333,19 +352,6 @@ namespace Sisyphus2D
                 chunk.shapes[i].color = color;
             }
 
-            if (chunk.stoneField != null)
-            {
-                // Overscan the full viewport width so recycled stones enter
-                // from everywhere rather than from one left/right colony.
-                float halfWidth = gameCamera.orthographicSize *
-                    gameCamera.aspect * 1.18f;
-
-                chunk.stoneField.Bind(
-                    worldIndex,
-                    heightRange,
-                    halfWidth,
-                    HasStoneSite(layerIndex, worldIndex));
-            }
         }
 
         private void OnDestroy()
