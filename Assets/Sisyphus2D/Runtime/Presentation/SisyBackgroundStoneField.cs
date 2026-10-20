@@ -21,9 +21,6 @@ namespace Sisyphus2D
         private const float TopSpawnMin = 0.54f;
         private const float TopSpawnMax = 0.62f;
         private const float BottomRecycle = -0.62f;
-        // Let upward camera motion reinforce the sense of falling, but cap
-        // the extra screen-space drop so a fast jump never becomes a snap.
-        private const float MaxCameraAddedFallSpeed = 0.85f;
 
         // Settled / Collapsing are kept for API compatibility with earlier
         // tests/debug UI, but the diffuse field intentionally never uses them.
@@ -50,8 +47,10 @@ namespace Sisyphus2D
         private int backgroundLayer;
         private bool initialized;
         private bool siteActive;
-        // Visual-only Y compensation keeps the rain stable on screen while
-        // the camera or a recycled parallax chunk moves underneath it.
+        // Only compensates discrete pooled-chunk rebinds. Normal camera
+        // movement is intentionally NOT compensated: these stones should
+        // behave like real falling world objects seen at a distant parallax
+        // depth, not like screen-space particles.
         private float visualOffsetY;
 
         public int SiteIndex { get; private set; }
@@ -151,39 +150,6 @@ namespace Sisyphus2D
             siteActive = true;
             gameObject.SetActive(true);
             PrefillDiffuseField();
-        }
-
-        // Stabilize vertical screen motion without making the rain look
-        // frozen during a jump:
-        // - camera moving DOWN would push the whole field UP, so cancel it;
-        // - camera moving UP naturally pushes the field DOWN, which helps the
-        //   falling read, but clamp that added drop to avoid collective snaps.
-        public void CompensateCameraMotion(
-            float cameraDeltaY,
-            float parallaxFactor,
-            float deltaTime)
-        {
-            if (!siteActive) return;
-
-            float factor = Mathf.Clamp01(parallaxFactor);
-            float rawScreenDelta = -factor * cameraDeltaY;
-
-            float allowedScreenDelta;
-            if (rawScreenDelta > 0f)
-            {
-                // Never let a descending camera make the stones rise.
-                allowedScreenDelta = 0f;
-            }
-            else
-            {
-                // Preserve some natural downward parallax on ascent, but make
-                // it continuous even when the player/camera moves very fast.
-                float maxDrop = MaxCameraAddedFallSpeed *
-                    Mathf.Max(0f, deltaTime);
-                allowedScreenDelta = Mathf.Max(rawScreenDelta, -maxDrop);
-            }
-
-            visualOffsetY += allowedScreenDelta - rawScreenDelta;
         }
 
         public static uint Seed(int worldIndex, int layer)
