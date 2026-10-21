@@ -25,6 +25,63 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void BackgroundParallaxDependsOnAbsoluteCameraPosition()
+        {
+            Vector2 point = new Vector2(17f, 200f);
+            Vector2 cameraStart = new Vector2(0f, 10f);
+            Vector2 cameraLookDown = new Vector2(6f, 45f);
+            float[] depths = { 0.08f, 0.25f, 0.55f };
+
+            foreach (float depth in depths)
+            {
+                Vector2 expected = cameraLookDown * (1f - depth) +
+                    point * depth;
+                Vector2 result = SisyBackgroundDirector.ProjectWorldPoint(
+                    point, cameraLookDown, depth);
+                Assert.AreEqual(expected.x, result.x, 0.0001f);
+                Assert.AreEqual(expected.y, result.y, 0.0001f);
+
+                // Recomputing with the original camera pose is independent
+                // of the intermediate look-down projection.
+                Vector2 before = SisyBackgroundDirector.ProjectWorldPoint(
+                    point, cameraStart, depth);
+                Vector2 mid = SisyBackgroundDirector.ProjectWorldPoint(
+                    point, cameraLookDown, depth);
+                Vector2 after = SisyBackgroundDirector.ProjectWorldPoint(
+                    point, cameraStart, depth);
+                Assert.AreEqual(before, after);
+                Assert.AreNotEqual(before, mid);
+                Vector2 shift = SisyBackgroundDirector.CameraOffset(
+                    cameraLookDown, depth) -
+                    SisyBackgroundDirector.CameraOffset(
+                        cameraStart, depth);
+                Assert.AreEqual(
+                    (cameraLookDown.x - cameraStart.x) * (1f - depth),
+                    shift.x, 0.0001f);
+                Assert.AreEqual(
+                    (cameraLookDown.y - cameraStart.y) * (1f - depth),
+                    shift.y, 0.0001f);
+            }
+        }
+
+        [Test]
+        public void BackgroundChunksAndRuinsAreStableAcrossCameraReturns()
+        {
+            const float chunk = 22f;
+            Assert.AreEqual(0, SisyBackgroundDirector.ChunkAtHeight(0f, chunk));
+            Assert.AreEqual(2, SisyBackgroundDirector.ChunkAtHeight(50f, chunk));
+            Assert.AreEqual(13, SisyBackgroundDirector.ChunkAtHeight(300f, chunk));
+            Assert.AreEqual(-1, SisyBackgroundDirector.ChunkAtHeight(-0.1f, chunk));
+
+            // Hash-based shapes are determined only by segment/depth/index,
+            // not frame count or UnityEngine.Random's gameplay seed.
+            float v = SisyBackgroundDirector.Variation(5, 1, 19);
+            Assert.AreEqual(v, SisyBackgroundDirector.Variation(5, 1, 19));
+            Assert.That(v, Is.InRange(0f, 1f));
+            Assert.AreNotEqual(v, SisyBackgroundDirector.Variation(6, 1, 19));
+        }
+
+        [Test]
         public void PixelAtlasHasFifteenCorrectSilhouettesAndPointFiltering()
         {
             string[] keys =
