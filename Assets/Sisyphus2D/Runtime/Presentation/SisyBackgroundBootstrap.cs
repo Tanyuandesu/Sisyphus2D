@@ -8,19 +8,6 @@ namespace Sisyphus2D
     // Test and 300m Challenge use the same SisyCamera.
     public static class SisyBackgroundBootstrap
     {
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Initialize()
-        {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
-            SceneManager.sceneLoaded += OnSceneLoaded;
-            EnsureInScene(SceneManager.GetActiveScene());
-        }
-
-        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
-            EnsureInScene(scene);
-        }
-
         public static SisyBackgroundDirector EnsureInScene(Scene scene)
         {
             if (!scene.IsValid() || !scene.isLoaded)

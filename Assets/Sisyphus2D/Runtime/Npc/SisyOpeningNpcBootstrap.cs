@@ -8,8 +8,7 @@ namespace Sisyphus2D
     {
         private const string OpeningNpcId = "start_guide";
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void EnsureOpeningNpc()
+        internal static void EnsureOpeningNpc()
         {
             SisyGameSession session = Object.FindFirstObjectByType<SisyGameSession>();
             if (session == null || session.player == null)

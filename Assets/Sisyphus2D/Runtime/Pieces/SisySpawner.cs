@@ -56,34 +56,12 @@ namespace Sisyphus2D
 
         private float nextSpawn = 0.4f;
         private int nextId;
-        private float nextBreakAllowedAt;
-        private float lastBreakCooldownSeconds;
+        private readonly SisyPieceRemoval removal = new SisyPieceRemoval();
 
-        // Only the finite hard challenge has a C cooldown. Scaled game time
-        // automatically freezes cooldown while the game is paused.
-        public float BreakCooldownRemaining
-        {
-            get
-            {
-                return session != null && session.IsChallenge
-                    ? Mathf.Max(0f, nextBreakAllowedAt - Time.time)
-                    : 0f;
-            }
-        }
+        // Existing HUD and indicator callers still use these forwarding members.
+        public float BreakCooldownRemaining { get { return removal.Remaining(session); } }
         public bool BreakReady { get { return BreakCooldownRemaining <= 0f; } }
-
-        // 0 = just deleted, 1 = ready again. Uses the very same scaled clock
-        // and duration that enforce the C key's hard-mode cooldown.
-        public float BreakCooldownProgress
-        {
-            get
-            {
-                if (BreakCooldownRemaining <= 0f || lastBreakCooldownSeconds <= 0f)
-                    return 1f;
-                return Mathf.Clamp01(1f -
-                    BreakCooldownRemaining / lastBreakCooldownSeconds);
-            }
-        }
+        public float BreakCooldownProgress { get { return removal.Progress(session); } }
 
         private SisyGameSession observedSession;
         private SisyRestStation[] restStations;
@@ -455,79 +433,21 @@ namespace Sisyphus2D
             }
         }
 
-        // One shared targeting rule for the white dot and the C-key removal.
-        // The closest piece by center wins among pinned colliders within 0.30m
-        // of the player collider, preserving the original deletion behavior.
+        // The white marker and the C action deliberately share one query.
         public FallingPiece FindNearestBreakable(SisyPlayer playerTarget)
         {
-            if (playerTarget == null || playerTarget.Hitbox == null ||
-                !playerTarget.Hitbox.enabled)
-                return null;
-
-            FallingPiece choice = null;
-            float best = float.PositiveInfinity;
-
-            foreach (FallingPiece piece in pinned)
-            {
-                if (piece == null || !piece.IsActive || !piece.IsPinned ||
-                    piece.Hitbox == null || !piece.Hitbox.enabled ||
-                    !piece.gameObject.activeInHierarchy)
-                    continue;
-
-                ColliderDistance2D distance = playerTarget.Hitbox.Distance(piece.Hitbox);
-                if (distance.distance > 0.30f)
-                    continue;
-
-                float sqr =
-                    (playerTarget.transform.position - piece.transform.position).sqrMagnitude;
-                if (sqr < best)
-                {
-                    best = sqr;
-                    choice = piece;
-                }
-            }
-
-            return choice;
+            return removal.FindTarget(pinned, playerTarget);
         }
 
-        // Shared cooldown formula: Normal 0.5s; Functional/Special 3s,
-        // then the hard-only ability multiplies the result by 1/0.7/0.3.
         public static float CalculateBreakCooldownSeconds(
             SisyGameConfig config, SisyPieceRole role, float multiplier)
         {
-            if (config == null) return 0f;
-            float baseSeconds = role == SisyPieceRole.Normal
-                ? config.challengeNormalBreakCooldownSeconds
-                : config.challengeEffectBreakCooldownSeconds;
-            return Mathf.Max(0f, baseSeconds) *
-                Mathf.Clamp(multiplier, 0f, 1f);
+            return SisyPieceRemoval.CalculateCooldownSeconds(config, role, multiplier);
         }
 
         public bool BreakNearest(SisyPlayer playerTarget)
         {
-            if (!BreakReady)
-                return false;
-
-            FallingPiece choice = FindNearestBreakable(playerTarget);
-            if (choice == null)
-                return false;
-
-            // Cache the role before pooling resets the piece.
-            SisyPieceRole removedRole = choice.Role;
-            Recycle(choice);
-
-            if (session != null && session.IsChallenge &&
-                session.config != null)
-            {
-                float multiplier = session.PlayerStats != null
-                    ? session.PlayerStats.BreakCooldownMultiplier
-                    : 1f;
-                lastBreakCooldownSeconds = CalculateBreakCooldownSeconds(
-                    session.config, removedRole, multiplier);
-                nextBreakAllowedAt = Time.time + lastBreakCooldownSeconds;
-            }
-
-            return true;
+            return removal.TryBreak(session, pinned, playerTarget, this);
         }
 
         public void Recycle(FallingPiece piece)

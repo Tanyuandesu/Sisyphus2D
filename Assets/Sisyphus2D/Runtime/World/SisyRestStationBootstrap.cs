@@ -6,20 +6,7 @@ namespace Sisyphus2D
     // Keeps already-generated test scenes compatible with newly added rest stations.
     public static class SisyRestStationBootstrap
     {
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Initialize()
-        {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
-            SceneManager.sceneLoaded += OnSceneLoaded;
-            EnsureSecondRest(SceneManager.GetActiveScene());
-        }
-
-        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
-            EnsureSecondRest(scene);
-        }
-
-        private static void EnsureSecondRest(Scene scene)
+        internal static void EnsureSecondRest(Scene scene)
         {
             if (!scene.IsValid() || !scene.isLoaded)
                 return;

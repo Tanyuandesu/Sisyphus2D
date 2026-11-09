@@ -272,14 +272,8 @@ namespace Sisyphus2D
             velocity.y = launchSpeed;
             body.linearVelocity = velocity;
 
-            supportContactRemaining = 0f;
-            slowDescentUsedSeconds = 0f;
+            ResetAirborneState();
             RestSnapBypassActive = true;
-            FastFallActive = false;
-            SlowDescentActive = false;
-            coyoteRemaining = 0f;
-            jumpBufferRemaining = 0f;
-            Grounded = false;
             ClearLandingJumpGate();
         }
 
@@ -289,13 +283,7 @@ namespace Sisyphus2D
                 return;
 
             body.linearVelocity += velocityDelta;
-            supportContactRemaining = 0f;
-            slowDescentUsedSeconds = 0f;
-            FastFallActive = false;
-            SlowDescentActive = false;
-            coyoteRemaining = 0f;
-            jumpBufferRemaining = 0f;
-            Grounded = false;
+            ResetAirborneState();
         }
 
         public void PunchTowardWorldX(
@@ -322,13 +310,7 @@ namespace Sisyphus2D
             body.linearVelocity = velocity;
 
             ExternalHorizontalControlLockRemaining = travel;
-            supportContactRemaining = 0f;
-            slowDescentUsedSeconds = 0f;
-            FastFallActive = false;
-            SlowDescentActive = false;
-            coyoteRemaining = 0f;
-            jumpBufferRemaining = 0f;
-            Grounded = false;
+            ResetAirborneState();
             ClearLandingJumpGate();
         }
 
@@ -340,6 +322,13 @@ namespace Sisyphus2D
             velocity.y = Mathf.Max(velocity.y, Mathf.Max(0f, speed));
             body.linearVelocity = velocity;
 
+            ResetAirborneState();
+        }
+
+        // Shared bookkeeping after an external launch. Velocity, magnetic
+        // drift, control locks and landing gates belong to each caller.
+        private void ResetAirborneState()
+        {
             supportContactRemaining = 0f;
             slowDescentUsedSeconds = 0f;
             FastFallActive = false;

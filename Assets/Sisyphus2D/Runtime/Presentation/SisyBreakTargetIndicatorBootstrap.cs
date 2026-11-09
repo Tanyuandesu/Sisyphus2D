@@ -7,20 +7,7 @@ namespace Sisyphus2D
     // works in both endless test and finite challenge modes automatically.
     public static class SisyBreakTargetIndicatorBootstrap
     {
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Initialize()
-        {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
-            SceneManager.sceneLoaded += OnSceneLoaded;
-            EnsureInScene(SceneManager.GetActiveScene());
-        }
-
-        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
-            EnsureInScene(scene);
-        }
-
-        private static void EnsureInScene(Scene scene)
+        internal static void EnsureInScene(Scene scene)
         {
             if (!scene.IsValid() || !scene.isLoaded)
                 return;

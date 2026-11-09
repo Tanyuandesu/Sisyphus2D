@@ -7,20 +7,7 @@ namespace Sisyphus2D
     // requiring the editor scene generator to be run again.
     public static class SisyWallCheesePunisherBootstrap
     {
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Initialize()
-        {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
-            SceneManager.sceneLoaded += OnSceneLoaded;
-            EnsureInScene(SceneManager.GetActiveScene());
-        }
-
-        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
-            EnsureInScene(scene);
-        }
-
-        private static void EnsureInScene(Scene scene)
+        internal static void EnsureInScene(Scene scene)
         {
             if (!scene.IsValid() || !scene.isLoaded)
                 return;
