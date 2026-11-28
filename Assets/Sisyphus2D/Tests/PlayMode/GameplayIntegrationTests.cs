@@ -73,6 +73,37 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void OpeningAndRestNpcsUseTravelerSpriteWithoutStretching()
+        {
+            var parent = NewObject("NPC art test parent");
+            SisyNpc[] npcs = {
+                SisyNpcFactory.CreateOpeningNpc(parent.transform, session, player),
+                SisyNpcFactory.CreateRestNpc(parent.transform, session, player)
+            };
+            Sprite expected = Resources.Load<Sprite>("Npc/TravelerIdleSouth");
+            Assert.IsNotNull(expected);
+            foreach (SisyNpc npc in npcs)
+            {
+                Assert.IsNotNull(npc);
+                Assert.IsNotNull(npc.definition);
+                Assert.IsNotEmpty(npc.Offers);
+                Transform art = npc.transform.Find("NPC traveler visual");
+                Assert.IsNotNull(art);
+                var renderer = art.GetComponent<SpriteRenderer>();
+                Assert.AreSame(expected, renderer.sprite);
+                Assert.AreEqual(Color.white, renderer.color);
+                Assert.AreEqual(28, renderer.sortingOrder);
+                Assert.AreEqual(art.lossyScale.x, art.lossyScale.y, 0.001f);
+                Assert.AreEqual(-0.5f, art.localPosition.y, 0.001f);
+                Assert.AreEqual(new Vector3(0.72f, 1.15f, 1f), npc.transform.localScale);
+                int visible = 0;
+                foreach (SpriteRenderer item in npc.GetComponentsInChildren<SpriteRenderer>())
+                    if (item.enabled) visible++;
+                Assert.AreEqual(1, visible);
+            }
+        }
+
+        [Test]
         public void DistantStoneFieldFallsSettlesCollapsesAndReusesRenderers()
         {
             GameObject host = NewObject("Independent remote stone field");

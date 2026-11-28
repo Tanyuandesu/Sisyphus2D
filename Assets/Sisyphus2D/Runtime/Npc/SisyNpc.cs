@@ -81,7 +81,42 @@ namespace Sisyphus2D
 
         void Awake()
         {
-            EnsurePrototypeVisual();
+            if (!TryApplyTravelerVisual())
+                EnsurePrototypeVisual();
+        }
+
+        private bool TryApplyTravelerVisual()
+        {
+            Sprite sprite = Resources.Load<Sprite>("Npc/TravelerIdleSouth");
+            if (sprite == null)
+                return false;
+
+            // Both generated and serialized NPCs may have prototype renderers.
+            // Keep the root transform and interaction anchor unchanged.
+            SpriteRenderer body = GetComponent<SpriteRenderer>();
+            if (body != null)
+                body.enabled = false;
+
+            Transform head = transform.Find("NPC marker / head");
+            if (head != null)
+                head.gameObject.SetActive(false);
+
+            GameObject art = new GameObject("NPC traveler visual");
+            art.transform.SetParent(transform, false);
+
+            // The original root is non-uniformly scaled. Counteract that
+            // scale only on the visual, preserving the original foot anchor.
+            Vector3 scale = transform.localScale;
+            float x = Mathf.Max(Mathf.Abs(scale.x), 0.0001f);
+            float y = Mathf.Max(Mathf.Abs(scale.y), 0.0001f);
+            art.transform.localScale = new Vector3(1f / x, 1f / y, 1f);
+            art.transform.localPosition = new Vector3(0f, -0.5f, 0f);
+
+            SpriteRenderer renderer = art.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.color = Color.white;
+            renderer.sortingOrder = 28;
+            return true;
         }
 
         private void EnsurePrototypeVisual()
