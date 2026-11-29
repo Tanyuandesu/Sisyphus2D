@@ -439,6 +439,7 @@ namespace Sisyphus2D
         {
             public FallingPiece prefab;
             public string name;
+            public string localizationKey;
             public Sprite sprite;
             public float weight;
             public float defaultWeight;
@@ -520,6 +521,7 @@ namespace Sisyphus2D
             testSpawnRows.Add(new TestSpawnRow
             {
                 prefab = prefab, name = label, sprite = sprite, role = role,
+                localizationKey = string.IsNullOrEmpty(key) ? null : "spawn_piece_" + key,
                 defaultWeight = Mathf.Max(0f, weight), minHeight = Mathf.Max(0f, minHeight)
             });
         }
@@ -583,19 +585,103 @@ namespace Sisyphus2D
             return fallback;
         }
 
+        private GUIStyle testSpawnTitleStyle;
+        private GUIStyle testSpawnStatusStyle;
+        private GUIStyle testSpawnHelpStyle;
+        private GUIStyle testSpawnNameStyle;
+        private GUIStyle testSpawnPercentStyle;
+        private GUIStyle testSpawnButtonStyle;
+        private GUIStyle testSpawnHeaderStyle;
+        private GUIStyle testSpawnSliderStyle;
+        private GUIStyle testSpawnThumbStyle;
+
+        private void EnsureTestSpawnStyles()
+        {
+            if (testSpawnTitleStyle == null)
+            {
+                testSpawnTitleStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 34, fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.MiddleLeft,
+                    normal = { textColor = new Color(0.96f, 0.97f, 1f) }
+                };
+                testSpawnStatusStyle = new GUIStyle(testSpawnTitleStyle)
+                {
+                    fontSize = 21
+                };
+                testSpawnHelpStyle = new GUIStyle(testSpawnTitleStyle)
+                {
+                    fontSize = 17, fontStyle = FontStyle.Normal,
+                    wordWrap = true,
+                    normal = { textColor = new Color(0.76f, 0.83f, 0.90f) }
+                };
+                testSpawnNameStyle = new GUIStyle(testSpawnTitleStyle)
+                {
+                    fontSize = 20, wordWrap = true
+                };
+                testSpawnPercentStyle = new GUIStyle(testSpawnTitleStyle)
+                {
+                    fontSize = 23, alignment = TextAnchor.MiddleRight
+                };
+                testSpawnButtonStyle = new GUIStyle(GUI.skin.button)
+                {
+                    fontSize = 19, fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.MiddleCenter,
+                    wordWrap = true
+                };
+                testSpawnSliderStyle = new GUIStyle(GUI.skin.horizontalSlider)
+                {
+                    fixedHeight = 14f
+                };
+                testSpawnThumbStyle = new GUIStyle(GUI.skin.horizontalSliderThumb)
+                {
+                    fixedWidth = 22f, fixedHeight = 26f
+                };
+                testSpawnHeaderStyle = new GUIStyle(testSpawnHelpStyle)
+                {
+                    fontSize = 16, fontStyle = FontStyle.Bold,
+                    wordWrap = false
+                };
+            }
+
+            // Refresh the same shared font on every draw, including after a
+            // language switch while the custom table remains active.
+            SisyLocalization.SyncGuiStyles(testSpawnTitleStyle,
+                testSpawnStatusStyle, testSpawnHelpStyle, testSpawnNameStyle,
+                testSpawnPercentStyle, testSpawnButtonStyle, testSpawnHeaderStyle);
+            testSpawnHelpStyle.fontStyle = SisyLocalization.Language ==
+                SisyLanguage.TraditionalChinese ? FontStyle.Bold : FontStyle.Normal;
+        }
+
+        private static string TestSpawnText(string key)
+        {
+            return SisyLocalization.Text(key);
+        }
+
+        private static void DrawTestSpawnBackground(Rect rect, Color tint)
+        {
+            Color previous = GUI.color;
+            GUI.color = tint;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            GUI.color = previous;
+        }
+
         private void OnGUI()
         {
             if (!testSpawnMenuOpen || session == null || session.IsChallenge ||
                 !session.IsPlaying || SisySettingsMenu.IsOpen) return;
 
-            // Fit a two-column panel to the Game view, including smaller
-            // recording resolutions. Closing it leaves no HUD elements.
-            const float width = 880f;
+            // Large reference layout, scaled both up and down. Use most of
+            // the Game view without clipping the 15-row table at 720p/1080p.
+            const float width = 1200f;
+            const float rowHeight = 63f;
             int rowsPerColumn = Mathf.Max(1, (testSpawnRows.Count + 1) / 2);
-            float height = 112f + rowsPerColumn * 44f;
-            float scale = Mathf.Min(1f, (Screen.width - 16f) / width,
-                (Screen.height - 16f) / height);
+            float height = 248f + rowsPerColumn * rowHeight;
+            float scale = Mathf.Min(Screen.width * 0.95f / width,
+                Screen.height * 0.94f / height);
             if (scale <= 0f) return;
+            EnsureTestSpawnStyles();
+
             Matrix4x4 oldMatrix = GUI.matrix;
             Color oldColor = GUI.color;
             int oldDepth = GUI.depth;
@@ -606,40 +692,67 @@ namespace Sisyphus2D
                 Quaternion.identity, new Vector3(scale, scale, 1f));
             try
             {
-                GUI.color = new Color(0.035f, 0.055f, 0.09f, 0.96f);
-                GUI.DrawTexture(new Rect(0f, 0f, width, height), Texture2D.whiteTexture);
+                DrawTestSpawnBackground(new Rect(0f, 0f, width, height),
+                    new Color(0.035f, 0.055f, 0.09f, 0.97f));
                 GUI.color = Color.white;
-                GUI.Label(new Rect(16f, 8f, 480f, 24f), "TEST  /  STONE SPAWN MIX");
-                if (GUI.Button(new Rect(width - 94f, 9f, 78f, 26f), "Close F4"))
+                GUI.Label(new Rect(24f, 11f, width - 240f, 51f),
+                    TestSpawnText("spawn_menu_title"), testSpawnTitleStyle);
+                if (GUI.Button(new Rect(width - 184f, 17f, 160f, 42f),
+                    TestSpawnText("spawn_menu_close"), testSpawnButtonStyle))
                     testSpawnMenuOpen = false;
-                GUI.Label(new Rect(16f, 36f, width - 32f, 24f), testSpawnOverride
-                    ? "CUSTOM: all heights unlocked. Weights are relative; percentages are actual spawn odds."
-                    : "DEFAULT: live height-based odds. Move a slider or press Solo to customize.");
-                if (GUI.Button(new Rect(16f, 65f, 124f, 26f), "Restore default"))
+
+                testSpawnStatusStyle.normal.textColor = testSpawnOverride
+                    ? new Color(1f, 0.78f, 0.43f)
+                    : new Color(0.57f, 0.88f, 0.81f);
+                GUI.Label(new Rect(24f, 64f, width - 48f, 31f),
+                    TestSpawnText(testSpawnOverride ? "spawn_menu_custom" :
+                        "spawn_menu_default"), testSpawnStatusStyle);
+                GUI.Label(new Rect(24f, 97f, width - 48f, 29f),
+                    TestSpawnText("spawn_menu_help"), testSpawnHelpStyle);
+
+                if (GUI.Button(new Rect(24f, 132f, 212f, 41f),
+                    TestSpawnText("spawn_menu_restore"), testSpawnButtonStyle))
                 {
                     testSpawnOverride = false;
                     RefreshTestDefaultWeights();
                 }
-                if (GUI.Button(new Rect(148f, 65f, 110f, 26f), "Equal mix"))
+                if (GUI.Button(new Rect(246f, 132f, 166f, 41f),
+                    TestSpawnText("spawn_menu_equal"), testSpawnButtonStyle))
                 {
                     foreach (TestSpawnRow row in testSpawnRows) row.weight = 10f;
                     testSpawnOverride = TestSpawnWeightSum() > 0f;
                 }
-                GUI.Label(new Rect(272f, 65f, 580f, 26f),
-                    "Solo = 100%  |  Existing stones stay unchanged  |  Rain / burst still work");
 
+                for (int column = 0; column < 2; column++)
+                {
+                    float x = 24f + column * 582f;
+                    GUI.Label(new Rect(x + 77f, 178f, 155f, 25f),
+                        TestSpawnText("spawn_menu_piece"), testSpawnHeaderStyle);
+                    GUI.Label(new Rect(x + 240f, 178f, 140f, 25f),
+                        TestSpawnText("spawn_menu_weight"), testSpawnHeaderStyle);
+                    GUI.Label(new Rect(x + 391f, 178f, 85f, 25f),
+                        TestSpawnText("spawn_menu_odds"), testSpawnHeaderStyle);
+                }
                 for (int i = 0; i < testSpawnRows.Count; i++)
                 {
                     TestSpawnRow row = testSpawnRows[i];
-                    float x = 16f + (i / rowsPerColumn) * 430f;
-                    float y = 99f + (i % rowsPerColumn) * 44f;
-                    DrawTestSpawnIcon(row.sprite, new Rect(x, y + 3f, 44f, 34f));
-                    GUI.Label(new Rect(x + 48f, y + 8f, 116f, 26f), row.name);
-                    float proposed = GUI.HorizontalSlider(new Rect(x + 166f, y + 16f, 114f, 22f),
-                        row.weight, 0f, 100f);
+                    float x = 24f + (i / rowsPerColumn) * 582f;
+                    float y = 204f + (i % rowsPerColumn) * rowHeight;
+                    DrawTestSpawnBackground(new Rect(x, y, 570f, rowHeight - 5f),
+                        new Color(0.15f, 0.21f, 0.29f, i % 2 == 0 ? 0.82f : 0.50f));
+                    DrawTestSpawnIcon(row.sprite, new Rect(x + 6f, y + 5f, 64f, 48f));
+                    string name = row.localizationKey == null ? row.name
+                        : TestSpawnText(row.localizationKey);
+                    GUI.Label(new Rect(x + 77f, y + 3f, 158f, 52f),
+                        name, testSpawnNameStyle);
+
+                    // A larger visual track and thumb without changing the
+                    // relative-weight calculation or the slider's range.
+                    float proposed = GUI.HorizontalSlider(
+                        new Rect(x + 240f, y + 19f, 142f, 27f),
+                        row.weight, 0f, 100f, testSpawnSliderStyle, testSpawnThumbStyle);
                     if (!Mathf.Approximately(proposed, row.weight))
                     {
-                        // Never permit the final nonzero weight to be removed.
                         if (TestSpawnWeightSum() - row.weight + proposed > 0.0001f)
                         {
                             row.weight = proposed;
@@ -648,15 +761,20 @@ namespace Sisyphus2D
                     }
                     float sum = TestSpawnWeightSum();
                     float percent = sum > 0f ? 100f * row.weight / sum : 0f;
-                    GUI.Label(new Rect(x + 283f, y + 7f, 72f, 28f),
-                        percent.ToString("0.0") + "%");
-                    if (GUI.Button(new Rect(x + 360f, y + 7f, 50f, 27f), "Solo"))
+                    GUI.Label(new Rect(x + 385f, y + 4f, 92f, 49f),
+                        percent.ToString("0.0") + "%", testSpawnPercentStyle);
+                    if (GUI.Button(new Rect(x + 485f, y + 8f, 76f, 42f),
+                        TestSpawnText("spawn_menu_solo"), testSpawnButtonStyle))
                     {
                         foreach (TestSpawnRow item in testSpawnRows) item.weight = 0f;
                         row.weight = 100f;
                         testSpawnOverride = true;
                     }
                 }
+                // The bottom note occupies the space below the final row.
+                // Height includes a separate footer so it cannot overlap it.
+                GUI.Label(new Rect(24f, height - 38f, width - 48f, 30f),
+                    TestSpawnText("spawn_menu_footer"), testSpawnHelpStyle);
             }
             finally
             {
