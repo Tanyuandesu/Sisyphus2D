@@ -73,6 +73,36 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void InitialGroundGetsDesertArtWithoutChangingCollisionOrLaunchPad()
+        {
+            var ground = NewObject("Ground");
+            ground.transform.localScale = new Vector3(36f, 1.1f, 1f);
+            var original = ground.AddComponent<SpriteRenderer>();
+            var collider = ground.AddComponent<BoxCollider2D>();
+            var originalBounds = collider.bounds;
+            var rng = UnityEngine.Random.state;
+            ground.AddComponent<SisyGround>();
+            var art = ground.transform.Find("Night desert ground art");
+            Assert.IsNotNull(art);
+            var renderer = art.GetComponent<SpriteRenderer>();
+            Assert.IsNotNull(renderer.sprite);
+            Assert.IsFalse(original.enabled);
+            Assert.AreEqual(originalBounds.size.x, renderer.bounds.size.x, 0.001f);
+            Assert.AreEqual(originalBounds.size.y, renderer.bounds.size.y, 0.001f);
+            Assert.AreEqual(originalBounds.center, renderer.bounds.center);
+            Assert.AreEqual(Vector2.one, collider.size);
+            Assert.AreEqual(1, ground.GetComponentsInChildren<Collider2D>().Length);
+            Assert.AreEqual(rng, UnityEngine.Random.state);
+
+            var pad = NewObject("TEST LAUNCH PAD");
+            var padRenderer = pad.AddComponent<SpriteRenderer>();
+            pad.AddComponent<BoxCollider2D>();
+            pad.AddComponent<SisyGround>();
+            Assert.IsTrue(padRenderer.enabled);
+            Assert.IsNull(pad.transform.Find("Night desert ground art"));
+        }
+
+        [Test]
         public void OpeningAndRestNpcsPlayNineSingleFramesAtReducedSize()
         {
             var parent = NewObject("NPC art test parent");
