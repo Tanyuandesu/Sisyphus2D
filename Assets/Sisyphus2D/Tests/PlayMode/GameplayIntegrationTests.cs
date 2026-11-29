@@ -73,15 +73,21 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
-        public void OpeningAndRestNpcsUseTravelerSpriteWithoutStretching()
+        public void OpeningAndRestNpcsPlayNineSingleFramesAtReducedSize()
         {
             var parent = NewObject("NPC art test parent");
             SisyNpc[] npcs = {
                 SisyNpcFactory.CreateOpeningNpc(parent.transform, session, player),
                 SisyNpcFactory.CreateRestNpc(parent.transform, session, player)
             };
-            Sprite expected = Resources.Load<Sprite>("Npc/TravelerIdleSouth");
-            Assert.IsNotNull(expected);
+            var texture = Resources.Load<Texture2D>("Npc/TravelerIdleSouth");
+            Assert.IsNotNull(texture);
+            Assert.AreEqual(585, texture.width);
+            Assert.AreEqual(90, texture.height);
+            var advance = typeof(SisyNpc).GetMethod("AdvanceTravelerIdle",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(advance);
+
             foreach (SisyNpc npc in npcs)
             {
                 Assert.IsNotNull(npc);
@@ -90,17 +96,26 @@ namespace Sisyphus2D.Tests
                 Transform art = npc.transform.Find("NPC traveler visual");
                 Assert.IsNotNull(art);
                 var renderer = art.GetComponent<SpriteRenderer>();
-                Assert.AreSame(expected, renderer.sprite);
+                Assert.IsNotNull(renderer);
                 Assert.AreEqual(Color.white, renderer.color);
                 Assert.AreEqual(28, renderer.sortingOrder);
                 Assert.AreEqual(art.lossyScale.x, art.lossyScale.y, 0.001f);
-                // The supplied 96px image has a 90px opaque silhouette.
-                // At 100 PPU it is 0.90 world units, matching the player's
-                // standing idle silhouette (122–126px at 140 PPU).
-                Assert.AreEqual(100f, renderer.sprite.pixelsPerUnit, 0.001f);
-                Assert.AreEqual(0.96f, renderer.bounds.size.y, 0.001f);
+                Assert.AreEqual(0.855f, renderer.bounds.size.y, 0.001f);
                 Assert.AreEqual(-0.5f, art.localPosition.y, 0.001f);
                 Assert.AreEqual(new Vector3(0.72f, 1.15f, 1f), npc.transform.localScale);
+
+                for (int i = 0; i < 9; i++)
+                {
+                    Sprite frame = renderer.sprite;
+                    Assert.IsNotNull(frame);
+                    Assert.AreSame(texture, frame.texture);
+                    Assert.AreEqual(new Rect(i * 65f, 0f, 65f, 90f), frame.rect);
+                    Assert.AreEqual(105.26316f, frame.pixelsPerUnit, 0.001f);
+                    Assert.AreEqual(0f, frame.pivot.y, 0.001f);
+                    advance.Invoke(npc, new object[] { 0.25f });
+                }
+                Assert.AreEqual("TravelerIdleSouth_00", renderer.sprite.name);
+
                 int visible = 0;
                 foreach (SpriteRenderer item in npc.GetComponentsInChildren<SpriteRenderer>())
                     if (item.enabled) visible++;

@@ -79,20 +79,83 @@ namespace Sisyphus2D
         void OnEnable() { SisyNpcInteraction.Register(this); }
         void OnDisable() { SisyNpcInteraction.Unregister(this); }
 
+        private const string TravelerResource = "Npc/TravelerIdleSouth";
+        private const int TravelerFrameWidth = 65;
+        private const int TravelerFrameHeight = 90;
+        private const int TravelerFrameCount = 9;
+        private const float TravelerPixelsPerUnit = 105.26316f;
+        private const float TravelerIdleFps = 4f;
+
+        private SpriteRenderer travelerRenderer;
+        private Sprite[] travelerFrames;
+        private float travelerAnimationTime;
+        private int currentTravelerFrame;
+
         void Awake()
         {
             if (!TryApplyTravelerVisual())
+            {
+                Debug.LogError("[Sisyphus NPC] Could not load the 585x90 traveler animation strip.", this);
                 EnsurePrototypeVisual();
+            }
+        }
+
+        void Update()
+        {
+            AdvanceTravelerIdle(Time.deltaTime);
+        }
+
+        private void AdvanceTravelerIdle(float deltaTime)
+        {
+            if (travelerRenderer == null || travelerFrames == null)
+                return;
+
+            travelerAnimationTime = Mathf.Repeat(travelerAnimationTime + deltaTime,
+                TravelerFrameCount / TravelerIdleFps);
+            int nextFrame = Mathf.Min(TravelerFrameCount - 1,
+                Mathf.FloorToInt(travelerAnimationTime * TravelerIdleFps));
+            if (nextFrame == currentTravelerFrame)
+                return;
+
+            currentTravelerFrame = nextFrame;
+            travelerRenderer.sprite = travelerFrames[nextFrame];
+        }
+
+        void OnDestroy()
+        {
+            if (travelerFrames == null)
+                return;
+
+            foreach (Sprite frame in travelerFrames)
+            {
+                if (frame == null) continue;
+                if (Application.isPlaying) Destroy(frame);
+                else DestroyImmediate(frame);
+            }
         }
 
         private bool TryApplyTravelerVisual()
         {
-            Sprite sprite = Resources.Load<Sprite>("Npc/TravelerIdleSouth");
-            if (sprite == null)
+            // Never display the entire sheet as a sprite. Slice the texture into
+            // individual frames, just as the player animation does.
+            Texture2D texture = Resources.Load<Texture2D>(TravelerResource);
+            if (texture == null ||
+                texture.width != TravelerFrameWidth * TravelerFrameCount ||
+                texture.height != TravelerFrameHeight)
                 return false;
 
-            // Both generated and serialized NPCs may have prototype renderers.
-            // Keep the root transform and interaction anchor unchanged.
+            texture.filterMode = FilterMode.Point;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            travelerFrames = new Sprite[TravelerFrameCount];
+            for (int i = 0; i < TravelerFrameCount; i++)
+            {
+                travelerFrames[i] = Sprite.Create(texture,
+                    new Rect(i * TravelerFrameWidth, 0f, TravelerFrameWidth, TravelerFrameHeight),
+                    new Vector2(0.5f, 0f), TravelerPixelsPerUnit, 0, SpriteMeshType.FullRect);
+                travelerFrames[i].name = "TravelerIdleSouth_" + i.ToString("00");
+            }
+
+            // Preserve the interaction anchor and original foot placement.
             SpriteRenderer body = GetComponent<SpriteRenderer>();
             if (body != null)
                 body.enabled = false;
@@ -101,21 +164,28 @@ namespace Sisyphus2D
             if (head != null)
                 head.gameObject.SetActive(false);
 
-            GameObject art = new GameObject("NPC traveler visual");
-            art.transform.SetParent(transform, false);
+            Transform art = transform.Find("NPC traveler visual");
+            if (art == null)
+            {
+                art = new GameObject("NPC traveler visual").transform;
+                art.SetParent(transform, false);
+            }
 
-            // The original root is non-uniformly scaled. Counteract that
-            // scale only on the visual, preserving the original foot anchor.
             Vector3 scale = transform.localScale;
             float x = Mathf.Max(Mathf.Abs(scale.x), 0.0001f);
             float y = Mathf.Max(Mathf.Abs(scale.y), 0.0001f);
-            art.transform.localScale = new Vector3(1f / x, 1f / y, 1f);
-            art.transform.localPosition = new Vector3(0f, -0.5f, 0f);
+            art.localScale = new Vector3(1f / x, 1f / y, 1f);
+            art.localPosition = new Vector3(0f, -0.5f, 0f);
 
-            SpriteRenderer renderer = art.AddComponent<SpriteRenderer>();
-            renderer.sprite = sprite;
-            renderer.color = Color.white;
-            renderer.sortingOrder = 28;
+            travelerRenderer = art.GetComponent<SpriteRenderer>();
+            if (travelerRenderer == null)
+                travelerRenderer = art.gameObject.AddComponent<SpriteRenderer>();
+            travelerRenderer.sprite = travelerFrames[0];
+            travelerRenderer.color = Color.white;
+            travelerRenderer.sortingOrder = 28;
+            travelerRenderer.enabled = true;
+            travelerAnimationTime = 0f;
+            currentTravelerFrame = 0;
             return true;
         }
 
