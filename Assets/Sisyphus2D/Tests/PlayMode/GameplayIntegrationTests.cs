@@ -61,6 +61,18 @@ namespace Sisyphus2D.Tests
             return go;
         }
 
+        // Transform.Find interprets "/" as a hierarchy separator; the
+        // authored visual children instead contain literal slashes in names.
+        private static Transform FindDirectChild(Transform parent, string name)
+        {
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                Transform child = parent.GetChild(i);
+                if (child.name == name) return child;
+            }
+            return null;
+        }
+
         private SisyNpc Npc(float x)
         {
             var npc = NewObject("Test NPC").AddComponent<SisyNpc>();
@@ -79,7 +91,13 @@ namespace Sisyphus2D.Tests
             ground.transform.localScale = new Vector3(36f, 1.1f, 1f);
             var original = ground.AddComponent<SpriteRenderer>();
             var collider = ground.AddComponent<BoxCollider2D>();
+            // A sprite-less renderer can auto-fit a zero-size box in Unity 6.
+            // Model the authored scene's explicit physical rectangle.
+            collider.size = Vector2.one;
+            Physics2D.SyncTransforms();
             var originalBounds = collider.bounds;
+            Assert.Greater(originalBounds.size.x, 0f);
+            Assert.Greater(originalBounds.size.y, 0f);
             var rng = UnityEngine.Random.state;
             ground.AddComponent<SisyGround>();
             var art = ground.transform.Find("Night desert ground art");
@@ -154,7 +172,7 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
-        public void DistantStoneFieldFallsSettlesCollapsesAndReusesRenderers()
+        public void DistantStoneFieldFallsRecyclesAndReusesRenderers()
         {
             GameObject host = NewObject("Independent remote stone field");
             var field = host.AddComponent<SisyBackgroundStoneField>();
@@ -165,59 +183,68 @@ namespace Sisyphus2D.Tests
             Assert.IsTrue(field.IsSiteActive);
             Assert.AreEqual(3, field.SiteIndex);
 
-            int spriteCount = host
-                .GetComponentsInChildren<SpriteRenderer>(true).Length;
-            Assert.AreEqual(SisyBackgroundStoneField.StoneCapacity,
-                spriteCount);
-            Assert.AreEqual(0, host
-                .GetComponentsInChildren<Rigidbody2D>(true).Length);
-            Assert.AreEqual(0, host
-                .GetComponentsInChildren<Collider2D>(true).Length);
+            int spriteCount = host.GetComponentsInChildren<SpriteRenderer>(true).Length;
+            Assert.AreEqual(SisyBackgroundStoneField.StoneCapacity, spriteCount);
+            Assert.AreEqual(0, host.GetComponentsInChildren<Rigidbody2D>(true).Length);
+            Assert.AreEqual(0, host.GetComponentsInChildren<Collider2D>(true).Length);
+            int visible = 0;
             for (int i = 0; i < field.StoneRendererCount; i++)
             {
                 SpriteRenderer sprite = field.GetStoneRenderer(i);
                 Assert.IsNotNull(sprite.sprite);
-                Assert.IsFalse(sprite.enabled);
+                if (sprite.enabled) visible++;
                 Assert.Less(sprite.sortingOrder, -2);
             }
-
-            UnityEngine.Random.State gameplayRandomBefore =
-                UnityEngine.Random.state;
+            // Current diffuse-rain design pre-fills ten of fourteen renderers.
+            Assert.AreEqual(10, visible);
+            Assert.AreEqual(10, field.LiveCount);
+            Assert.AreEqual(10, field.FallingCount);
+            var renderer = field.GetStoneRenderer(0);
+            Vector3 initial = renderer.transform.localPosition;
+            UnityEngine.Random.State gameplayRandomBefore = UnityEngine.Random.state;
+            bool recycledAbove = false;
+            float previousY = initial.y;
             for (int i = 0; i < 30; i++)
+            {
                 field.Step(0.2f);
-            Assert.AreEqual(gameplayRandomBefore, UnityEngine.Random.state,
-                "Background simulation must never advance gameplay RNG.");
-            Assert.Greater(field.LiveCount, 0);
-            Assert.Greater(field.SettledCount, 0,
-                "The remote stones should actually settle into a structure.");
+                float nextY = renderer.transform.localPosition.y;
+                if (nextY > previousY + 1f) recycledAbove = true;
+                previousY = nextY;
+            }
+            Assert.AreNotEqual(initial, renderer.transform.localPosition);
+            Assert.AreEqual(gameplayRandomBefore, UnityEngine.Random.state);
+            Assert.AreEqual(10, field.FallingCount);
+            Assert.AreEqual(0, field.SettledCount);
+            Assert.AreEqual(0, field.CollapseEvents);
 
-            int settled = field.SettledCount;
-            int collapsing = field.CollapseEvents;
-            Vector3 firstStone = field.GetStoneRenderer(0)
-                .transform.localPosition;
+            Vector3 firstStone = renderer.transform.localPosition;
             field.Step(0f);
-            Assert.AreEqual(settled, field.SettledCount,
-                "A paused (deltaTime=0) world must remain frozen.");
-            Assert.AreEqual(firstStone, field.GetStoneRenderer(0)
-                .transform.localPosition);
-            Assert.AreEqual(collapsing, field.CollapseEvents);
-
-            // Rebinding after chunk recycling reconstructs the exact
-            // same world-seeded activity without scene allocations.
+            Assert.AreEqual(firstStone, renderer.transform.localPosition,
+                "Paused background must remain frozen.");
+            // Active camera-relative rebinding must preserve the diffuse rain.
             field.Bind(3, 5.5f, -5f, true);
-            for (int i = 0; i < 30; i++)
-                field.Step(0.2f);
-            Assert.AreEqual(settled, field.SettledCount);
-            Assert.AreEqual(firstStone, field.GetStoneRenderer(0)
-                .transform.localPosition);
+            Assert.AreEqual(firstStone, renderer.transform.localPosition);
+            // Only a genuinely hidden and reactivated field reseeds.
+            field.Bind(3, 5.5f, -5f, false);
+            field.Bind(3, 5.5f, -5f, true);
+            for (int i = 0; i < 30; i++) field.Step(0.2f);
+            Assert.AreEqual(firstStone, renderer.transform.localPosition);
 
             for (int i = 0; i < 180; i++)
+            {
+                previousY = renderer.transform.localPosition.y;
                 field.Step(0.2f);
-            Assert.Greater(field.CollapseEvents, 0,
-                "A populated distant stone stack must occasionally collapse.");
-            Assert.AreEqual(spriteCount, host
-                .GetComponentsInChildren<SpriteRenderer>(true).Length,
-                "Remote stones must reuse their fixed-size render pool.");
+                if (renderer.transform.localPosition.y > previousY + 1f)
+                    recycledAbove = true;
+            }
+            Assert.IsTrue(recycledAbove, "Falling stones must recycle above the field.");
+            Assert.AreEqual(10, field.FallingCount);
+            Assert.AreEqual(0, field.SettledCount);
+            Assert.AreEqual(0, field.CollapsingCount);
+            Assert.AreEqual(0, field.CollapseEvents);
+            Assert.AreEqual(gameplayRandomBefore, UnityEngine.Random.state);
+            Assert.AreSame(renderer, field.GetStoneRenderer(0));
+            Assert.AreEqual(spriteCount, host.GetComponentsInChildren<SpriteRenderer>(true).Length);
             field.Bind(4, 5.5f, -5f, false);
             Assert.IsFalse(field.IsSiteActive);
             Assert.AreEqual(0, field.LiveCount);
@@ -388,6 +415,12 @@ namespace Sisyphus2D.Tests
             piece.Pin();
             Assert.IsTrue(rim.enabled,
                 "Only pinned normal stones may show the pale outline.");
+            var feedback = host.GetComponent<SisyPiecePinFeedback>();
+            Assert.IsNotNull(feedback);
+            Assert.IsTrue(feedback.IsFlashing);
+            Assert.AreEqual(0.42f, rim.color.a, 0.001f);
+            feedback.Advance(SisyPiecePinFeedback.FlashDuration);
+            Assert.IsFalse(feedback.IsFlashing);
             Assert.AreEqual(0.20f, rim.color.a, 0.001f);
             Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
                     SisyPieceRole.Normal, true), art.color,
@@ -440,8 +473,14 @@ namespace Sisyphus2D.Tests
 
             piece.Pin();
             Assert.IsTrue(edge.EdgeRenderer.enabled);
+            var feedback = host.GetComponent<SisyPiecePinFeedback>();
+            Assert.IsNotNull(feedback);
+            Assert.IsTrue(feedback.IsFlashing);
+            Assert.AreEqual(0.42f, edge.EdgeRenderer.color.a, 0.001f);
+            feedback.Advance(SisyPiecePinFeedback.FlashDuration);
+            Assert.IsFalse(feedback.IsFlashing);
             Assert.AreEqual(0.15f, edge.EdgeRenderer.color.a, 0.001f,
-                "Colored special stones get a lower-opacity edge.");
+                "Colored special stones get a lower-opacity permanent edge.");
             Assert.AreEqual(SisyPixelPieceArt.StateTemperature(
                 SisyPieceRole.Special, true), art.color,
                 "OnPinned feature tint must preserve cool state.");
@@ -1207,8 +1246,8 @@ namespace Sisyphus2D.Tests
                 // New falling pieces must not even allocate the field visual.
                 Assert.IsNull(go.GetComponent<SisyRadialFieldVisuals>(),
                     "Unpinned pieces must not create range rings.");
-                Assert.IsNull(go.transform.Find("Field / Range"));
-                Assert.IsNull(go.transform.Find("Field / Radius label"));
+                Assert.IsNull(FindDirectChild(go.transform, "Field / Range"));
+                Assert.IsNull(FindDirectChild(go.transform, "Field / Radius label"));
                 Assert.AreEqual(0f,
                     magnet ? gravityFeature.radius : blastFeature.radius);
                 piece.Tick(0.3f, -100f, 100f);
@@ -1226,10 +1265,10 @@ namespace Sisyphus2D.Tests
                 Assert.That(locked, Is.InRange(3f, 8f));
                 Assert.AreEqual(locked, visuals.DisplayRadius, 0.0001f);
                 Assert.IsTrue(visuals.RevealedRadiusText.EndsWith("m"));
-                Assert.IsNotNull(go.transform.Find("Field / Range"));
-                Assert.IsTrue(go.transform.Find("Field / Range")
+                Assert.IsNotNull(FindDirectChild(go.transform, "Field / Range"));
+                Assert.IsTrue(FindDirectChild(go.transform, "Field / Range")
                     .GetComponent<LineRenderer>().enabled);
-                Assert.IsTrue(go.transform.Find("Field / Radius label")
+                Assert.IsTrue(FindDirectChild(go.transform, "Field / Radius label")
                     .GetComponent<Renderer>().enabled);
 
                 if (magnet)
@@ -1245,9 +1284,9 @@ namespace Sisyphus2D.Tests
                 piece.ReturnToPool();
                 Assert.IsFalse(visuals.IsVisible);
                 Assert.IsEmpty(visuals.RevealedRadiusText);
-                Assert.IsFalse(go.transform.Find("Field / Range")
+                Assert.IsFalse(FindDirectChild(go.transform, "Field / Range")
                     .GetComponent<LineRenderer>().enabled);
-                Assert.IsFalse(go.transform.Find("Field / Radius label")
+                Assert.IsFalse(FindDirectChild(go.transform, "Field / Radius label")
                     .GetComponent<Renderer>().enabled);
 
                 // Reused piece: all previous visual and radius data is hidden.
@@ -1337,7 +1376,13 @@ namespace Sisyphus2D.Tests
                 {
                     targetBody.linearVelocity = Vector2.zero;
 
-                    source.Tick(interval - 0.05f, -100f, 100f);
+                    // Preserve absolute pulse cadence, including the 0.01s
+                    // overshoot from the previous tick. Do not assume the
+                    // remaining time is always a full interval.
+                    float expectedRemaining = interval - (attempt == 1 ? 0f : 0.01f);
+                    Assert.AreEqual(expectedRemaining,
+                        magnet ? gravity.PulseRemaining : repel.PulseRemaining, 0.0001f);
+                    source.Tick(expectedRemaining - 0.05f, -100f, 100f);
                     Assert.AreEqual(attempt - 1,
                         magnet ? gravity.PulsesFired : repel.PulsesFired,
                         "The pulse counter cannot increment early.");
@@ -1372,11 +1417,11 @@ namespace Sisyphus2D.Tests
                     "After pulse 7 the entire field indicator must disappear.");
                 Assert.AreEqual(0f, visuals.DisplayRadius);
                 Assert.AreEqual(string.Empty, visuals.RevealedRadiusText);
-                Assert.IsFalse(sourceObject.transform.Find("Field / Range")
+                Assert.IsFalse(FindDirectChild(sourceObject.transform, "Field / Range")
                     .GetComponent<LineRenderer>().enabled);
-                Assert.IsFalse(sourceObject.transform.Find("Field / Shockwave")
+                Assert.IsFalse(FindDirectChild(sourceObject.transform, "Field / Shockwave")
                     .GetComponent<LineRenderer>().enabled);
-                Assert.IsFalse(sourceObject.transform.Find("Field / Radius label")
+                Assert.IsFalse(FindDirectChild(sourceObject.transform, "Field / Radius label")
                     .GetComponent<Renderer>().enabled);
                 Assert.AreEqual(0f, magnet ? gravity.radius : repel.radius);
 
@@ -1437,8 +1482,8 @@ namespace Sisyphus2D.Tests
             var visuals = magnet.GetComponent<SisyRadialFieldVisuals>();
             Assert.IsNotNull(visuals);
             Assert.IsTrue(visuals.IsVisible);
-            Transform magnetRange = anchorObject.transform.Find("Field / Range");
-            Transform magnetSweep = anchorObject.transform.Find("Field / Shockwave");
+            Transform magnetRange = FindDirectChild(anchorObject.transform, "Field / Range");
+            Transform magnetSweep = FindDirectChild(anchorObject.transform, "Field / Shockwave");
             Assert.IsNotNull(magnetRange);
             Assert.IsNotNull(magnetSweep);
             Assert.IsTrue(magnetRange.GetComponent<LineRenderer>().enabled,
@@ -1447,7 +1492,7 @@ namespace Sisyphus2D.Tests
                 "The inward sweep must wait for the first 1.3-second pulse.");
             Assert.AreEqual(8f, visuals.DisplayRadius, 0.0001f);
             Assert.IsTrue(visuals.IsMagnet);
-            Assert.IsNotNull(anchorObject.transform.Find("Field / Inward mote 0"));
+            Assert.IsNotNull(FindDirectChild(anchorObject.transform, "Field / Inward mote 0"));
 
             var targetObject = NewObject("Magnet loose target");
             targetObject.AddComponent<BoxCollider2D>();
@@ -1542,7 +1587,7 @@ namespace Sisyphus2D.Tests
             Assert.IsTrue(visuals.IsVisible);
             Assert.AreEqual(6f, visuals.DisplayRadius, 0.0001f);
             Assert.IsFalse(visuals.IsMagnet);
-            Transform range = anchorObject.transform.Find("Field / Range");
+            Transform range = FindDirectChild(anchorObject.transform, "Field / Range");
             Assert.IsNotNull(range);
             LineRenderer circle = range.GetComponent<LineRenderer>();
             Assert.IsTrue(circle.enabled);
@@ -1552,7 +1597,7 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(-6f, circle.GetPosition(32).x, 0.001f);
             Assert.AreEqual(6f, circle.GetPosition(16).y, 0.001f);
             Assert.AreEqual(-6f, circle.GetPosition(48).y, 0.001f);
-            Transform wave = anchorObject.transform.Find("Field / Shockwave");
+            Transform wave = FindDirectChild(anchorObject.transform, "Field / Shockwave");
             Assert.IsNotNull(wave);
             Assert.IsTrue(wave.GetComponent<LineRenderer>().enabled);
             repulsor.ReturnToPool();

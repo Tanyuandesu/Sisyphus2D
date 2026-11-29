@@ -33,7 +33,7 @@ namespace Sisyphus2D
 
             CurrentSpeed = Random.Range(min, max);
             CurrentDirection = Random.value < 0.5f ? -1 : 1;
-            originX = piece.transform.position.x;
+            originX = piece.GetComponent<Rigidbody2D>().position.x;
 
             piece.SetPinnedKinematicVelocity(
                 new Vector2(CurrentDirection * CurrentSpeed, 0f));
@@ -48,7 +48,9 @@ namespace Sisyphus2D
                 return;
 
             float range = Mathf.Max(0.1f, travelDistance);
-            float x = piece.transform.position.x;
+            // Rigidbody2D.position is authoritative; interpolated transforms
+            // may still show the previous frame after a physics pose change.
+            float x = piece.GetComponent<Rigidbody2D>().position.x;
 
             if (CurrentDirection > 0 && x >= originX + range)
             {

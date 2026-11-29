@@ -342,9 +342,15 @@ namespace Sisyphus2D
             corruptionDegreesPerSecond = 0f;
             corruptionDirection = 1f;
             if (Hitbox != null) Hitbox.enabled = true;
+            // Unity 6 does not allow velocity writes on a Static body.
+            // Pin already cleared its motion; dynamic/kinematic pieces still
+            // need explicit cleanup before the next rental.
+            if (Body.bodyType != RigidbodyType2D.Static)
+            {
+                Body.linearVelocity = Vector2.zero;
+                Body.angularVelocity = 0f;
+            }
             Body.simulated = false;
-            Body.linearVelocity = Vector2.zero;
-            Body.angularVelocity = 0f;
             gameObject.SetActive(false);
         }
 
