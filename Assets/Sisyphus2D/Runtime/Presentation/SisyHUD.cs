@@ -1,4 +1,7 @@
 using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 namespace Sisyphus2D
 {
@@ -13,6 +16,31 @@ namespace Sisyphus2D
 
         private string npcMessage;
         private float npcMessageUntil;
+
+        // Recording preference for the test-only status panel. It must not
+        // disable this component, since it also renders NPC and title UI.
+        private bool testStatusVisible = true;
+        public bool TestStatusVisible { get { return testStatusVisible; } }
+
+        public void ToggleTestStatus()
+        {
+            if (session == null || session.IsChallenge || !session.IsPlaying ||
+                SisySettingsMenu.IsOpen) return;
+            testStatusVisible = !testStatusVisible;
+        }
+
+        private void Update()
+        {
+            if (session == null || session.IsChallenge || !session.IsPlaying ||
+                SisySettingsMenu.IsOpen) return;
+#if ENABLE_INPUT_SYSTEM
+            if (Keyboard.current != null && Keyboard.current.f5Key.wasPressedThisFrame)
+                ToggleTestStatus();
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(KeyCode.F5))
+                ToggleTestStatus();
+#endif
+        }
 
         // The application opens on its formal cover. Mode selection is a
         // separate second step, not the initial application screen.
@@ -89,7 +117,7 @@ namespace Sisyphus2D
 
             if (session.IsChallenge)
                 DrawChallengeHUD();
-            else
+            else if (testStatusVisible)
             {
             float width = Mathf.Min(Screen.width - 24f, 430f);
             GUI.Box(new Rect(12f, 12f, width,
