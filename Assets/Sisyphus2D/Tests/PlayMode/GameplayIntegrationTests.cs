@@ -94,6 +94,11 @@ namespace Sisyphus2D.Tests
                 Assert.AreEqual(Color.white, renderer.color);
                 Assert.AreEqual(28, renderer.sortingOrder);
                 Assert.AreEqual(art.lossyScale.x, art.lossyScale.y, 0.001f);
+                // The supplied 96px image has a 90px opaque silhouette.
+                // At 100 PPU it is 0.90 world units, matching the player's
+                // standing idle silhouette (122–126px at 140 PPU).
+                Assert.AreEqual(100f, renderer.sprite.pixelsPerUnit, 0.001f);
+                Assert.AreEqual(0.96f, renderer.bounds.size.y, 0.001f);
                 Assert.AreEqual(-0.5f, art.localPosition.y, 0.001f);
                 Assert.AreEqual(new Vector3(0.72f, 1.15f, 1f), npc.transform.localScale);
                 int visible = 0;
