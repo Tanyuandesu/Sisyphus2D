@@ -27,15 +27,15 @@ namespace Sisyphus2D.Tests
         [Test]
         public void RemoteStoneFieldHeightScheduleAndSeedAreDeterministic()
         {
-            Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(0, 0));
-            Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(0, 30));
-
-            Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(1, 0));
-            Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(1, 3));
-            Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(1, 1));
-            Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(2, 2));
-            Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(2, 5));
-            Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(2, 3));
+            // Diffuse rain replaced sparse settlement sites: both far and
+            // middle layers cover every chunk, including negative indices.
+            foreach (int index in new[] { -10, -1, 0, 1, 2, 3, 5, 30 })
+            {
+                Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(0, index));
+                Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(1, index));
+                Assert.IsTrue(SisyBackgroundDirector.HasStoneSite(2, index));
+                Assert.IsFalse(SisyBackgroundDirector.HasStoneSite(3, index));
+            }
 
             // Deterministic scenery seeds must be independent of refresh
             // order, while distant sites use distinct depth sequences.
@@ -190,6 +190,19 @@ namespace Sisyphus2D.Tests
             finally { Object.DestroyImmediate(host); }
         }
 
+        // EditMode does not invoke the ordinary MonoBehaviour Awake lifecycle.
+        // Explicitly initialize the same runtime component cache before
+        // testing the artwork path, without altering the shipping scripts.
+        private static void InitializePieceForArtworkTest(FallingPiece piece)
+        {
+            var awake = typeof(FallingPiece).GetMethod("Awake",
+                System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic);
+            Assert.IsNotNull(awake);
+            awake.Invoke(piece, null);
+            Assert.AreSame(piece.GetComponent<Collider2D>(), piece.Hitbox);
+        }
+
         [Test]
         public void PixelArtIdentityUsesFeatureNotSharedRectangleShape()
         {
@@ -220,6 +233,8 @@ namespace Sisyphus2D.Tests
                     piece.shape = SisyPieceShape.Rectangle;
                     piece.role = SisyPieceRole.Functional;
                     go.AddComponent(features[i]);
+                    go.GetComponent<BoxCollider2D>().size = Vector2.one;
+                    InitializePieceForArtworkTest(piece);
                     Assert.AreEqual(expected[i], SisyPixelPieceArt.IdentityOf(piece));
                     Assert.IsTrue(SisyPixelPieceArt.TryApply(piece));
                     Assert.AreEqual("SisyPixel/" + expected[i],
@@ -329,6 +344,7 @@ namespace Sisyphus2D.Tests
                 piece.shape = SisyPieceShape.Rectangle;
                 piece.role = SisyPieceRole.Special;
                 go.AddComponent<SisyRotatingAnchorFeature>();
+                InitializePieceForArtworkTest(piece);
 
                 Assert.IsTrue(SisyPixelPieceArt.TryApply(piece));
                 SpriteRenderer art = piece.visual;
@@ -336,6 +352,7 @@ namespace Sisyphus2D.Tests
                 Assert.AreNotSame(source, art);
                 Assert.AreSame(go.transform, collision.transform);
                 Assert.AreEqual(new Vector2(2.15f, 0.38f), collision.size);
+                Assert.AreEqual(new Vector2(0.08f, -0.03f), collision.offset);
                 Assert.AreEqual(new Vector2(0.08f, -0.03f),
                     (Vector2)art.transform.localPosition);
                 Assert.IsFalse(source.enabled);
