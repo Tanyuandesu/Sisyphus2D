@@ -2184,16 +2184,43 @@ namespace Sisyphus2D.Tests
                 0.0001f);
             Assert.AreEqual(7f, station.retireDistanceWorld);
             Assert.IsNotNull(station.GetComponentInChildren<SisyNpc>());
-            yield return new WaitForSeconds(0.6f);
-            Assert.Greater(liveSession.spawner.TotalSpawned, 0);
-            var liveBody = liveSession.player.GetComponent<Rigidbody2D>();
-            Vector2 arrival = new Vector2(0f, station.supportCollider.bounds.max.y + 0.1f);
-            liveSession.player.transform.position = arrival;
+            // Start the committed scene explicitly rather than relying on
+            // title-screen input or the test runner's existing scene state.
+            if (liveSession.State == SisyRoundState.ChoosingMode)
+                liveSession.StartMode(SisyGameMode.Test);
+            Assert.IsTrue(liveSession.IsPlaying);
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (liveSession.spawner.TotalSpawned == 0 &&
+                   Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.Greater(liveSession.spawner.TotalSpawned, 0,
+                "Committed scene must actually spawn stones.");
+
+            var livePlayer = liveSession.player;
+            var liveBody = livePlayer.GetComponent<Rigidbody2D>();
+            // This test checks the committed scene wiring and NPC progression.
+            // A separate regression exercises interpolated snap behavior.
+            // Do not mix a teleported physics pose with an interpolated
+            // rendering pose or depend on the prior frame's cached height.
+            liveBody.interpolation = RigidbodyInterpolation2D.None;
+            float top = station.supportCollider.bounds.max.y;
+            Vector2 below = new Vector2(0f, top - 0.5f);
+            livePlayer.transform.position = below;
+            liveBody.position = below;
+            liveBody.linearVelocity = Vector2.up;
+            Physics2D.SyncTransforms();
+            Call(station, "FixedUpdate");
+
+            Vector2 arrival = new Vector2(0f, top + 0.1f);
+            livePlayer.transform.position = arrival;
             liveBody.position = arrival;
             liveBody.linearVelocity = Vector2.up;
             Physics2D.SyncTransforms();
             Call(station, "FixedUpdate");
-            Assert.IsTrue(station.HasConfirmedLanding);
+            Assert.IsTrue(station.HasConfirmedLanding,
+                "Upward crossing must trigger real station landing: feet=" +
+                livePlayer.Hitbox.bounds.min.y + ", top=" + top +
+                ", velocity=" + liveBody.linearVelocity);
             Assert.IsTrue(liveSession.IsResting);
             var npc = station.GetComponentInChildren<SisyNpc>();
             Assert.IsTrue(npc.CanInteract);
