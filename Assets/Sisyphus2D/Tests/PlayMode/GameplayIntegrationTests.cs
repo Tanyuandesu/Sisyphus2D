@@ -2335,6 +2335,73 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(1, owner.Pins);
         }
 
+        [Test]
+        public void RestStationsUseDeterministicMoonlitStoneWithoutTouchingSupport()
+        {
+            var host = NewObject("Rest stone test host");
+            var first = SisyRestStationFactory.Create(host.transform,
+                session, player, session.config, 1, 30f);
+            var second = SisyRestStationFactory.Create(host.transform,
+                session, player, session.config, 2, 100f);
+
+            Assert.IsNotNull(first);
+            Assert.IsNotNull(second);
+            Sprite shared = null;
+
+            foreach (SisyRestStation rest in new[] { first, second })
+            {
+                Assert.IsNotNull(rest.supportCollider);
+                Assert.IsTrue(rest.supportCollider.enabled);
+                Assert.IsFalse(rest.supportCollider.isTrigger);
+                Assert.IsNotNull(rest.supportEffector);
+                Assert.IsTrue(rest.supportEffector.useOneWay);
+                Assert.AreEqual(160f, rest.supportEffector.surfaceArc, 0.001f);
+
+                Transform platform = rest.supportRoot;
+                Assert.IsNotNull(platform);
+                var component = platform.GetComponent<SisyRestPlatform>();
+                Assert.IsNotNull(component);
+                Transform art = platform.Find(SisyRestPlatform.ArtworkChildName);
+                Assert.IsNotNull(art);
+                var visual = art.GetComponent<SpriteRenderer>();
+                Assert.IsNotNull(visual);
+                Assert.IsNotNull(visual.sprite);
+                Assert.IsNotNull(visual.sharedMaterial);
+                Assert.IsTrue(
+                    visual.sharedMaterial.shader.name.Contains("Sprite-Unlit-Default") ||
+                    visual.sharedMaterial.shader.name == "Sprites/Default");
+                Assert.IsFalse(platform.GetComponent<SpriteRenderer>().enabled);
+                Assert.AreEqual(Color.white, visual.color);
+                Assert.AreEqual(2, visual.sortingOrder);
+                Assert.AreEqual(0, art.GetComponentsInChildren<Collider2D>().Length);
+                Physics2D.SyncTransforms();
+                Assert.AreEqual(rest.supportCollider.bounds.size.x,
+                    visual.bounds.size.x, 0.005f);
+                Assert.AreEqual(rest.supportCollider.bounds.size.y,
+                    visual.bounds.size.y, 0.005f);
+                Assert.AreEqual(rest.supportCollider.bounds.center,
+                    visual.bounds.center);
+
+                // Repeated calls should reuse the same art child and shared
+                // procedural sprite rather than creating duplicate layers.
+                Assert.IsTrue(component.EnsureArtwork());
+                Assert.AreSame(art, platform.Find(SisyRestPlatform.ArtworkChildName));
+                Assert.AreEqual(1, platform.childCount);
+                if (shared == null)
+                    shared = visual.sprite;
+                else
+                    Assert.AreSame(shared, visual.sprite);
+
+                var field = typeof(SisyRestStation).GetField("fadeRenderers",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.IsNotNull(field);
+                var cached = (SpriteRenderer[])field.GetValue(rest);
+                CollectionAssert.Contains(cached, visual,
+                    "New visual must participate in rest station warning / fade / retirement.");
+            }
+            Assert.AreEqual(2, host.GetComponentsInChildren<SisyRestStation>().Length);
+        }
+
         [UnityTest] public IEnumerator CommittedSceneLoadsAndNpcUpgradeWorksWithoutRegeneration()
         {
             yield return SceneManager.LoadSceneAsync("Sisyphus_100m", LoadSceneMode.Additive);
