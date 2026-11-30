@@ -115,6 +115,13 @@ namespace Sisyphus2D.Tests
             Assert.IsFalse(original.enabled);
             Assert.AreSame(sprite, renderer.sprite);
             Assert.AreEqual(3, renderer.sortingOrder);
+            Assert.IsNotNull(renderer.sharedMaterial);
+            Assert.IsNotNull(renderer.sharedMaterial.shader);
+            Assert.IsTrue(
+                renderer.sharedMaterial.shader.name.Contains("Sprite-Unlit-Default") ||
+                renderer.sharedMaterial.shader.name == "Sprites/Default",
+                "Launch pad must not inherit the Sprite-Lit-Default material.");
+
             Assert.AreEqual(1, go.GetComponentsInChildren<Collider2D>().Length);
             Assert.AreEqual(Vector2.one, collider.size);
             Assert.IsFalse(collider.isTrigger);
@@ -122,7 +129,7 @@ namespace Sisyphus2D.Tests
             Assert.AreEqual(0.35f, launcher.retriggerCooldownSeconds);
 
             // Actual on-screen geometry is uniform despite the flattened root.
-            float worldWidth = 3.2f;
+            float worldWidth = 3.2f * launcher.artworkWidthMultiplier;
             Assert.AreEqual(worldWidth, renderer.bounds.size.x, 0.002f);
             Assert.AreEqual(sprite.bounds.size.y / sprite.bounds.size.x,
                 renderer.bounds.size.y / renderer.bounds.size.x, 0.002f);
@@ -136,6 +143,45 @@ namespace Sisyphus2D.Tests
             Assert.AreSame(art, go.transform.Find(SisyTestLaunchPad.ArtworkChildName));
             Assert.AreEqual(1, go.transform.childCount);
             Assert.AreEqual(1, go.GetComponentsInChildren<Collider2D>().Length);
+        }
+
+        [Test]
+        public void TestLaunchPadCommittedArtworkLoadsAsOneFullUnlitSprite()
+        {
+            Sprite sprite = Resources.Load<Sprite>(SisyTestLaunchPad.ArtworkResourcePath);
+            Assert.IsNotNull(sprite, "Imported artwork must be Sprite Mode Single.");
+            Assert.AreEqual(sprite.texture.width, sprite.rect.width, 0.001f);
+            Assert.AreEqual(sprite.texture.height, sprite.rect.height, 0.001f);
+            Assert.IsFalse(sprite.name.EndsWith("_14"),
+                "Auto-sliced fragments must not replace the complete launch pad.");
+
+            var go = NewObject("TEST LAUNCH PAD / imported sprite");
+            go.transform.position = new Vector3(-6f, 0.18f, 0f);
+            go.transform.localScale = new Vector3(3.2f, 0.36f, 1f);
+            var original = go.AddComponent<SpriteRenderer>();
+            var collider = go.AddComponent<BoxCollider2D>();
+            collider.size = Vector2.one;
+            Physics2D.SyncTransforms();
+            var launcher = go.AddComponent<SisyTestLaunchPad>();
+            Assert.IsTrue(launcher.HasArtwork);
+            Assert.IsFalse(original.enabled);
+            Assert.AreEqual(0.65f, launcher.artworkWidthMultiplier, 0.001f);
+            Assert.AreEqual(0.44f, launcher.artworkSurfaceHeight, 0.001f);
+            var art = go.transform.Find(SisyTestLaunchPad.ArtworkChildName);
+            Assert.IsNotNull(art);
+            var renderer = art.GetComponent<SpriteRenderer>();
+            Assert.AreSame(sprite, renderer.sprite);
+            Assert.IsNotNull(renderer.sharedMaterial);
+            Assert.IsNotNull(renderer.sharedMaterial.shader);
+            Assert.IsTrue(
+                renderer.sharedMaterial.shader.name.Contains("Sprite-Unlit-Default") ||
+                renderer.sharedMaterial.shader.name == "Sprites/Default");
+            Assert.AreEqual(3.2f * 0.65f, renderer.bounds.size.x, 0.002f);
+            Assert.AreEqual(collider.bounds.max.y,
+                renderer.bounds.min.y +
+                    renderer.bounds.size.y * launcher.artworkSurfaceHeight, 0.002f);
+            Assert.AreEqual(1, go.GetComponentsInChildren<Collider2D>().Length);
+            Assert.AreEqual(120f, launcher.launchHeightMeters, 0.001f);
         }
 
         [Test]

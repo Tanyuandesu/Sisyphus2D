@@ -15,8 +15,8 @@ namespace Sisyphus2D
         public const string ArtworkChildName = "Launch pad visual";
 
         [Header("Optional artwork (visuals only)")]
-        [Min(0.1f)] public float artworkWidthMultiplier = 1f;
-        [Range(0f, 1f)] public float artworkSurfaceHeight = 0.5f;
+        [Min(0.1f)] public float artworkWidthMultiplier = 0.65f;
+        [Range(0f, 1f)] public float artworkSurfaceHeight = 0.44f;
         [Min(0f)] public float launchFlashSeconds = 0.22f;
 
         private BoxCollider2D padCollider;
@@ -25,11 +25,44 @@ namespace Sisyphus2D
         private float cooldownRemaining;
         private float flashRemaining;
 
+        private static Material cachedUnlitMaterial;
+
+        private static Material GetUnlitArtworkMaterial()
+        {
+            if (cachedUnlitMaterial != null)
+                return cachedUnlitMaterial;
+
+            // Lit sprites can render black in the moonlit test scene, which
+            // has no 2D light illuminating this test-only launcher.
+            Shader unlit = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+            if (unlit == null)
+                unlit = Shader.Find("Sprites/Default");
+
+            if (unlit == null)
+                return null;
+
+            cachedUnlitMaterial = new Material(unlit);
+            cachedUnlitMaterial.name = "Sisy Test Launch Pad Unlit";
+            cachedUnlitMaterial.hideFlags =
+                HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
+            return cachedUnlitMaterial;
+        }
+
         public bool HasArtwork { get { return artworkRenderer != null && artworkRenderer.sprite != null; } }
 
         void Awake()
         {
             padCollider = GetComponent<BoxCollider2D>();
+
+            // Previously generated scene objects may have serialized the old
+            // 1.0 / 0.5 artwork defaults. Upgrade only that exact old pair.
+            if (Mathf.Approximately(artworkWidthMultiplier, 1f) &&
+                Mathf.Approximately(artworkSurfaceHeight, 0.5f))
+            {
+                artworkWidthMultiplier = 0.65f;
+                artworkSurfaceHeight = 0.44f;
+            }
+
             RefreshArtwork();
         }
 
@@ -38,6 +71,16 @@ namespace Sisyphus2D
         public bool RefreshArtwork()
         {
             Sprite sprite = Resources.Load<Sprite>(ArtworkResourcePath);
+
+            // Older Unity imports sliced the whole PNG into dozens of parts;
+            // never display one of those partial sprites as the complete pad.
+            if (sprite != null && sprite.texture != null &&
+                (Mathf.Abs(sprite.rect.width - sprite.texture.width) > 0.5f ||
+                 Mathf.Abs(sprite.rect.height - sprite.texture.height) > 0.5f))
+            {
+                sprite = null;
+            }
+
             if (sprite == null)
             {
                 // A bare PNG dropped into Resources may still import as Texture.
@@ -59,7 +102,14 @@ namespace Sisyphus2D
                 }
             }
 
-            return ApplyArtwork(sprite);
+            bool applied = ApplyArtwork(sprite);
+            if (!applied)
+            {
+                Debug.LogWarning("[SisyTestLaunchPad] Cannot display " +
+                    "Resources/" + ArtworkResourcePath +
+                    ". Keeping the original visible placeholder.", this);
+            }
+            return applied;
         }
 
         // Separately callable for art iteration and regression tests.
@@ -77,6 +127,14 @@ namespace Sisyphus2D
             SpriteRenderer original = GetComponent<SpriteRenderer>();
             if (original == null)
                 return false;
+
+            Material unlit = GetUnlitArtworkMaterial();
+            if (unlit == null)
+            {
+                Debug.LogError("[SisyTestLaunchPad] No unlit sprite shader was " +
+                    "found. The original pad remains visible.", this);
+                return false;
+            }
 
             Transform art = transform.Find(ArtworkChildName);
             if (art == null)
@@ -112,7 +170,7 @@ namespace Sisyphus2D
             artworkRenderer.color = Color.white;
             artworkRenderer.sortingLayerID = original.sortingLayerID;
             artworkRenderer.sortingOrder = original.sortingOrder;
-            artworkRenderer.sharedMaterial = original.sharedMaterial;
+            artworkRenderer.sharedMaterial = unlit;
             artworkRenderer.enabled = true;
             original.enabled = false;
             return true;
