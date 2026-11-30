@@ -9,12 +9,139 @@ namespace Sisyphus2D
         [Min(1f)] public float launchHeightMeters = 120f;
         [Min(0f)] public float retriggerCooldownSeconds = 0.35f;
 
+        // Optional user-authored sprite. Leave the original pad visible until
+        // this asset exists, so testers can still use the launch pad.
+        public const string ArtworkResourcePath = "World/TestLaunchPadAncientBlue";
+        public const string ArtworkChildName = "Launch pad visual";
+
+        [Header("Optional artwork (visuals only)")]
+        [Min(0.1f)] public float artworkWidthMultiplier = 1f;
+        [Range(0f, 1f)] public float artworkSurfaceHeight = 0.5f;
+        [Min(0f)] public float launchFlashSeconds = 0.22f;
+
         private BoxCollider2D padCollider;
+        private SpriteRenderer artworkRenderer;
+        private Sprite ownedTextureFallbackSprite;
         private float cooldownRemaining;
+        private float flashRemaining;
+
+        public bool HasArtwork { get { return artworkRenderer != null && artworkRenderer.sprite != null; } }
 
         void Awake()
         {
             padCollider = GetComponent<BoxCollider2D>();
+            RefreshArtwork();
+        }
+
+        // This is safe to call again after a sprite is assigned: reuse the same
+        // visual child, do not add colliders, and never alter pad physics.
+        public bool RefreshArtwork()
+        {
+            Sprite sprite = Resources.Load<Sprite>(ArtworkResourcePath);
+            if (sprite == null)
+            {
+                // A bare PNG dropped into Resources may still import as Texture.
+                // Support it without demanding manual Sprite Editor setup.
+                Texture2D texture = Resources.Load<Texture2D>(ArtworkResourcePath);
+                if (texture != null && texture.width > 0 && texture.height > 0)
+                {
+                    if (ownedTextureFallbackSprite == null ||
+                        ownedTextureFallbackSprite.texture != texture)
+                    {
+                        if (ownedTextureFallbackSprite != null)
+                            Destroy(ownedTextureFallbackSprite);
+                        ownedTextureFallbackSprite = Sprite.Create(texture,
+                            new Rect(0f, 0f, texture.width, texture.height),
+                            new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+                        ownedTextureFallbackSprite.name = "Ancient blue launch pad (texture fallback)";
+                    }
+                    sprite = ownedTextureFallbackSprite;
+                }
+            }
+
+            return ApplyArtwork(sprite);
+        }
+
+        // Separately callable for art iteration and regression tests.
+        public bool ApplyArtwork(Sprite sprite)
+        {
+            if (sprite == null || sprite.bounds.size.x <= 0f ||
+                sprite.bounds.size.y <= 0f)
+                return false;
+
+            if (padCollider == null)
+                padCollider = GetComponent<BoxCollider2D>();
+            if (padCollider == null)
+                return false;
+
+            SpriteRenderer original = GetComponent<SpriteRenderer>();
+            if (original == null)
+                return false;
+
+            Transform art = transform.Find(ArtworkChildName);
+            if (art == null)
+            {
+                art = new GameObject(ArtworkChildName).transform;
+                art.SetParent(transform, false);
+            }
+
+            artworkRenderer = art.GetComponent<SpriteRenderer>();
+            if (artworkRenderer == null)
+                artworkRenderer = art.gameObject.AddComponent<SpriteRenderer>();
+
+            // The collision root is 3.2 x 0.36. Counteract this non-uniform
+            // scaling on the child and use one world-space art scale for X/Y.
+            float rootX = Mathf.Max(Mathf.Abs(transform.lossyScale.x), 0.0001f);
+            float rootY = Mathf.Max(Mathf.Abs(transform.lossyScale.y), 0.0001f);
+            float colliderWorldWidth = Mathf.Abs(padCollider.size.x * transform.lossyScale.x);
+            float widthRatio = artworkWidthMultiplier > 0f ? artworkWidthMultiplier : 1f;
+            float uniformWorldScale = colliderWorldWidth * widthRatio / sprite.bounds.size.x;
+            art.localScale = new Vector3(uniformWorldScale / rootX,
+                uniformWorldScale / rootY, 1f);
+
+            // Align the intended stone landing surface with the ORIGINAL
+            // collider top, regardless of sprite pivot, size or aspect ratio.
+            float surfaceY = sprite.bounds.min.y +
+                sprite.bounds.size.y * Mathf.Clamp01(artworkSurfaceHeight);
+            art.localPosition = new Vector3(
+                padCollider.offset.x - sprite.bounds.center.x * art.localScale.x,
+                padCollider.offset.y + padCollider.size.y * 0.5f -
+                    surfaceY * art.localScale.y, 0f);
+
+            artworkRenderer.sprite = sprite;
+            artworkRenderer.color = Color.white;
+            artworkRenderer.sortingLayerID = original.sortingLayerID;
+            artworkRenderer.sortingOrder = original.sortingOrder;
+            artworkRenderer.sharedMaterial = original.sharedMaterial;
+            artworkRenderer.enabled = true;
+            original.enabled = false;
+            return true;
+        }
+
+        void Update()
+        {
+            if (artworkRenderer == null)
+                return;
+
+            if (flashRemaining > 0f)
+                flashRemaining = Mathf.Max(0f, flashRemaining - Time.deltaTime);
+
+            float amount = launchFlashSeconds > 0f
+                ? flashRemaining / launchFlashSeconds
+                : 0f;
+            artworkRenderer.color = Color.Lerp(Color.white,
+                new Color(0.60f, 1f, 1f, 1f), amount * 0.55f);
+        }
+
+        void OnDestroy()
+        {
+            if (ownedTextureFallbackSprite != null)
+            {
+                if (Application.isPlaying)
+                    Destroy(ownedTextureFallbackSprite);
+                else
+                    DestroyImmediate(ownedTextureFallbackSprite);
+            }
         }
 
         void FixedUpdate()
@@ -39,6 +166,7 @@ namespace Sisyphus2D
 
             player.LaunchUpToHeightMeters(launchHeightMeters);
             cooldownRemaining = retriggerCooldownSeconds;
+            flashRemaining = launchFlashSeconds;
         }
     }
 

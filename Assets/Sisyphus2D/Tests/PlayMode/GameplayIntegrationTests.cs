@@ -85,6 +85,73 @@ namespace Sisyphus2D.Tests
         }
 
         [Test]
+        public void TestLaunchPadArtworkFitsOriginalColliderAndDoesNotStretch()
+        {
+            var go = NewObject("TEST LAUNCH PAD / artwork geometry");
+            go.transform.position = new Vector3(-6f, 0.18f, 0f);
+            go.transform.localScale = new Vector3(3.2f, 0.36f, 1f);
+            var original = go.AddComponent<SpriteRenderer>();
+            original.sortingOrder = 3;
+            var collider = go.AddComponent<BoxCollider2D>();
+            collider.size = Vector2.one;
+            collider.isTrigger = false;
+            var launcher = go.AddComponent<SisyTestLaunchPad>();
+            launcher.launchHeightMeters = 120f;
+            launcher.retriggerCooldownSeconds = 0.35f;
+
+            var texture = new Texture2D(120, 80, TextureFormat.RGBA32, false);
+            owned.Add(texture);
+            var sprite = Sprite.Create(texture,
+                new Rect(0f, 0f, 120f, 80f), new Vector2(0.5f, 0.5f), 100f);
+            owned.Add(sprite);
+
+            Assert.IsTrue(launcher.ApplyArtwork(sprite));
+            Assert.IsTrue(launcher.HasArtwork);
+            var art = go.transform.Find(SisyTestLaunchPad.ArtworkChildName);
+            Assert.IsNotNull(art);
+            var renderer = art.GetComponent<SpriteRenderer>();
+            Assert.IsNotNull(renderer);
+            Assert.IsFalse(original.enabled);
+            Assert.AreSame(sprite, renderer.sprite);
+            Assert.AreEqual(3, renderer.sortingOrder);
+            Assert.AreEqual(1, go.GetComponentsInChildren<Collider2D>().Length);
+            Assert.AreEqual(Vector2.one, collider.size);
+            Assert.IsFalse(collider.isTrigger);
+            Assert.AreEqual(120f, launcher.launchHeightMeters);
+            Assert.AreEqual(0.35f, launcher.retriggerCooldownSeconds);
+
+            // Actual on-screen geometry is uniform despite the flattened root.
+            float worldWidth = 3.2f;
+            Assert.AreEqual(worldWidth, renderer.bounds.size.x, 0.002f);
+            Assert.AreEqual(sprite.bounds.size.y / sprite.bounds.size.x,
+                renderer.bounds.size.y / renderer.bounds.size.x, 0.002f);
+            float contactY = renderer.bounds.min.y +
+                renderer.bounds.size.y * launcher.artworkSurfaceHeight;
+            Assert.AreEqual(collider.bounds.max.y, contactY, 0.002f);
+            Assert.AreEqual(collider.bounds.center.x, renderer.bounds.center.x, 0.002f);
+
+            // Reapplying new art must reuse the same visual child.
+            Assert.IsTrue(launcher.ApplyArtwork(sprite));
+            Assert.AreSame(art, go.transform.Find(SisyTestLaunchPad.ArtworkChildName));
+            Assert.AreEqual(1, go.transform.childCount);
+            Assert.AreEqual(1, go.GetComponentsInChildren<Collider2D>().Length);
+        }
+
+        [Test]
+        public void TestLaunchPadDoesNotDisablePlaceholderForMissingArtwork()
+        {
+            var go = NewObject("TEST LAUNCH PAD / missing art");
+            var original = go.AddComponent<SpriteRenderer>();
+            go.AddComponent<BoxCollider2D>();
+            var launcher = go.AddComponent<SisyTestLaunchPad>();
+
+            // Do not depend on whether an artist has already supplied the PNG.
+            bool previousVisibility = original.enabled;
+            Assert.IsFalse(launcher.ApplyArtwork(null));
+            Assert.AreEqual(previousVisibility, original.enabled);
+        }
+
+        [Test]
         public void InitialGroundGetsDesertArtWithoutChangingCollisionOrLaunchPad()
         {
             var ground = NewObject("Ground");
