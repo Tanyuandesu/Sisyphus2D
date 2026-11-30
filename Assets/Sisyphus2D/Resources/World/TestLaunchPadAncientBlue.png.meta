@@ -1,0 +1,1963 @@
+fileFormatVersion: 2
+guid: 1bc05c68b9296484f9f5df41cec32b38
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8781412583764912988
+    second: TestLaunchPadAncientBlue_0
+  - first:
+      213: 2587213382741277537
+    second: TestLaunchPadAncientBlue_1
+  - first:
+      213: -1961262269801645379
+    second: TestLaunchPadAncientBlue_2
+  - first:
+      213: 6095209762078371369
+    second: TestLaunchPadAncientBlue_3
+  - first:
+      213: -7210165514059084219
+    second: TestLaunchPadAncientBlue_4
+  - first:
+      213: -1860956587794055500
+    second: TestLaunchPadAncientBlue_5
+  - first:
+      213: -1830806478481343937
+    second: TestLaunchPadAncientBlue_6
+  - first:
+      213: 4252660835742473328
+    second: TestLaunchPadAncientBlue_7
+  - first:
+      213: 1605515173038606857
+    second: TestLaunchPadAncientBlue_8
+  - first:
+      213: -7089196345848100243
+    second: TestLaunchPadAncientBlue_9
+  - first:
+      213: 2554794704394647509
+    second: TestLaunchPadAncientBlue_10
+  - first:
+      213: -7742749824004403872
+    second: TestLaunchPadAncientBlue_11
+  - first:
+      213: 4263426126524883855
+    second: TestLaunchPadAncientBlue_12
+  - first:
+      213: 8241145501001646813
+    second: TestLaunchPadAncientBlue_13
+  - first:
+      213: -8105042387530260685
+    second: TestLaunchPadAncientBlue_14
+  - first:
+      213: -7401417194773686038
+    second: TestLaunchPadAncientBlue_15
+  - first:
+      213: 8579084089629229671
+    second: TestLaunchPadAncientBlue_16
+  - first:
+      213: -4894854781762504403
+    second: TestLaunchPadAncientBlue_17
+  - first:
+      213: 4200692444524040084
+    second: TestLaunchPadAncientBlue_18
+  - first:
+      213: -4048114358728790373
+    second: TestLaunchPadAncientBlue_19
+  - first:
+      213: -2038643500235966045
+    second: TestLaunchPadAncientBlue_20
+  - first:
+      213: 943124026502450253
+    second: TestLaunchPadAncientBlue_21
+  - first:
+      213: -4354218241038516413
+    second: TestLaunchPadAncientBlue_22
+  - first:
+      213: -5767153420717376913
+    second: TestLaunchPadAncientBlue_23
+  - first:
+      213: -517239745908319369
+    second: TestLaunchPadAncientBlue_24
+  - first:
+      213: -8373399446863843790
+    second: TestLaunchPadAncientBlue_25
+  - first:
+      213: 4124806031152339063
+    second: TestLaunchPadAncientBlue_26
+  - first:
+      213: -800414341264655765
+    second: TestLaunchPadAncientBlue_27
+  - first:
+      213: -6900411977792342728
+    second: TestLaunchPadAncientBlue_28
+  - first:
+      213: -5359088379539178827
+    second: TestLaunchPadAncientBlue_29
+  - first:
+      213: -7926976471990880180
+    second: TestLaunchPadAncientBlue_30
+  - first:
+      213: 7508574982588636659
+    second: TestLaunchPadAncientBlue_31
+  - first:
+      213: 2492164394194528247
+    second: TestLaunchPadAncientBlue_32
+  - first:
+      213: 8803489412297329198
+    second: TestLaunchPadAncientBlue_33
+  - first:
+      213: 6715215247313680422
+    second: TestLaunchPadAncientBlue_34
+  - first:
+      213: -703666611418319946
+    second: TestLaunchPadAncientBlue_35
+  - first:
+      213: -5843793196785643575
+    second: TestLaunchPadAncientBlue_36
+  - first:
+      213: 1570147788199534143
+    second: TestLaunchPadAncientBlue_37
+  - first:
+      213: 7892872456819122400
+    second: TestLaunchPadAncientBlue_38
+  - first:
+      213: -629276852022464290
+    second: TestLaunchPadAncientBlue_39
+  - first:
+      213: -260211547248429754
+    second: TestLaunchPadAncientBlue_40
+  - first:
+      213: 6689349522420963405
+    second: TestLaunchPadAncientBlue_41
+  - first:
+      213: 6011226915694624326
+    second: TestLaunchPadAncientBlue_42
+  - first:
+      213: -9110530801802184456
+    second: TestLaunchPadAncientBlue_43
+  - first:
+      213: -79776863331117694
+    second: TestLaunchPadAncientBlue_44
+  - first:
+      213: -5434821305723636980
+    second: TestLaunchPadAncientBlue_45
+  - first:
+      213: 6901220723069680955
+    second: TestLaunchPadAncientBlue_46
+  - first:
+      213: -1099772397789642070
+    second: TestLaunchPadAncientBlue_47
+  - first:
+      213: 7334749428314469617
+    second: TestLaunchPadAncientBlue_48
+  - first:
+      213: 6796521228796356033
+    second: TestLaunchPadAncientBlue_49
+  - first:
+      213: -1635695269225614925
+    second: TestLaunchPadAncientBlue_50
+  - first:
+      213: -1510601582975286609
+    second: TestLaunchPadAncientBlue_51
+  - first:
+      213: 7557513551733399451
+    second: TestLaunchPadAncientBlue_52
+  - first:
+      213: 6236772366374304170
+    second: TestLaunchPadAncientBlue_53
+  - first:
+      213: 8270467564606783219
+    second: TestLaunchPadAncientBlue_54
+  - first:
+      213: -6322581506724372168
+    second: TestLaunchPadAncientBlue_55
+  - first:
+      213: -595752685847677688
+    second: TestLaunchPadAncientBlue_56
+  - first:
+      213: -4499509247921304281
+    second: TestLaunchPadAncientBlue_57
+  - first:
+      213: 7348479717026866337
+    second: TestLaunchPadAncientBlue_58
+  - first:
+      213: -1923454231661542861
+    second: TestLaunchPadAncientBlue_59
+  - first:
+      213: -58202200374503512
+    second: TestLaunchPadAncientBlue_60
+  - first:
+      213: 3210795312684165497
+    second: TestLaunchPadAncientBlue_61
+  - first:
+      213: 3930712681847825066
+    second: TestLaunchPadAncientBlue_62
+  - first:
+      213: 8017593096025481039
+    second: TestLaunchPadAncientBlue_63
+  - first:
+      213: 3652787929072761510
+    second: TestLaunchPadAncientBlue_64
+  - first:
+      213: -7857016410448043377
+    second: TestLaunchPadAncientBlue_65
+  - first:
+      213: 4081374609014014537
+    second: TestLaunchPadAncientBlue_66
+  - first:
+      213: -2210682256895245535
+    second: TestLaunchPadAncientBlue_67
+  - first:
+      213: -4356496742566811791
+    second: TestLaunchPadAncientBlue_68
+  - first:
+      213: -2743239459944472502
+    second: TestLaunchPadAncientBlue_69
+  - first:
+      213: -2544807923648347989
+    second: TestLaunchPadAncientBlue_70
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_0
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 906
+        width: 405
+        height: 305
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4a41c8ee7c7222680800000000000000
+      internalID: -8781412583764912988
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_1
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 960
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 16b3e6c2dd0a7e320800000000000000
+      internalID: 2587213382741277537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_2
+      rect:
+        serializedVersion: 2
+        x: 394
+        y: 955
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dbab8195b5238c4e0800000000000000
+      internalID: -1961262269801645379
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_3
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 939
+        width: 19
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92eac2c1cf8869450800000000000000
+      internalID: 6095209762078371369
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_4
+      rect:
+        serializedVersion: 2
+        x: 571
+        y: 964
+        width: 517
+        height: 270
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54e8cb28aa850fb90800000000000000
+      internalID: -7210165514059084219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_5
+      rect:
+        serializedVersion: 2
+        x: 932
+        y: 1036
+        width: 76
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4bebc1ad7dd8c26e0800000000000000
+      internalID: -1860956587794055500
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_6
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 954
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3ab2a5353ba796e0800000000000000
+      internalID: -1830806478481343937
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_7
+      rect:
+        serializedVersion: 2
+        x: 794
+        y: 933
+        width: 11
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07c55a0af7c740b30800000000000000
+      internalID: 4252660835742473328
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_8
+      rect:
+        serializedVersion: 2
+        x: 352
+        y: 913
+        width: 9
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 90a47722b8fe74610800000000000000
+      internalID: 1605515173038606857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_9
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 931
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6a0abecb7d1e9d90800000000000000
+      internalID: -7089196345848100243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_10
+      rect:
+        serializedVersion: 2
+        x: 440
+        y: 923
+        width: 9
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d7fd7d6f34747320800000000000000
+      internalID: 2554794704394647509
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_11
+      rect:
+        serializedVersion: 2
+        x: 780
+        y: 930
+        width: 15
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06dcf73de0a3c8490800000000000000
+      internalID: -7742749824004403872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_12
+      rect:
+        serializedVersion: 2
+        x: 810
+        y: 919
+        width: 13
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f83a2a5397bba2b30800000000000000
+      internalID: 4263426126524883855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_13
+      rect:
+        serializedVersion: 2
+        x: 818
+        y: 921
+        width: 11
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd203817b2e6e5270800000000000000
+      internalID: 8241145501001646813
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_14
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 27
+        width: 1161
+        height: 888
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33f56c114ea158f80800000000000000
+      internalID: -8105042387530260685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_15
+      rect:
+        serializedVersion: 2
+        x: 344
+        y: 907
+        width: 9
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae8db079642e84990800000000000000
+      internalID: -7401417194773686038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_16
+      rect:
+        serializedVersion: 2
+        x: 352
+        y: 865
+        width: 37
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7624e8c86870f0770800000000000000
+      internalID: 8579084089629229671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_17
+      rect:
+        serializedVersion: 2
+        x: 778
+        y: 903
+        width: 29
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d297ce1928bf11cb0800000000000000
+      internalID: -4894854781762504403
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_18
+      rect:
+        serializedVersion: 2
+        x: 834
+        y: 905
+        width: 23
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49fc586a58bdb4a30800000000000000
+      internalID: 4200692444524040084
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_19
+      rect:
+        serializedVersion: 2
+        x: 16
+        y: 590
+        width: 90
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9eefc5407532d7c0800000000000000
+      internalID: -4048114358728790373
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_20
+      rect:
+        serializedVersion: 2
+        x: 102
+        y: 600
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a9b6c8a98845b3e0800000000000000
+      internalID: -2038643500235966045
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_21
+      rect:
+        serializedVersion: 2
+        x: 1111
+        y: 481
+        width: 26
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4c80d22e46a61d00800000000000000
+      internalID: 943124026502450253
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_22
+      rect:
+        serializedVersion: 2
+        x: 1129
+        y: 499
+        width: 94
+        height: 49
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34f7f545495b293c0800000000000000
+      internalID: -4354218241038516413
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_23
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 435
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6a36f00584f6ffa0800000000000000
+      internalID: -5767153420717376913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_24
+      rect:
+        serializedVersion: 2
+        x: 95
+        y: 457
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77bdb69013562d8f0800000000000000
+      internalID: -517239745908319369
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_25
+      rect:
+        serializedVersion: 2
+        x: 105
+        y: 454
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23e6a373195bbcb80800000000000000
+      internalID: -8373399446863843790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_26
+      rect:
+        serializedVersion: 2
+        x: 1133
+        y: 455
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 778593e2b314e3930800000000000000
+      internalID: 4124806031152339063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_27
+      rect:
+        serializedVersion: 2
+        x: 1155
+        y: 448
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b6abacbb56b54e4f0800000000000000
+      internalID: -800414341264655765
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_28
+      rect:
+        serializedVersion: 2
+        x: 1163
+        y: 435
+        width: 64
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83536dbbddfcc30a0800000000000000
+      internalID: -6900411977792342728
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_29
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 306
+        width: 5
+        height: 114
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5bab4a13381b0a5b0800000000000000
+      internalID: -5359088379539178827
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_30
+      rect:
+        serializedVersion: 2
+        x: 1152
+        y: 361
+        width: 43
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c48ba1cc5e8bdf190800000000000000
+      internalID: -7926976471990880180
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_31
+      rect:
+        serializedVersion: 2
+        x: 1157
+        y: 415
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3fd949e1a21d33860800000000000000
+      internalID: 7508574982588636659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_32
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 393
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f767ddff42f59220800000000000000
+      internalID: 2492164394194528247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_33
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 387
+        width: 6
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e2a05e34af64c2a70800000000000000
+      internalID: 8803489412297329198
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_34
+      rect:
+        serializedVersion: 2
+        x: 1087
+        y: 383
+        width: 43
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6283b6e40bc313d50800000000000000
+      internalID: 6715215247313680422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_35
+      rect:
+        serializedVersion: 2
+        x: 1131
+        y: 368
+        width: 30
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b3bb12f1f21c36f0800000000000000
+      internalID: -703666611418319946
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_36
+      rect:
+        serializedVersion: 2
+        x: 1145
+        y: 389
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9cf4fbc9c0da6eea0800000000000000
+      internalID: -5843793196785643575
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_37
+      rect:
+        serializedVersion: 2
+        x: 1212
+        y: 369
+        width: 13
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3e9f7828194ac510800000000000000
+      internalID: 1570147788199534143
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_38
+      rect:
+        serializedVersion: 2
+        x: 1149
+        y: 338
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e02b266ead198d60800000000000000
+      internalID: 7892872456819122400
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_39
+      rect:
+        serializedVersion: 2
+        x: 538
+        y: 206
+        width: 24
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed033d1890c5447f0800000000000000
+      internalID: -629276852022464290
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_40
+      rect:
+        serializedVersion: 2
+        x: 1141
+        y: 232
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6457dc7f9fa836cf0800000000000000
+      internalID: -260211547248429754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_41
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 200
+        width: 9
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d48945ee2f755dc50800000000000000
+      internalID: 6689349522420963405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_42
+      rect:
+        serializedVersion: 2
+        x: 577
+        y: 176
+        width: 37
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64ebe3ee70b2c6350800000000000000
+      internalID: 6011226915694624326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_43
+      rect:
+        serializedVersion: 2
+        x: 657
+        y: 182
+        width: 19
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f873536184e09180800000000000000
+      internalID: -9110530801802184456
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_44
+      rect:
+        serializedVersion: 2
+        x: 737
+        y: 208
+        width: 8
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2859adf8d5394eef0800000000000000
+      internalID: -79776863331117694
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_45
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 163
+        width: 11
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c033e9e31d2a394b0800000000000000
+      internalID: -5434821305723636980
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_46
+      rect:
+        serializedVersion: 2
+        x: 504
+        y: 176
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b3df123feaf06cf50800000000000000
+      internalID: 6901220723069680955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_47
+      rect:
+        serializedVersion: 2
+        x: 518
+        y: 174
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa208ffb4d2dcb0f0800000000000000
+      internalID: -1099772397789642070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_48
+      rect:
+        serializedVersion: 2
+        x: 540
+        y: 174
+        width: 16
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f4fe2f6eb34ac560800000000000000
+      internalID: 7334749428314469617
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_49
+      rect:
+        serializedVersion: 2
+        x: 555
+        y: 176
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c5eece4c08125e50800000000000000
+      internalID: 6796521228796356033
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_50
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 184
+        width: 9
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b13505a1d7dc49e0800000000000000
+      internalID: -1635695269225614925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_51
+      rect:
+        serializedVersion: 2
+        x: 442
+        y: 162
+        width: 7
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa28d912dd3490be0800000000000000
+      internalID: -1510601582975286609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_52
+      rect:
+        serializedVersion: 2
+        x: 536
+        y: 176
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9f154ca88ea1e860800000000000000
+      internalID: 7557513551733399451
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_53
+      rect:
+        serializedVersion: 2
+        x: 609
+        y: 166
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa976b26c677d8650800000000000000
+      internalID: 6236772366374304170
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_54
+      rect:
+        serializedVersion: 2
+        x: 496
+        y: 166
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3fef6c26e6a96c270800000000000000
+      internalID: 8270467564606783219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_55
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 168
+        width: 8
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8316d3c3e9da148a0800000000000000
+      internalID: -6322581506724372168
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_56
+      rect:
+        serializedVersion: 2
+        x: 538
+        y: 160
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8057012b6167bb7f0800000000000000
+      internalID: -595752685847677688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_57
+      rect:
+        serializedVersion: 2
+        x: 313
+        y: 130
+        width: 26
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 72dc01ead288e81c0800000000000000
+      internalID: -4499509247921304281
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_58
+      rect:
+        serializedVersion: 2
+        x: 514
+        y: 123
+        width: 70
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a4ac846e5b0bf560800000000000000
+      internalID: 7348479717026866337
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_59
+      rect:
+        serializedVersion: 2
+        x: 585
+        y: 144
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 332871431948e45e0800000000000000
+      internalID: -1923454231661542861
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_60
+      rect:
+        serializedVersion: 2
+        x: 593
+        y: 146
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a718893869313ff0800000000000000
+      internalID: -58202200374503512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_61
+      rect:
+        serializedVersion: 2
+        x: 659
+        y: 136
+        width: 19
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 979670b43590f8c20800000000000000
+      internalID: 3210795312684165497
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_62
+      rect:
+        serializedVersion: 2
+        x: 713
+        y: 144
+        width: 20
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa2a9abbb52bc8630800000000000000
+      internalID: 3930712681847825066
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_63
+      rect:
+        serializedVersion: 2
+        x: 949
+        y: 130
+        width: 11
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4f193a1176344f60800000000000000
+      internalID: 8017593096025481039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_64
+      rect:
+        serializedVersion: 2
+        x: 442
+        y: 116
+        width: 7
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6aa7738a44f41b230800000000000000
+      internalID: 3652787929072761510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_65
+      rect:
+        serializedVersion: 2
+        x: 474
+        y: 113
+        width: 21
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8264d4f33546f290800000000000000
+      internalID: -7857016410448043377
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_66
+      rect:
+        serializedVersion: 2
+        x: 583
+        y: 125
+        width: 11
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94244953594f3a830800000000000000
+      internalID: 4081374609014014537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_67
+      rect:
+        serializedVersion: 2
+        x: 617
+        y: 122
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 123008633341251e0800000000000000
+      internalID: -2210682256895245535
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_68
+      rect:
+        serializedVersion: 2
+        x: 649
+        y: 116
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 177a82a5b4d9a83c0800000000000000
+      internalID: -4356496742566811791
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_69
+      rect:
+        serializedVersion: 2
+        x: 538
+        y: 63
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a40ec28de3e0ee9d0800000000000000
+      internalID: -2743239459944472502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TestLaunchPadAncientBlue_70
+      rect:
+        serializedVersion: 2
+        x: 940
+        y: 39
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba047592da60facd0800000000000000
+      internalID: -2544807923648347989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      TestLaunchPadAncientBlue_0: -8781412583764912988
+      TestLaunchPadAncientBlue_1: 2587213382741277537
+      TestLaunchPadAncientBlue_10: 2554794704394647509
+      TestLaunchPadAncientBlue_11: -7742749824004403872
+      TestLaunchPadAncientBlue_12: 4263426126524883855
+      TestLaunchPadAncientBlue_13: 8241145501001646813
+      TestLaunchPadAncientBlue_14: -8105042387530260685
+      TestLaunchPadAncientBlue_15: -7401417194773686038
+      TestLaunchPadAncientBlue_16: 8579084089629229671
+      TestLaunchPadAncientBlue_17: -4894854781762504403
+      TestLaunchPadAncientBlue_18: 4200692444524040084
+      TestLaunchPadAncientBlue_19: -4048114358728790373
+      TestLaunchPadAncientBlue_2: -1961262269801645379
+      TestLaunchPadAncientBlue_20: -2038643500235966045
+      TestLaunchPadAncientBlue_21: 943124026502450253
+      TestLaunchPadAncientBlue_22: -4354218241038516413
+      TestLaunchPadAncientBlue_23: -5767153420717376913
+      TestLaunchPadAncientBlue_24: -517239745908319369
+      TestLaunchPadAncientBlue_25: -8373399446863843790
+      TestLaunchPadAncientBlue_26: 4124806031152339063
+      TestLaunchPadAncientBlue_27: -800414341264655765
+      TestLaunchPadAncientBlue_28: -6900411977792342728
+      TestLaunchPadAncientBlue_29: -5359088379539178827
+      TestLaunchPadAncientBlue_3: 6095209762078371369
+      TestLaunchPadAncientBlue_30: -7926976471990880180
+      TestLaunchPadAncientBlue_31: 7508574982588636659
+      TestLaunchPadAncientBlue_32: 2492164394194528247
+      TestLaunchPadAncientBlue_33: 8803489412297329198
+      TestLaunchPadAncientBlue_34: 6715215247313680422
+      TestLaunchPadAncientBlue_35: -703666611418319946
+      TestLaunchPadAncientBlue_36: -5843793196785643575
+      TestLaunchPadAncientBlue_37: 1570147788199534143
+      TestLaunchPadAncientBlue_38: 7892872456819122400
+      TestLaunchPadAncientBlue_39: -629276852022464290
+      TestLaunchPadAncientBlue_4: -7210165514059084219
+      TestLaunchPadAncientBlue_40: -260211547248429754
+      TestLaunchPadAncientBlue_41: 6689349522420963405
+      TestLaunchPadAncientBlue_42: 6011226915694624326
+      TestLaunchPadAncientBlue_43: -9110530801802184456
+      TestLaunchPadAncientBlue_44: -79776863331117694
+      TestLaunchPadAncientBlue_45: -5434821305723636980
+      TestLaunchPadAncientBlue_46: 6901220723069680955
+      TestLaunchPadAncientBlue_47: -1099772397789642070
+      TestLaunchPadAncientBlue_48: 7334749428314469617
+      TestLaunchPadAncientBlue_49: 6796521228796356033
+      TestLaunchPadAncientBlue_5: -1860956587794055500
+      TestLaunchPadAncientBlue_50: -1635695269225614925
+      TestLaunchPadAncientBlue_51: -1510601582975286609
+      TestLaunchPadAncientBlue_52: 7557513551733399451
+      TestLaunchPadAncientBlue_53: 6236772366374304170
+      TestLaunchPadAncientBlue_54: 8270467564606783219
+      TestLaunchPadAncientBlue_55: -6322581506724372168
+      TestLaunchPadAncientBlue_56: -595752685847677688
+      TestLaunchPadAncientBlue_57: -4499509247921304281
+      TestLaunchPadAncientBlue_58: 7348479717026866337
+      TestLaunchPadAncientBlue_59: -1923454231661542861
+      TestLaunchPadAncientBlue_6: -1830806478481343937
+      TestLaunchPadAncientBlue_60: -58202200374503512
+      TestLaunchPadAncientBlue_61: 3210795312684165497
+      TestLaunchPadAncientBlue_62: 3930712681847825066
+      TestLaunchPadAncientBlue_63: 8017593096025481039
+      TestLaunchPadAncientBlue_64: 3652787929072761510
+      TestLaunchPadAncientBlue_65: -7857016410448043377
+      TestLaunchPadAncientBlue_66: 4081374609014014537
+      TestLaunchPadAncientBlue_67: -2210682256895245535
+      TestLaunchPadAncientBlue_68: -4356496742566811791
+      TestLaunchPadAncientBlue_69: -2743239459944472502
+      TestLaunchPadAncientBlue_7: 4252660835742473328
+      TestLaunchPadAncientBlue_70: -2544807923648347989
+      TestLaunchPadAncientBlue_8: 1605515173038606857
+      TestLaunchPadAncientBlue_9: -7089196345848100243
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
