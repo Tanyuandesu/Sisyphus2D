@@ -123,8 +123,9 @@ namespace Sisyphus2D.Tests
                 "Launch pad must not inherit the Sprite-Lit-Default material.");
 
             Assert.AreEqual(1, go.GetComponentsInChildren<Collider2D>().Length);
-            Assert.AreEqual(Vector2.one, collider.size);
-            Assert.IsFalse(collider.isTrigger);
+            Assert.AreEqual(0.62f, collider.size.x, 0.001f);
+            Assert.AreEqual(0.18f, collider.bounds.size.y, 0.003f);
+            Assert.IsTrue(collider.isTrigger);
             Assert.AreEqual(120f, launcher.launchHeightMeters);
             Assert.AreEqual(0.35f, launcher.retriggerCooldownSeconds);
 
@@ -181,6 +182,8 @@ namespace Sisyphus2D.Tests
                 renderer.bounds.min.y +
                     renderer.bounds.size.y * launcher.artworkSurfaceHeight, 0.002f);
             Assert.AreEqual(1, go.GetComponentsInChildren<Collider2D>().Length);
+            Assert.IsTrue(collider.isTrigger);
+            Assert.AreEqual(0.62f, collider.size.x, 0.001f);
             Assert.AreEqual(120f, launcher.launchHeightMeters, 0.001f);
         }
 
@@ -203,14 +206,52 @@ namespace Sisyphus2D.Tests
 
             Assert.AreEqual(1f, launcher.artworkWidthMultiplier, 0.001f);
             Assert.AreEqual(0.44f, launcher.artworkSurfaceHeight, 0.001f);
-            Assert.AreEqual(Vector2.one, collider.size);
-            Assert.IsFalse(collider.isTrigger);
+            Assert.AreEqual(0.62f, collider.size.x, 0.001f);
+            Assert.AreEqual(0.18f, collider.bounds.size.y, 0.003f);
+            Assert.IsTrue(collider.isTrigger);
             Assert.AreEqual(120f, launcher.launchHeightMeters, 0.001f);
             Assert.AreEqual(0.35f, launcher.retriggerCooldownSeconds, 0.001f);
 
             var visual = go.transform.Find(SisyTestLaunchPad.ArtworkChildName);
             Assert.IsNotNull(visual);
             var renderer = visual.GetComponent<SpriteRenderer>();
+            Assert.IsNotNull(renderer.sprite);
+            Assert.AreEqual(3.2f, renderer.bounds.size.x, 0.002f);
+            Assert.AreEqual(renderer.bounds.size.x / renderer.sprite.bounds.size.x,
+                renderer.bounds.size.y / renderer.sprite.bounds.size.y, 0.002f);
+        }
+
+        [Test]
+        public void TestLaunchPadHasNoSolidAirWallAndFullWidthArt()
+        {
+            var go = NewObject("TEST LAUNCH PAD / no solid side walls");
+            go.SetActive(false);
+            go.transform.position = new Vector3(-6f, 0.18f, 0f);
+            go.transform.localScale = new Vector3(3.2f, 0.36f, 1f);
+            go.AddComponent<SpriteRenderer>();
+            var collider = go.AddComponent<BoxCollider2D>();
+            collider.size = Vector2.one;
+            collider.isTrigger = false;
+            var launcher = go.AddComponent<SisyTestLaunchPad>();
+            float previousTop = 0.18f + 0.36f * 0.5f;
+
+            go.SetActive(true);
+            Physics2D.SyncTransforms();
+
+            Assert.IsTrue(collider.isTrigger, "The stone must not act as an invisible wall.");
+            Assert.AreEqual(0.62f, collider.size.x, 0.001f);
+            Assert.AreEqual(3.2f * 0.62f, collider.bounds.size.x, 0.002f);
+            Assert.AreEqual(0.18f, collider.bounds.size.y, 0.002f);
+            Assert.AreEqual(previousTop, collider.bounds.max.y, 0.002f);
+            Assert.AreEqual(1, go.GetComponentsInChildren<Collider2D>().Length);
+            Assert.AreEqual(120f, launcher.launchHeightMeters, 0.001f);
+            Assert.AreEqual(0.35f, launcher.retriggerCooldownSeconds, 0.001f);
+
+            // The visual remains full-size and uniformly scaled even though
+            // its narrow trigger no longer blocks a running player.
+            var art = go.transform.Find(SisyTestLaunchPad.ArtworkChildName);
+            Assert.IsNotNull(art);
+            var renderer = art.GetComponent<SpriteRenderer>();
             Assert.IsNotNull(renderer.sprite);
             Assert.AreEqual(3.2f, renderer.bounds.size.x, 0.002f);
             Assert.AreEqual(renderer.bounds.size.x / renderer.sprite.bounds.size.x,

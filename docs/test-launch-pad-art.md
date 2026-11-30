@@ -1,8 +1,10 @@
 # Test launch pad artwork integration
 
-The +120m launch pad uses a separate visual child while keeping the original
-`SisyTestLaunchPad` component and `BoxCollider2D`. Existing generated scenes
-and newly generated scenes both create the visual during `Awake()`.
+The +120m launch pad uses a separate visual child and a **non-solid, narrow
+landing trigger** rather than the old wide solid collider. Walking from the
+left or right no longer hits an invisible side wall. Landing from above or
+entering the blue center from ground level still launches the player.
+Both existing and newly generated scenes configure this during `Awake()`.
 
 ## Add your art
 
@@ -28,20 +30,23 @@ or extra Unity package is needed after adding the PNG.
 
 ## Position and sizing
 
-- The root object keeps its original 3.2 x 0.36 local scale, collider, test
-  launch to 120m and 0.35-second retrigger cooldown.
+- The root object keeps its original 3.2 x 0.36 scale, 120m launch and
+  0.35-second retrigger cooldown.
+- The collider is now a **trigger**, not a wall. Width is reduced to 62% of
+  the original collision width (1.984 world units) and the region is 0.18
+  world units tall. The trigger top retains the old contact height.
+- The launcher cannot be stood on as a solid platform; it fires on overlap.
 - `Launch pad visual` is a child with **no collider**. The code automatically
   cancels the root's nonuniform scale and preserves the PNG's aspect ratio.
 - `artworkWidthMultiplier = 1.0` matches the entire PNG's width to the
-  original collider's width (3.2 world units), with uniform X/Y scaling.
-  Artwork height may extend beyond the collision rectangle; the original
-  collider is deliberately left unchanged.
+  original 3.2-unit wide stone body, with uniform X/Y scaling. The image
+  width is **independent** of the smaller landing trigger.
 - `artworkSurfaceHeight = 0.44` is the normalized height (bottom = 0,
   top = 1) of the *stone landing surface* within the transparent image.
   The program aligns that point with the existing collider top. If the
   stone top in the PNG is higher or lower, adjust this value on the
-  **SisyTestLaunchPad** component during PlayMode, then restart PlayMode
-  to see the updated value. Do **not** resize the collision root.
+  **SisyTestLaunchPad** component. The smaller trigger's top remains at
+  the original landing height.
 - The sprite uses an **Unlit** material automatically instead of inheriting
   the old green placeholder's Sprite-Lit-Default, which was black/invisible
   in the moonlit scene without a 2D light.
@@ -58,8 +63,8 @@ the test launcher remains usable. There is no hard dependency on the art asset.
 
 In PlayMode confirm that the art is a **single** platform rather than a
 stretched/duplicated image; only one `Launch pad visual` child exists;
-the stone's upper contact surface coincides with the player's original
-landing plane; and touching the top still launches the player to 120m.
+the blue surface overlaps the narrower trigger, and walking toward either
+side no longer hits an invisible wall while the +120m launch still works.
 
 The included PlayMode regression tests cover aspect ratio, collision
 isolation, surface alignment, idempotent replacement and missing-art fallback.

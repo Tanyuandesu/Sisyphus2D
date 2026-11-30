@@ -19,6 +19,12 @@ namespace Sisyphus2D
         [Range(0f, 1f)] public float artworkSurfaceHeight = 0.44f;
         [Min(0f)] public float launchFlashSeconds = 0.22f;
 
+        // Narrow non-solid landing zone within the visibly glowing deck.
+        private const float LandingTriggerWidthFraction = 0.62f;
+        private const float LandingTriggerHeightWorld = 0.18f;
+        private const float LaunchFromGroundToleranceWorld = 0.48f;
+        private const float LaunchFromAboveToleranceWorld = 0.25f;
+
         private BoxCollider2D padCollider;
         private SpriteRenderer artworkRenderer;
         private Sprite ownedTextureFallbackSprite;
@@ -53,6 +59,7 @@ namespace Sisyphus2D
         void Awake()
         {
             padCollider = GetComponent<BoxCollider2D>();
+            ConfigureLaunchTrigger();
 
             // Previous builds serialized either 1.0 / 0.5 or 0.65 / 0.44.
             // Bring those legacy defaults to full collider-width artwork.
@@ -70,8 +77,28 @@ namespace Sisyphus2D
             RefreshArtwork();
         }
 
-        // This is safe to call again after a sprite is assigned: reuse the same
-        // visual child, do not add colliders, and never alter pad physics.
+        // Remove the former solid, broad collision box. Retain its upper
+        // landing height, but let the player move through the sides.
+        private void ConfigureLaunchTrigger()
+        {
+            if (padCollider == null)
+                return;
+
+            float originalTop = padCollider.offset.y + padCollider.size.y * 0.5f;
+            float rootHeight = Mathf.Max(Mathf.Abs(transform.lossyScale.y), 0.0001f);
+            float localTriggerHeight = LandingTriggerHeightWorld / rootHeight;
+
+            Vector2 size = new Vector2(
+                Mathf.Min(padCollider.size.x, LandingTriggerWidthFraction),
+                Mathf.Min(padCollider.size.y, localTriggerHeight));
+            padCollider.size = size;
+            padCollider.offset = new Vector2(padCollider.offset.x,
+                originalTop - size.y * 0.5f);
+            padCollider.isTrigger = true;
+        }
+
+        // This is safe to call again after a sprite is assigned: reuse the
+        // same visual child, without adding colliders.
         public bool RefreshArtwork()
         {
             Sprite sprite = Resources.Load<Sprite>(ArtworkResourcePath);
@@ -155,9 +182,11 @@ namespace Sisyphus2D
             // scaling on the child and use one world-space art scale for X/Y.
             float rootX = Mathf.Max(Mathf.Abs(transform.lossyScale.x), 0.0001f);
             float rootY = Mathf.Max(Mathf.Abs(transform.lossyScale.y), 0.0001f);
-            float colliderWorldWidth = Mathf.Abs(padCollider.size.x * transform.lossyScale.x);
+            // Art still fills the original 3.2-unit body, independently
+            // of the new, narrower interaction trigger.
+            float visualWorldWidth = rootX;
             float widthRatio = artworkWidthMultiplier > 0f ? artworkWidthMultiplier : 1f;
-            float uniformWorldScale = colliderWorldWidth * widthRatio / sprite.bounds.size.x;
+            float uniformWorldScale = visualWorldWidth * widthRatio / sprite.bounds.size.x;
             art.localScale = new Vector3(uniformWorldScale / rootX,
                 uniformWorldScale / rootY, 1f);
 
@@ -211,19 +240,33 @@ namespace Sisyphus2D
             cooldownRemaining = Mathf.Max(0f, cooldownRemaining - Time.fixedDeltaTime);
         }
 
-        void OnCollisionEnter2D(Collision2D collision)
+        void OnTriggerEnter2D(Collider2D other)
         {
-            if (cooldownRemaining > 0f || collision == null || collision.gameObject == null)
+            TryLaunchFromTrigger(other);
+        }
+
+        void OnTriggerStay2D(Collider2D other)
+        {
+            TryLaunchFromTrigger(other);
+        }
+
+        private void TryLaunchFromTrigger(Collider2D other)
+        {
+            if (cooldownRemaining > 0f || other == null || padCollider == null)
                 return;
 
-            SisyPlayer player = collision.gameObject.GetComponent<SisyPlayer>();
-            if (player == null || player.Hitbox == null || padCollider == null)
+            SisyPlayer player = other.GetComponent<SisyPlayer>();
+            if (player == null)
+                player = other.GetComponentInParent<SisyPlayer>();
+            if (player == null || player.Hitbox == null)
                 return;
 
-            // Only fire when the player lands on the top surface.
-            float padTop = padCollider.bounds.max.y;
+            // Fire for landing from above or approaching the stone deck
+            // from ground level, never for a far-below passerby.
+            float top = padCollider.bounds.max.y;
             float playerBottom = player.Hitbox.bounds.min.y;
-            if (playerBottom < padTop - 0.18f)
+            if (playerBottom < top - LaunchFromGroundToleranceWorld ||
+                playerBottom > top + LaunchFromAboveToleranceWorld)
                 return;
 
             player.LaunchUpToHeightMeters(launchHeightMeters);
@@ -263,7 +306,7 @@ namespace Sisyphus2D
 
             BoxCollider2D collider = pad.AddComponent<BoxCollider2D>();
             collider.size = Vector2.one;
-            collider.isTrigger = false;
+            collider.isTrigger = true; // Never block approach from the side.
 
             pad.AddComponent<SisyGround>();
 
