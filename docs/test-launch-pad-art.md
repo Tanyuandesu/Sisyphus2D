@@ -32,9 +32,10 @@ or extra Unity package is needed after adding the PNG.
   launch to 120m and 0.35-second retrigger cooldown.
 - `Launch pad visual` is a child with **no collider**. The code automatically
   cancels the root's nonuniform scale and preserves the PNG's aspect ratio.
-- `artworkWidthMultiplier = 0.65` displays the PNG at 65% of the old
-  collider width, preserving its aspect ratio and preventing an oversized
-  launcher. The original collider is deliberately left unchanged.
+- `artworkWidthMultiplier = 1.0` matches the entire PNG's width to the
+  original collider's width (3.2 world units), with uniform X/Y scaling.
+  Artwork height may extend beyond the collision rectangle; the original
+  collider is deliberately left unchanged.
 - `artworkSurfaceHeight = 0.44` is the normalized height (bottom = 0,
   top = 1) of the *stone landing surface* within the transparent image.
   The program aligns that point with the existing collider top. If the
@@ -44,8 +45,9 @@ or extra Unity package is needed after adding the PNG.
 - The sprite uses an **Unlit** material automatically instead of inheriting
   the old green placeholder's Sprite-Lit-Default, which was black/invisible
   in the moonlit scene without a 2D light.
-- Existing scene objects with the exact old `1.0 / 0.5` defaults are upgraded
-  automatically on Awake. Artist-customized values are not overwritten.
+- Existing scene objects with the old `1.0 / 0.5` or `0.65 / 0.44`
+  defaults are upgraded automatically on Awake to `1.0 / 0.44`.
+  Artist-customized values are not overwritten.
 - `launchFlashSeconds = 0.22` applies a brief cyan tint only after the
   existing launch collision succeeds.
 

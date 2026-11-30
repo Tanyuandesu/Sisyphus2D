@@ -165,7 +165,7 @@ namespace Sisyphus2D.Tests
             var launcher = go.AddComponent<SisyTestLaunchPad>();
             Assert.IsTrue(launcher.HasArtwork);
             Assert.IsFalse(original.enabled);
-            Assert.AreEqual(0.65f, launcher.artworkWidthMultiplier, 0.001f);
+            Assert.AreEqual(1f, launcher.artworkWidthMultiplier, 0.001f);
             Assert.AreEqual(0.44f, launcher.artworkSurfaceHeight, 0.001f);
             var art = go.transform.Find(SisyTestLaunchPad.ArtworkChildName);
             Assert.IsNotNull(art);
@@ -176,12 +176,45 @@ namespace Sisyphus2D.Tests
             Assert.IsTrue(
                 renderer.sharedMaterial.shader.name.Contains("Sprite-Unlit-Default") ||
                 renderer.sharedMaterial.shader.name == "Sprites/Default");
-            Assert.AreEqual(3.2f * 0.65f, renderer.bounds.size.x, 0.002f);
+            Assert.AreEqual(3.2f, renderer.bounds.size.x, 0.002f);
             Assert.AreEqual(collider.bounds.max.y,
                 renderer.bounds.min.y +
                     renderer.bounds.size.y * launcher.artworkSurfaceHeight, 0.002f);
             Assert.AreEqual(1, go.GetComponentsInChildren<Collider2D>().Length);
             Assert.AreEqual(120f, launcher.launchHeightMeters, 0.001f);
+        }
+
+        [Test]
+        public void TestLaunchPadUpgradesPreviousReducedWidthWithoutChangingPhysics()
+        {
+            var go = NewObject("TEST LAUNCH PAD / legacy artwork defaults");
+            go.SetActive(false);
+            go.transform.localScale = new Vector3(3.2f, 0.36f, 1f);
+            go.AddComponent<SpriteRenderer>();
+            var collider = go.AddComponent<BoxCollider2D>();
+            collider.size = Vector2.one;
+            var launcher = go.AddComponent<SisyTestLaunchPad>();
+
+            // Simulate the values stored by the previous 65%-width release.
+            launcher.artworkWidthMultiplier = 0.65f;
+            launcher.artworkSurfaceHeight = 0.44f;
+            go.SetActive(true);
+            Physics2D.SyncTransforms();
+
+            Assert.AreEqual(1f, launcher.artworkWidthMultiplier, 0.001f);
+            Assert.AreEqual(0.44f, launcher.artworkSurfaceHeight, 0.001f);
+            Assert.AreEqual(Vector2.one, collider.size);
+            Assert.IsFalse(collider.isTrigger);
+            Assert.AreEqual(120f, launcher.launchHeightMeters, 0.001f);
+            Assert.AreEqual(0.35f, launcher.retriggerCooldownSeconds, 0.001f);
+
+            var visual = go.transform.Find(SisyTestLaunchPad.ArtworkChildName);
+            Assert.IsNotNull(visual);
+            var renderer = visual.GetComponent<SpriteRenderer>();
+            Assert.IsNotNull(renderer.sprite);
+            Assert.AreEqual(3.2f, renderer.bounds.size.x, 0.002f);
+            Assert.AreEqual(renderer.bounds.size.x / renderer.sprite.bounds.size.x,
+                renderer.bounds.size.y / renderer.sprite.bounds.size.y, 0.002f);
         }
 
         [Test]

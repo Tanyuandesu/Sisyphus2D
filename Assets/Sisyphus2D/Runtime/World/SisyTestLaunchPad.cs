@@ -15,7 +15,7 @@ namespace Sisyphus2D
         public const string ArtworkChildName = "Launch pad visual";
 
         [Header("Optional artwork (visuals only)")]
-        [Min(0.1f)] public float artworkWidthMultiplier = 0.65f;
+        [Min(0.1f)] public float artworkWidthMultiplier = 1f;
         [Range(0f, 1f)] public float artworkSurfaceHeight = 0.44f;
         [Min(0f)] public float launchFlashSeconds = 0.22f;
 
@@ -54,12 +54,16 @@ namespace Sisyphus2D
         {
             padCollider = GetComponent<BoxCollider2D>();
 
-            // Previously generated scene objects may have serialized the old
-            // 1.0 / 0.5 artwork defaults. Upgrade only that exact old pair.
-            if (Mathf.Approximately(artworkWidthMultiplier, 1f) &&
-                Mathf.Approximately(artworkSurfaceHeight, 0.5f))
+            // Previous builds serialized either 1.0 / 0.5 or 0.65 / 0.44.
+            // Bring those legacy defaults to full collider-width artwork.
+            // Preserve deliberately customized values.
+            bool originalDefaults = Mathf.Approximately(artworkWidthMultiplier, 1f) &&
+                Mathf.Approximately(artworkSurfaceHeight, 0.5f);
+            bool reducedDefaults = Mathf.Approximately(artworkWidthMultiplier, 0.65f) &&
+                Mathf.Approximately(artworkSurfaceHeight, 0.44f);
+            if (originalDefaults || reducedDefaults)
             {
-                artworkWidthMultiplier = 0.65f;
+                artworkWidthMultiplier = 1f;
                 artworkSurfaceHeight = 0.44f;
             }
 
