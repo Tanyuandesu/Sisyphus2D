@@ -95,6 +95,7 @@ namespace Sisyphus2D.Tests
             var collider = go.AddComponent<BoxCollider2D>();
             collider.size = Vector2.one;
             collider.isTrigger = false;
+            Physics2D.SyncTransforms();
             var launcher = go.AddComponent<SisyTestLaunchPad>();
             launcher.launchHeightMeters = 120f;
             launcher.retriggerCooldownSeconds = 0.35f;
