@@ -57,6 +57,9 @@ namespace Sisyphus2D.Editor
                 player.input = input;
                 session.player = player;
 
+                // Starting choice: one immediate ability upgrade before the climb begins.
+                SisyNpcFactory.CreateOpeningNpc(root.transform, session, player);
+
                 GameObject cameraObject = new GameObject("Main Camera");
                 cameraObject.tag = "MainCamera";
                 cameraObject.transform.position = new Vector3(0f, 4f, -10f);
@@ -93,13 +96,19 @@ namespace Sisyphus2D.Editor
 
                 GameObject environment = new GameObject("WORLD  /  open test height");
 
-                CreateSolid(environment.transform, "Ground", new Vector2(0f, -0.55f),
+                GameObject ground = CreateSolid(environment.transform, "Ground", new Vector2(0f, -0.55f),
                     new Vector2(config.worldWidth, 1.1f),
                     new Color(0.19f, 0.29f, 0.37f), true, true);
+                follow.worldGround = ground.GetComponent<Collider2D>();
+                spawner.worldGround = follow.worldGround;
 
                 float half = config.worldWidth * 0.5f;
                 float generatedHeight = config.generatedWorldHeightMeters * config.unitsPerMeter;
-                float wallHeight = generatedHeight + 35f;
+                float testLaunchHeightWorld =
+                    SisyTestLaunchPadFactory.DefaultLaunchHeightMeters * config.unitsPerMeter;
+                float wallHeight = Mathf.Max(
+                    generatedHeight + 35f,
+                    testLaunchHeightWorld + 35f);
 
                 CreateSolid(environment.transform, "Left limit",
                     new Vector2(-half - 0.4f, wallHeight * 0.5f),
@@ -113,7 +122,9 @@ namespace Sisyphus2D.Editor
 
                 for (int mark = 10; mark <= Mathf.FloorToInt(config.generatedWorldHeightMeters); mark += 10)
                 {
-                    if (Mathf.Approximately(mark, config.firstRestMeters)) continue;
+                    if (Mathf.Approximately(mark, config.firstRestMeters) ||
+                        Mathf.Approximately(mark, config.secondRestMeters))
+                        continue;
 
                     CreateSolid(environment.transform, mark + "m / non-colliding guide",
                         new Vector2(0f, mark * config.unitsPerMeter),
@@ -121,7 +132,10 @@ namespace Sisyphus2D.Editor
                         new Color(0.22f, 0.42f, 0.47f), false, false);
                 }
 
-                CreateRestStation(environment.transform, session, player, config);
+                CreateRestStation(environment.transform, session, player, config, 1, config.firstRestMeters);
+                CreateRestStation(environment.transform, session, player, config, 2, config.secondRestMeters);
+                SisyTestLaunchPadFactory.Create(environment.transform, config);
+                spawner.restStation = environment.GetComponentInChildren<SisyRestStation>();
 
                 GameObject hudObject = new GameObject("HUD  /  removable prototype overlay");
                 SisyHUD hud = hudObject.AddComponent<SisyHUD>();
@@ -129,6 +143,7 @@ namespace Sisyphus2D.Editor
                 hud.player = player;
                 hud.spawner = spawner;
                 hud.restStation = environment.GetComponentInChildren<SisyRestStation>();
+                hud.npc = environment.GetComponentInChildren<SisyNpc>();
 
                 EditorSceneManager.MarkSceneDirty(scene);
 
@@ -143,7 +158,8 @@ namespace Sisyphus2D.Editor
                     "Sisyphus 2D",
                     "Open test scene is ready.\n\n" +
                     "Rest Station 01: 30m\n" +
-                    "100m is now only a height marker, not an ending.",
+                    "Rest Station 02: 100m\n" +
+                    "Test launch pad apex: 120m.",
                     "OK");
             }
             catch (Exception ex)
@@ -214,6 +230,8 @@ namespace Sisyphus2D.Editor
 
         private static FallingPiece BuildPiecePrefab(SisyPieceShape shape, string path)
         {
+            FallingPiece existing = AssetDatabase.LoadAssetAtPath<FallingPiece>(path);
+            if (existing != null) return existing;
             GameObject root = new GameObject("Normal_" + shape);
 
             try
@@ -299,58 +317,27 @@ namespace Sisyphus2D.Editor
             }
         }
 
-        private static void CreateRestStation(Transform parent, SisyGameSession session,
-            SisyPlayer player, SisyGameConfig config)
+        private static void CreateRestStation(
+            Transform parent,
+            SisyGameSession session,
+            SisyPlayer player,
+            SisyGameConfig config,
+            int stationIndex,
+            float heightMeters)
         {
-            float stationHeight = config.firstRestMeters * config.unitsPerMeter;
-
-            GameObject station = new GameObject("REST STATION 01  /  " + config.firstRestMeters.ToString("0") + "m");
-            station.transform.SetParent(parent, false);
-            station.transform.position = new Vector3(0f, stationHeight, 0f);
-
-            SisyRestStation rest = station.AddComponent<SisyRestStation>();
-            rest.session = session;
-            rest.player = player;
-            rest.stationHeightWorld = stationHeight;
-            rest.resumeHeightWorld = config.restResumeHeightMeters * config.unitsPerMeter;
-            rest.retireDistanceWorld = config.restRetireDistanceMeters * config.unitsPerMeter;
-            rest.retireDelaySeconds = config.restRetireDelaySeconds;
-            rest.blinkSeconds = config.restBlinkSeconds;
-            rest.halfTransparentSeconds = config.restHalfTransparentSeconds;
-            rest.fadeRoot = station.transform;
-
-            GameObject platform = new GameObject("One-way rest platform");
-            platform.transform.SetParent(station.transform, false);
-            platform.transform.localScale = new Vector3(config.worldWidth, 0.65f, 1f);
-
-            SpriteRenderer sr = platform.AddComponent<SpriteRenderer>();
-            sr.color = new Color(0.35f, 0.78f, 0.88f);
-            sr.sortingOrder = 2;
-
-            SisyPaint paint = platform.AddComponent<SisyPaint>();
-            paint.tint = sr.color;
-
-            BoxCollider2D platformCollider = platform.AddComponent<BoxCollider2D>();
-            platformCollider.size = Vector2.one;
-            platformCollider.isTrigger = false;
-            platformCollider.usedByEffector = true;
-
-            PlatformEffector2D effector = platform.AddComponent<PlatformEffector2D>();
-            effector.useOneWay = true;
-            effector.surfaceArc = 160f;
-
-            platform.AddComponent<SisyGround>();
-
-            SisyRestPlatform restPlatform = platform.AddComponent<SisyRestPlatform>();
-            restPlatform.station = rest;
-
-            rest.supportCollider = platformCollider;
-            rest.supportEffector = effector;
-            rest.supportRoot = platform.transform;
+            SisyRestStationFactory.Create(
+                parent,
+                session,
+                player,
+                config,
+                stationIndex,
+                heightMeters);
         }
 
         private static GameObject BuildPlayerPrefab()
         {
+            GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPath);
+            if (existing != null) return existing;
             GameObject root = new GameObject("SisyPlayer");
 
             try
@@ -384,6 +371,17 @@ namespace Sisyphus2D.Editor
                 eyeRenderer.color = Color.white;
                 eye.AddComponent<SisyEye>();
                 player.eye = eye.transform;
+
+                // The animation component is harmless during the white-box phase.
+                // Once PixelLab strips exist under Resources/PlayerAnimation it replaces
+                // only the visual, while gameplay physics/collider settings stay unchanged.
+                SisyPlayerAnimation animation = root.AddComponent<SisyPlayerAnimation>();
+                animation.player = player;
+                animation.visual = renderer;
+                animation.frameWidth = 180;
+                animation.frameHeight = 180;
+                animation.pixelsPerUnit = 140f;
+                animation.airborneFrame = 3;
 
                 return PrefabUtility.SaveAsPrefabAsset(root, PlayerPath);
             }

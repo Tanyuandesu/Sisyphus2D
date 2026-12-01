@@ -1,0 +1,9 @@
+{
+  "name": "Sisyphus2D.PlayModeTests",
+  "references": [
+    "Sisyphus2D.Runtime"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

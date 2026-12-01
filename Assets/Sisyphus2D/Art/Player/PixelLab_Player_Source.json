@@ -1,0 +1,261 @@
+{
+  "character": {
+    "id": "f7cbc268-e41b-4c1a-ad1c-cd8a8925c22f",
+    "name": "Main",
+    "prompt": "A stylized young male fantasy traveler in clean anime pixel art style, about 4 to 4.5 heads tall. He should have slightly chibi proportions, with a relatively larger head, a shorter body, narrower shoulders, and slimmer limbs.  He has tousled short white hair, dark tan skin, golden amber eyes, and a handsome youthful bishounen face. Make his face younger and more boyish, with slightly larger expressive eyes, softer facial features, a smaller nose, smoother cheeks, and a subtle confident smile. He should look like a charming teenage JRPG protagonist, not an adult man.  He wears a light white traveling outfit for a warm climate: a loose short-sleeved white tunic with an open collar, white shorts, and exposed legs. Around his shoulders he wears a blue-gray travel scarf draped like a short shoulder cape. This scarf-cape is one of the main visual features of the character and must remain clearly visible. It wraps around the shoulders and upper back, with one long trailing end flowing to one side.  He also wears layered brown leather belts around the waist, including a small brown side pouch, brown leather forearm bracers, and brown strapped sandals.  The outfit should feel light, practical, elegant, and close to the reference design. Use white fabric, blue-gray cloth, brown leather, and dark tan skin as the main color blocks. Keep decorative patterns minimal but preserve the overall look of the reference outfit.  Keep the character slender, youthful, and attractive. Avoid a muscular build, broad shoulders, a thick neck, large hands, or a mature warrior body. Avoid heavy armor, backpacks, bedrolls, large weapons, and excessive redesign. Clear silhouette, simple readable shapes, restrained detail, suitable for game sprites.",
+    "size": {
+      "width": 128,
+      "height": 128
+    },
+    "directions": 8,
+    "view": "low top-down"
+  },
+  "spritesheet": {
+    "path": "A_stylized_young_male_fa-Main.png",
+    "cell_size": {
+      "width": 180,
+      "height": 180
+    },
+    "sheet_size": {
+      "width": 1620,
+      "height": 5040
+    },
+    "columns": 9,
+    "pivot": "cell-center",
+    "rows": [
+      {
+        "row": 0,
+        "type": "rotations",
+        "frame_count": 8,
+        "directions": [
+          "south",
+          "south-east",
+          "east",
+          "north-east",
+          "north",
+          "north-west",
+          "west",
+          "south-west"
+        ]
+      },
+      {
+        "row": 1,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "8-frame quiet standing idle loop. Keep the character in the same upright standing pose throughout all frames. Keep the feet fixed on the same ground position and keep the head at the same height.\n\nThe body, hips, legs, knees, arms, and face remain almost completely still. Only the long blue-gray scarf tail moves slightly in a soft breeze, with a tiny amount of movement in the tips of the white hair.\n\nPreserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, leather belts, bracers, and Roman-style strapped sandals in every frame.\n\nVery subtle motion, calm and natural, like a young traveler quietly waiting. Smooth seamless loop.",
+        "animation_group_id": "03454516-c805-4e66-a09b-1c862e0078ce",
+        "direction": "south"
+      },
+      {
+        "row": 2,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "8-frame quiet standing idle loop. Keep the character in the same upright standing pose throughout all frames. Keep the feet fixed on the same ground position and keep the head at the same height.\n\nThe body, hips, legs, knees, arms, and face remain almost completely still. Only the long blue-gray scarf tail moves slightly in a soft breeze, with a tiny amount of movement in the tips of the white hair.\n\nPreserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, leather belts, bracers, and Roman-style strapped sandals in every frame.\n\nVery subtle motion, calm and natural, like a young traveler quietly waiting. Smooth seamless loop.",
+        "animation_group_id": "03454516-c805-4e66-a09b-1c862e0078ce",
+        "direction": "south-east"
+      },
+      {
+        "row": 3,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "8-frame quiet standing idle loop. Keep the character in the same upright standing pose throughout all frames. Keep the feet fixed on the same ground position and keep the head at the same height.\n\nThe body, hips, legs, knees, arms, and face remain almost completely still. Only the long blue-gray scarf tail moves slightly in a soft breeze, with a tiny amount of movement in the tips of the white hair.\n\nPreserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, leather belts, bracers, and Roman-style strapped sandals in every frame.\n\nVery subtle motion, calm and natural, like a young traveler quietly waiting. Smooth seamless loop.",
+        "animation_group_id": "03454516-c805-4e66-a09b-1c862e0078ce",
+        "direction": "east"
+      },
+      {
+        "row": 4,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "8-frame quiet standing idle loop. Keep the character in the same upright standing pose throughout all frames. Keep the feet fixed on the same ground position and keep the head at the same height.\n\nThe body, hips, legs, knees, arms, and face remain almost completely still. Only the long blue-gray scarf tail moves slightly in a soft breeze, with a tiny amount of movement in the tips of the white hair.\n\nPreserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, leather belts, bracers, and Roman-style strapped sandals in every frame.\n\nVery subtle motion, calm and natural, like a young traveler quietly waiting. Smooth seamless loop.",
+        "animation_group_id": "03454516-c805-4e66-a09b-1c862e0078ce",
+        "direction": "north-east"
+      },
+      {
+        "row": 5,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "8-frame quiet standing idle loop. Keep the character in the same upright standing pose throughout all frames. Keep the feet fixed on the same ground position and keep the head at the same height.\n\nThe body, hips, legs, knees, arms, and face remain almost completely still. Only the long blue-gray scarf tail moves slightly in a soft breeze, with a tiny amount of movement in the tips of the white hair.\n\nPreserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, leather belts, bracers, and Roman-style strapped sandals in every frame.\n\nVery subtle motion, calm and natural, like a young traveler quietly waiting. Smooth seamless loop.",
+        "animation_group_id": "03454516-c805-4e66-a09b-1c862e0078ce",
+        "direction": "north"
+      },
+      {
+        "row": 6,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "8-frame quiet standing idle loop. Keep the character in the same upright standing pose throughout all frames. Keep the feet fixed on the same ground position and keep the head at the same height.\n\nThe body, hips, legs, knees, arms, and face remain almost completely still. Only the long blue-gray scarf tail moves slightly in a soft breeze, with a tiny amount of movement in the tips of the white hair.\n\nPreserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, leather belts, bracers, and Roman-style strapped sandals in every frame.\n\nVery subtle motion, calm and natural, like a young traveler quietly waiting. Smooth seamless loop.",
+        "animation_group_id": "03454516-c805-4e66-a09b-1c862e0078ce",
+        "direction": "north-west"
+      },
+      {
+        "row": 7,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "8-frame quiet standing idle loop. Keep the character in the same upright standing pose throughout all frames. Keep the feet fixed on the same ground position and keep the head at the same height.\n\nThe body, hips, legs, knees, arms, and face remain almost completely still. Only the long blue-gray scarf tail moves slightly in a soft breeze, with a tiny amount of movement in the tips of the white hair.\n\nPreserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, leather belts, bracers, and Roman-style strapped sandals in every frame.\n\nVery subtle motion, calm and natural, like a young traveler quietly waiting. Smooth seamless loop.",
+        "animation_group_id": "03454516-c805-4e66-a09b-1c862e0078ce",
+        "direction": "west"
+      },
+      {
+        "row": 8,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "8-frame quiet standing idle loop. Keep the character in the same upright standing pose throughout all frames. Keep the feet fixed on the same ground position and keep the head at the same height.\n\nThe body, hips, legs, knees, arms, and face remain almost completely still. Only the long blue-gray scarf tail moves slightly in a soft breeze, with a tiny amount of movement in the tips of the white hair.\n\nPreserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, leather belts, bracers, and Roman-style strapped sandals in every frame.\n\nVery subtle motion, calm and natural, like a young traveler quietly waiting. Smooth seamless loop.",
+        "animation_group_id": "03454516-c805-4e66-a09b-1c862e0078ce",
+        "direction": "south-west"
+      },
+      {
+        "row": 9,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "Jumping",
+        "animation_group_id": "8c1d0836-9bd7-4e92-b7fd-774dd776415a",
+        "direction": "south"
+      },
+      {
+        "row": 10,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "Jumping",
+        "animation_group_id": "8c1d0836-9bd7-4e92-b7fd-774dd776415a",
+        "direction": "east"
+      },
+      {
+        "row": 11,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "Jumping",
+        "animation_group_id": "8c1d0836-9bd7-4e92-b7fd-774dd776415a",
+        "direction": "west"
+      },
+      {
+        "row": 12,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "A static pose of the same young male fantasy traveler character in a slow descending posture, as if he is gently lowering through the air. His body is upright with a slight downward drift. Both arms are opened outward to the sides for balance, creating a clear spread-arm silhouette. His legs are relaxed and slightly bent. His head tilts slightly downward, and his eyes look downward below him with a calm and focused expression.\n\nThe blue-gray scarf-cape and hair tips should show a slight soft upward drift from the downward motion. Preserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, brown belts and pouch, bracers, and Roman-style strapped sandals. Keep the character design, outfit, proportions, and silhouette consistent with the original sprite. Full-body pose, clear silhouette, suitable for a game sprite.",
+        "animation_group_id": "931fe968-4b6b-44b5-8653-8b9f1c1b9cc8",
+        "direction": "south"
+      },
+      {
+        "row": 13,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "8-frame light jogging loop. The character runs at a light, steady pace with small quick steps, like a young traveler jogging forward. Keep the motion agile, natural, and slightly energetic, but not a full sprint.\n\nArms and legs move in a clear running cycle, with a slight forward-running posture. The feet should lift and land naturally in a smooth loop. The blue-gray scarf tail should trail and flutter moderately with the running motion, and the tips of the white hair may bounce slightly.\n\nKeep the same youthful handsome face, white hair, dark tan skin, white traveling outfit, brown belts and pouch, bracers, and Roman-style strapped sandals in every frame. Preserve the character\u2019s proportions, face, and silhouette consistently. Smooth seamless loop.",
+        "animation_group_id": "98594370-06ba-4b42-a89e-724f0f792eb6",
+        "direction": "south"
+      },
+      {
+        "row": 14,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "8-frame light jogging loop. The character runs at a light, steady pace with small quick steps, like a young traveler jogging forward. Keep the motion agile, natural, and slightly energetic, but not a full sprint.\n\nArms and legs move in a clear running cycle, with a slight forward-running posture. The feet should lift and land naturally in a smooth loop. The blue-gray scarf tail should trail and flutter moderately with the running motion, and the tips of the white hair may bounce slightly.\n\nKeep the same youthful handsome face, white hair, dark tan skin, white traveling outfit, brown belts and pouch, bracers, and Roman-style strapped sandals in every frame. Preserve the character\u2019s proportions, face, and silhouette consistently. Smooth seamless loop.",
+        "animation_group_id": "98594370-06ba-4b42-a89e-724f0f792eb6",
+        "direction": "south-east"
+      },
+      {
+        "row": 15,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "8-frame light jogging loop. The character runs at a light, steady pace with small quick steps, like a young traveler jogging forward. Keep the motion agile, natural, and slightly energetic, but not a full sprint.\n\nArms and legs move in a clear running cycle, with a slight forward-running posture. The feet should lift and land naturally in a smooth loop. The blue-gray scarf tail should trail and flutter moderately with the running motion, and the tips of the white hair may bounce slightly.\n\nKeep the same youthful handsome face, white hair, dark tan skin, white traveling outfit, brown belts and pouch, bracers, and Roman-style strapped sandals in every frame. Preserve the character\u2019s proportions, face, and silhouette consistently. Smooth seamless loop.",
+        "animation_group_id": "98594370-06ba-4b42-a89e-724f0f792eb6",
+        "direction": "east"
+      },
+      {
+        "row": 16,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "A static front-facing pose of the same young male fantasy traveler character. He stands upright but lowers his head and eyes to look downward in front of him. Keep the pose calm and natural, with a quiet, thoughtful feeling. The shoulders remain relaxed, and the arms stay in a neutral resting position. Preserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, blue-gray shoulder scarf-cape, brown belts and pouch, bracers, and Roman-style strapped sandals. Keep the scarf shape readable. Full-body pose, clear silhouette, suitable for a game sprite.",
+        "animation_group_id": "d0bf859e-d055-4c84-ad3c-092487706b6f",
+        "direction": "south"
+      },
+      {
+        "row": 17,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "A static front-facing pose of the same young male fantasy traveler character. He stands upright but lowers his head and eyes to look downward in front of him. Keep the pose calm and natural, with a quiet, thoughtful feeling. The shoulders remain relaxed, and the arms stay in a neutral resting position. Preserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, blue-gray shoulder scarf-cape, brown belts and pouch, bracers, and Roman-style strapped sandals. Keep the scarf shape readable. Full-body pose, clear silhouette, suitable for a game sprite.",
+        "animation_group_id": "d0bf859e-d055-4c84-ad3c-092487706b6f",
+        "direction": "south-east"
+      },
+      {
+        "row": 18,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "A static front-facing pose of the same young male fantasy traveler character. He stands upright but lowers his head and eyes to look downward in front of him. Keep the pose calm and natural, with a quiet, thoughtful feeling. The shoulders remain relaxed, and the arms stay in a neutral resting position. Preserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, blue-gray shoulder scarf-cape, brown belts and pouch, bracers, and Roman-style strapped sandals. Keep the scarf shape readable. Full-body pose, clear silhouette, suitable for a game sprite.",
+        "animation_group_id": "d0bf859e-d055-4c84-ad3c-092487706b6f",
+        "direction": "east"
+      },
+      {
+        "row": 19,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "A static front-facing pose of the same young male fantasy traveler character. He stands upright but lowers his head and eyes to look downward in front of him. Keep the pose calm and natural, with a quiet, thoughtful feeling. The shoulders remain relaxed, and the arms stay in a neutral resting position. Preserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, blue-gray shoulder scarf-cape, brown belts and pouch, bracers, and Roman-style strapped sandals. Keep the scarf shape readable. Full-body pose, clear silhouette, suitable for a game sprite.",
+        "animation_group_id": "d0bf859e-d055-4c84-ad3c-092487706b6f",
+        "direction": "north-east"
+      },
+      {
+        "row": 20,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "A static front-facing pose of the same young male fantasy traveler character. He stands upright but lowers his head and eyes to look downward in front of him. Keep the pose calm and natural, with a quiet, thoughtful feeling. The shoulders remain relaxed, and the arms stay in a neutral resting position. Preserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, blue-gray shoulder scarf-cape, brown belts and pouch, bracers, and Roman-style strapped sandals. Keep the scarf shape readable. Full-body pose, clear silhouette, suitable for a game sprite.",
+        "animation_group_id": "d0bf859e-d055-4c84-ad3c-092487706b6f",
+        "direction": "north-west"
+      },
+      {
+        "row": 21,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "A static front-facing pose of the same young male fantasy traveler character. He stands upright but lowers his head and eyes to look downward in front of him. Keep the pose calm and natural, with a quiet, thoughtful feeling. The shoulders remain relaxed, and the arms stay in a neutral resting position. Preserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, blue-gray shoulder scarf-cape, brown belts and pouch, bracers, and Roman-style strapped sandals. Keep the scarf shape readable. Full-body pose, clear silhouette, suitable for a game sprite.",
+        "animation_group_id": "d0bf859e-d055-4c84-ad3c-092487706b6f",
+        "direction": "west"
+      },
+      {
+        "row": 22,
+        "type": "animation",
+        "frame_count": 9,
+        "animation": "A static front-facing pose of the same young male fantasy traveler character. He stands upright but lowers his head and eyes to look downward in front of him. Keep the pose calm and natural, with a quiet, thoughtful feeling. The shoulders remain relaxed, and the arms stay in a neutral resting position. Preserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, blue-gray shoulder scarf-cape, brown belts and pouch, bracers, and Roman-style strapped sandals. Keep the scarf shape readable. Full-body pose, clear silhouette, suitable for a game sprite.",
+        "animation_group_id": "d0bf859e-d055-4c84-ad3c-092487706b6f",
+        "direction": "south-west"
+      },
+      {
+        "row": 23,
+        "type": "animation",
+        "frame_count": 5,
+        "animation": "A static pose of the same young male fantasy traveler character. He is in a one-knee kneeling pose, with one knee on the ground and the other leg raised for balance. His upper body leans slightly forward in a natural and stable way. One hand may rest lightly on the raised knee, while the other hangs naturally or stays near the side. Keep the expression calm and focused. Preserve the same youthful handsome face, white hair, dark tan skin, white traveling outfit, blue-gray shoulder scarf-cape, brown belts and pouch, bracers, and Roman-style strapped sandals. Keep the scarf natural and readable. Full-body pose, clear silhouette, suitable for a game sprite.",
+        "animation_group_id": "e1f8c82d-f5ca-4303-9d67-6735a3556ffa",
+        "direction": "south"
+      },
+      {
+        "row": 24,
+        "type": "animation",
+        "frame_count": 8,
+        "animation": "Running",
+        "animation_group_id": "f19a9b98-09d3-426b-ab2e-3de7ac182b60",
+        "direction": "south"
+      },
+      {
+        "row": 25,
+        "type": "animation",
+        "frame_count": 8,
+        "animation": "Running",
+        "animation_group_id": "f19a9b98-09d3-426b-ab2e-3de7ac182b60",
+        "direction": "south-east"
+      },
+      {
+        "row": 26,
+        "type": "animation",
+        "frame_count": 8,
+        "animation": "Running",
+        "animation_group_id": "f19a9b98-09d3-426b-ab2e-3de7ac182b60",
+        "direction": "east"
+      },
+      {
+        "row": 27,
+        "type": "animation",
+        "frame_count": 8,
+        "animation": "Running",
+        "animation_group_id": "f19a9b98-09d3-426b-ab2e-3de7ac182b60",
+        "direction": "west"
+      }
+    ]
+  },
+  "export_version": "1.0",
+  "export_date": "2026-10-08T04:23:38.342765+00:00"
+}

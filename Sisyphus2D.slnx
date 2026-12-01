@@ -1,4 +1,6 @@
 ﻿<Solution>
-  <Project Path="Assembly-CSharp.csproj" />
-  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="Sisyphus2D.Runtime.csproj" />
+  <Project Path="Sisyphus2D.Editor.csproj" />
+  <Project Path="Sisyphus2D.EditModeTests.csproj" />
+  <Project Path="Sisyphus2D.PlayModeTests.csproj" />
 </Solution>

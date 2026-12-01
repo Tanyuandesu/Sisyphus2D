@@ -14,25 +14,114 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   generatedWorldHeightMeters: 200
   firstRestMeters: 30
-  restResumeHeightMeters: 2.5
-  restRetireDistanceMeters: 5
+  secondRestMeters: 100
+  restRetireDistanceMeters: 7
   restRetireDelaySeconds: 15
   restBlinkSeconds: 2
   restHalfTransparentSeconds: 1
   unitsPerMeter: 1
   worldWidth: 36
   spawnWindowWidth: 18
+  challengeGoalMeters: 300
+  challengeRestEveryMeters: 50
+  challengeStartingEffectChance: 0.3
+  challengeFinalEffectChance: 0.95
+  challengeSpecialUnlockMultiplier: 2
+  challengeNormalBreakCooldownSeconds: 0.5
+  challengeEffectBreakCooldownSeconds: 3
+  breakCooldownMultipliers:
+    initial: 1
+    upgraded: 0.7
+    finalValue: 0.3
+  wallCheeseNearWallDistance: 2
+  wallCheesePunishSeconds: 30
+  wallCheesePunchTravelSeconds: 0.65
+  wallCheesePunchUpwardSpeed: 4.5
   runSpeed: 5.2
-  jumpSpeed: 10.6
+  baseJumpSpeed: 10.6
   riseAcceleration: 20
   normalTerminalSpeed: 13
   coyoteSeconds: 0.11
   jumpBufferSeconds: 0.13
-  fastFallGravityMultiplier: 3
-  fastFallTerminalMultiplier: 1.8
   sCancelsUpwardMomentum: 1
+  slopeGripDegrees:
+    initial: 55
+    upgraded: 70
+    finalValue: 89
+  jumpPowerMultipliers:
+    initial: 1
+    upgraded: 1.1
+    finalValue: 1.2
+  airControlMultipliers:
+    initial: 0.75
+    upgraded: 0.9
+    finalValue: 1.05
+  anchorCapacity:
+    initial: 12
+    upgraded: 16
+    finalValue: 20
+  fastFallGravityMultipliers:
+    initial: 2
+    upgraded: 3
+    finalValue: 4
+  fastFallTerminalMultipliers:
+    initial: 1.5
+    upgraded: 1.8
+    finalValue: 2.2
+  slowDescentGravityMultipliers:
+    initial: 0.684
+    upgraded: 0.495
+    finalValue: 0.34
+  slowDescentTerminalMultipliers:
+    initial: 0.665
+    upgraded: 0.495
+    finalValue: 0.34
+  slowDescentStageSeconds: 3
+  nonNormalRampMeters: 90
+  maxFunctionalPieceChance: 0.15
+  maxSpecialPieceChance: 0.06
+  specialMainRampStartMeters: 70
+  specialHellStartMeters: 600
+  specialHellChance: 0.9
+  temporaryAnchorLifetimeSeconds: 5
+  temporaryAnchorWarningSeconds: 2
+  bouncePieceLaunchSpeed: 14.5
+  rotatingSpecialMinDegreesPerSecond: 18
+  rotatingSpecialMaxDegreesPerSecond: 130
+  bombAnchorFuseSeconds: 3
+  bombAnchorWarningSeconds: 1
+  bombAnchorExplosionRadius: 2.8
+  bombAnchorPlayerKnockbackSpeed: 11
+  movingSpecialMinSpeed: 0.75
+  movingSpecialMaxSpeed: 2.8
+  movingSpecialTravelDistance: 2.6
+  phaseSpecialSolidSeconds: 3
+  phaseSpecialWarningSeconds: 1
+  phaseSpecialIntangibleSeconds: 1.5
+  magnetSpecialMinRadius: 3
+  magnetSpecialRadius: 8
+  magnetSpecialAcceleration: 22
+  magnetSpecialPulseIntervalSeconds: 1.3
+  radialSpecialMaxPulses: 7
+  magnetSpecialPlayerForceMultiplier: 0.75
+  repulsorSpecialMinRadius: 3
+  repulsorSpecialRadius: 8
+  repulsorSpecialPulseIntervalSeconds: 1.2
+  repulsorSpecialImpulse: 9.625
+  repulsorSpecialPlayerImpulseMultiplier: 0.8
+  repulsorSpecialPinnedPushSpeed: 1.386
+  jesterSpecialMinHeightMeters: 400
+  jesterSpecialMinFuseSeconds: 5
+  jesterSpecialMaxFuseSeconds: 12
+  jesterSpecialWarningSeconds: 0.8
+  jesterSpecialExplosionRadius: 3.2
+  jesterSpecialPlayerKnockbackSpeed: 12
+  corruptSpecialMinHeightMeters: 500
+  corruptSpecialRadius: 4.5
+  corruptSpecialPulseIntervalSeconds: 2.5
+  corruptSpecialDurationSeconds: 4
+  corruptSpecialDegreesPerSecond: 75
   maxFalling: 12
-  maxPinned: 16
   recycleWarningSeconds: 0.72
   fallingLifeMin: 8
   fallingLifeMax: 14

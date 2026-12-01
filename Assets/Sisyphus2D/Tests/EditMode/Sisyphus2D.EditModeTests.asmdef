@@ -1,0 +1,13 @@
+{
+  "name": "Sisyphus2D.EditModeTests",
+  "references": [
+    "Sisyphus2D.Runtime",
+    "Sisyphus2D.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
